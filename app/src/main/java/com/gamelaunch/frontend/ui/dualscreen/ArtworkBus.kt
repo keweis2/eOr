@@ -90,6 +90,24 @@ class ArtworkBus @Inject constructor() {
     private val _settingsActive = MutableStateFlow(false)
     val settingsActive: StateFlow<Boolean> = _settingsActive.asStateFlow()
 
+    // True while Appearance settings are open: the top panel previews the live theme there.
+    private val _themePreview = MutableStateFlow(false)
+    val themePreview: StateFlow<Boolean> = _themePreview.asStateFlow()
+
+    fun setThemePreview(active: Boolean) { _themePreview.value = active }
+
+    // The user turned the artwork panel off: draw it black.
+    private val _screenBlank = MutableStateFlow(false)
+    val screenBlank: StateFlow<Boolean> = _screenBlank.asStateFlow()
+
+    fun setScreenBlank(blank: Boolean) { _screenBlank.value = blank }
+
+    // A game is running on the menu panel: the artwork panel shows its Now Playing view.
+    private val _nowPlaying = MutableStateFlow<NowPlayingGame?>(null)
+    val nowPlaying: StateFlow<NowPlayingGame?> = _nowPlaying.asStateFlow()
+
+    fun setNowPlaying(game: NowPlayingGame?) { _nowPlaying.value = game }
+
     private val _showStatusIcons = MutableStateFlow(true)
     val showStatusIcons: StateFlow<Boolean> = _showStatusIcons.asStateFlow()
 

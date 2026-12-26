@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
@@ -537,6 +538,13 @@ class HomeViewModel @Inject constructor(
     fun toggleLayoutMode() {
         val next = if (_uiState.value.layoutMode == LayoutMode.CAROUSEL) LayoutMode.GRID else LayoutMode.CAROUSEL
         viewModelScope.launch { settingsRepository.setLayoutMode(next) }
+    }
+
+    /** Dual-screen: trade the menu and artwork panels (MainActivity relaunches onto the other one). */
+    fun swapScreens() {
+        viewModelScope.launch {
+            settingsRepository.setDualScreenSwap(!settingsRepository.dualScreenSwap.first())
+        }
     }
 
     fun toggleMute() {

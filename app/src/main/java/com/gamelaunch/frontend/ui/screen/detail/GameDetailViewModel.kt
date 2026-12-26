@@ -3,7 +3,9 @@ package com.gamelaunch.frontend.ui.screen.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gamelaunch.frontend.data.preferences.GameLaunchScreenStore
 import com.gamelaunch.frontend.domain.model.Game
+import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.EmulatorRepository
@@ -46,7 +48,9 @@ data class GameDetailUiState(
     val lockedModeState: LockedModeState? = null,
     val isSavingLockedModeAvailability: Boolean = false,
     val availabilityFeedback: String? = null,
-    val unavailableWhileLocked: Boolean = false
+    val unavailableWhileLocked: Boolean = false,
+    /** Dual-screen: this game's own launch panel; null follows the global setting. */
+    val launchScreen: LaunchScreen? = null
 )
 
 @HiltViewModel
@@ -59,7 +63,8 @@ class GameDetailViewModel @Inject constructor(
     private val emulatorRepository: EmulatorRepository,
     private val playtimeRepository: PlaytimeRepository,
     private val importEmbeddedArtwork: ImportEmbeddedArtworkUseCase,
-    private val lockedModeRepository: LockedModeRepository
+    private val lockedModeRepository: LockedModeRepository,
+    private val gameLaunchScreens: GameLaunchScreenStore,
 ) : ViewModel() {
 
     private val gameId: Long = checkNotNull(savedStateHandle[Screen.GameDetail.ARG_GAME_ID])
@@ -113,6 +118,11 @@ class GameDetailViewModel @Inject constructor(
         viewModelScope.launch {
             playtimeRepository.dailyPlaytime(gameId).collect { days ->
                 _uiState.update { it.copy(playtimeLast7Days = days) }
+            }
+        }
+        viewModelScope.launch {
+            gameLaunchScreens.observe(gameId).collect { screen ->
+                _uiState.update { it.copy(launchScreen = screen) }
             }
         }
         viewModelScope.launch {
@@ -193,6 +203,11 @@ class GameDetailViewModel @Inject constructor(
             gameRepository.setFavorite(game.id, newValue)
             _uiState.update { it.copy(isFavorite = newValue) }
         }
+    }
+
+    /** This game's launch panel; null follows the global dual-screen setting. */
+    fun setLaunchScreen(screen: LaunchScreen?) {
+        viewModelScope.launch { gameLaunchScreens.set(gameId, screen) }
     }
 
     fun toggleLockedModeAvailability() {

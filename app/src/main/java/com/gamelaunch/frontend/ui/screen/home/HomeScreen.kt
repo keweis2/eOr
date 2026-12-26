@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRightAlt
 import androidx.compose.material.icons.filled.Apps
@@ -191,6 +192,15 @@ internal fun HomeScreen(
 
                             if (state.showStatusIcons && !dualScreen) {
                                 DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = 20.dp))
+                            }
+                            if (dualScreen && !isLocked) {
+                                IconButton(
+                                    onClick = actions.swapScreens,
+                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
+                                ) {
+                                    Icon(Icons.Default.SwapVert, contentDescription = "Swap screens", tint = textPrimary, modifier = Modifier.size(20.dp))
+                                }
+                                Spacer(Modifier.size(8.dp))
                             }
                             if (lockedModeState == LockedModeState.READY) {
                                 IconButton(

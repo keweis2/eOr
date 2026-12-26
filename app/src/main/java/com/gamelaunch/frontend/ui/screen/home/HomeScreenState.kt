@@ -83,4 +83,6 @@ internal data class HomeActions(
     val setGameSort: (GameSort) -> Unit,
     val refreshApps: () -> Unit,
     val launchApp: (String) -> Unit,
+    /** Dual-screen: trade the menu and artwork panels. */
+    val swapScreens: () -> Unit = {},
 )

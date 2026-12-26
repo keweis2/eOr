@@ -26,9 +26,23 @@ class ExternalAppSessionState @Inject constructor() {
     private val _dimBottomScreen = MutableStateFlow(false)
     val dimBottomScreen: StateFlow<Boolean> = _dimBottomScreen.asStateFlow()
 
+    private val _nowPlaying = MutableStateFlow<NowPlayingGame?>(null)
+    /** The game running on the other panel, shown by the menu screen's Now Playing panel. */
+    val nowPlaying: StateFlow<NowPlayingGame?> = _nowPlaying.asStateFlow()
+
+    private val _nowPlayingOnBottom = MutableStateFlow<NowPlayingGame?>(null)
+    /**
+     * A game launched onto the menu panel. The artwork panel stays up and shows Now Playing;
+     * set before the game covers the menu, since MainActivity.onStop reads it.
+     */
+    val nowPlayingOnBottom: StateFlow<NowPlayingGame?> = _nowPlayingOnBottom.asStateFlow()
+
+    fun setNowPlayingOnBottom(game: NowPlayingGame?) { _nowPlayingOnBottom.value = game }
+
     /** An external app was placed on the top panel — hide the artwork so the app is visible. */
-    fun begin(dimBottomScreen: Boolean = false) {
+    fun begin(dimBottomScreen: Boolean = false, nowPlaying: NowPlayingGame? = null) {
         _dimBottomScreen.value = dimBottomScreen
+        _nowPlaying.value = nowPlaying
         _launchedOnTop.value = true
     }
 
@@ -38,8 +52,19 @@ class ExternalAppSessionState @Inject constructor() {
         // list alive even though the top session ends; MainActivity clears this on return.
         _launchedOnTop.value = false
         _dimBottomScreen.value = false
+        _nowPlaying.value = null
     }
 }
+
+/** A game launched onto the other panel, and when it started (for the live session timer). */
+data class NowPlayingGame(
+    val gameId: Long,
+    val title: String,
+    val platformId: String,
+    /** "package:<pkg>" for Android games, so the panel can fall back to the app icon. */
+    val romPath: String,
+    val startedAtMs: Long,
+)
 
 /**
  * True while an external app is running on the top panel. Read by the bottom-screen UI (e.g. the game-detail

@@ -1,5 +1,14 @@
 package com.gamelaunch.frontend.ui.screen.detail
 
+import androidx.compose.ui.focus.focusRequester
+
+import androidx.compose.ui.focus.FocusRequester
+
+import androidx.compose.material.icons.filled.Check
+
+import com.gamelaunch.frontend.launcher.LaunchScreen
+import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -98,6 +107,8 @@ fun GameDetailScreen(
     val state          by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state, onStateObserved) { onStateObserved?.invoke(state) }
     var showRemoveConfirm by remember { mutableStateOf(false) }
+    var showLaunchMenu by remember { mutableStateOf(false) }
+    val dualScreen = LocalDualScreenActive.current
     val focusModifier = rememberDetailFocusModifier(!state.isLoading && state.game != null)
 
     // Once the game has been removed, leave the detail screen — it no longer exists.
@@ -132,6 +143,8 @@ fun GameDetailScreen(
                         GamepadA, Key.DirectionCenter -> { viewModel.launchGame(); true }
                         GamepadB, Key.Back            -> { onBack(); true }
                         GamepadY                      -> { viewModel.toggleFavorite(); true }
+                        // Dual-screen: Select opens the per-game "Launch on" menu.
+                        Key.ButtonSelect              -> { if (dualScreen) showLaunchMenu = true; dualScreen }
                         else -> false
                     }
                 }
@@ -341,6 +354,14 @@ fun GameDetailScreen(
             }
         }
 
+        if (showLaunchMenu) {
+            LaunchScreenMenu(
+                current = state.launchScreen,
+                onPick = { viewModel.setLaunchScreen(it); showLaunchMenu = false },
+                onDismiss = { showLaunchMenu = false },
+            )
+        }
+
         state.coreHint?.let { hint ->
             AlertDialog(
                 onDismissRequest = viewModel::dismissCoreHint,
@@ -396,6 +417,45 @@ fun GameDetailScreen(
     }
     }
     }
+}
+
+/** Dual-screen: pick which panel this game launches on. Opened with Select on the detail page. */
+@Composable
+private fun LaunchScreenMenu(current: LaunchScreen?, onPick: (LaunchScreen?) -> Unit, onDismiss: () -> Unit) {
+    val options = listOf(null to "Default", LaunchScreen.TOP to "Top screen", LaunchScreen.BOTTOM to "Bottom screen")
+    val firstFocus = remember { FocusRequester() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Launch on") },
+        text = {
+            Column {
+                Text(
+                    "Default follows your dual-screen setting.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                options.forEachIndexed { index, (screen, label) ->
+                    val selected = screen == current
+                    TextButton(
+                        onClick = { onPick(screen) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier),
+                    ) {
+                        Text(
+                            label,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (selected) Icon(Icons.Default.Check, contentDescription = "Selected")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
 }
 
 @Composable

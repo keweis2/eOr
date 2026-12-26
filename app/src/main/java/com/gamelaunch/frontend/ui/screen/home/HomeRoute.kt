@@ -465,6 +465,7 @@ fun HomeRoute(
                 setGameSort = viewModel::setGameSort,
                 refreshApps = appsViewModel::refresh,
                 launchApp = appsViewModel::launchApp,
+                swapScreens = viewModel::swapScreens,
             ),
             onGameClick = viewModel::launchGame,
             onGameLongClick = onGameClick,

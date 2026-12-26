@@ -183,6 +183,16 @@ private fun DualScreenSection(state: SettingsUiState, viewModel: SettingsViewMod
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            CardSwitchRow(
+                label = "Turn off artwork screen",
+                checked = state.topScreenBlank,
+                onCheckedChange = viewModel::setTopScreenBlank
+            )
+            Text(
+                "Keeps the artwork panel black to save battery. Games still launch there.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(12.dp))
             Text(
                 "Top screen image",
