@@ -25,6 +25,8 @@ interface SettingsRepository {
     /** Use ES-DE's 3D box renders (`3dboxes`) as box art before 2D covers. */
     val prefer3dBoxes: Flow<Boolean>
     val topScreenImage: Flow<TopScreenImage>
+    /** Dual-screen: keep the artwork panel black (saves battery; OLED pixels stay off). */
+    val topScreenBlank: Flow<Boolean>
     val darkMode: Flow<Boolean>
     /** Accent theme id; blank = default. */
     val themeId: Flow<String>
@@ -90,6 +92,7 @@ interface SettingsRepository {
     suspend fun setShowStatusIcons(enabled: Boolean)
     suspend fun setPrefer3dBoxes(enabled: Boolean)
     suspend fun setTopScreenImage(mode: TopScreenImage)
+    suspend fun setTopScreenBlank(blank: Boolean)
     suspend fun setDarkMode(enabled: Boolean)
     suspend fun setThemeId(id: String)
     /** One-time cleanup of the removed branded-background settings. */

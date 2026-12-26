@@ -18,6 +18,7 @@ import com.gamelaunch.frontend.ui.component.LoadingScreen
 import com.gamelaunch.frontend.ui.component.UpdateBanner
 import com.gamelaunch.frontend.ui.dualscreen.ArtworkBus
 import com.gamelaunch.frontend.ui.dualscreen.DualScreenExternalAppOverlay
+import com.gamelaunch.frontend.ui.dualscreen.NowPlayingGame
 import com.gamelaunch.frontend.ui.dualscreen.DualScreenUi
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
 import com.gamelaunch.frontend.ui.dualscreen.LocalExternalAppSessionActive
@@ -40,6 +41,7 @@ fun AppUi(
     artworkActive: Boolean,
     externalAppSessionActive: Boolean,
     dimBottomScreen: Boolean,
+    nowPlaying: NowPlayingGame? = null,
     artworkBus: ArtworkBus,
     settingsPanels: SettingsPanels,
     ready: Boolean,
@@ -135,7 +137,7 @@ fun AppUi(
             }
 
             if (mode == AppUiMode.DUAL_SCREEN) {
-                DualScreenExternalAppOverlay(dimBottomScreen)
+                DualScreenExternalAppOverlay(dimBottomScreen, nowPlaying)
             }
 
             SystemNavigationLockHost()

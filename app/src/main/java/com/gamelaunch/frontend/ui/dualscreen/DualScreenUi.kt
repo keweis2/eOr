@@ -58,9 +58,16 @@ fun DualScreenUi(
     }
 }
 
-/** Dim the menu while the emulator is running on the other panel. */
+/**
+ * Covers the menu while an external app runs on the other panel: the Now Playing panel for a
+ * game, otherwise a plain dim.
+ */
 @Composable
-internal fun DualScreenExternalAppOverlay(dimBottomScreen: Boolean) {
+internal fun DualScreenExternalAppOverlay(dimBottomScreen: Boolean, nowPlaying: NowPlayingGame? = null) {
+    if (dimBottomScreen && nowPlaying != null) {
+        NowPlayingPanel(nowPlaying)
+        return
+    }
     val dim by animateFloatAsState(
         targetValue = if (dimBottomScreen) 0.82f else 0f,
         animationSpec = tween(durationMillis = 300),

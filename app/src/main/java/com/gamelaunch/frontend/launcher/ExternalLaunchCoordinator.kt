@@ -4,6 +4,7 @@ import android.os.Bundle
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppReturnActivity
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppReturnHost
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppSessionState
+import com.gamelaunch.frontend.ui.dualscreen.NowPlayingGame
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +24,7 @@ class ExternalLaunchCoordinator @Inject constructor(
         platformId: String? = null,
         dimBottomScreen: Boolean = false,
         screen: LaunchScreen? = null,
+        nowPlaying: NowPlayingGame? = null,
         start: suspend (Bundle?) -> Result<Unit>,
     ): Result<Unit> = launchMutex.withLock {
         var returnActivity: ExternalAppReturnActivity? = null
@@ -30,7 +32,10 @@ class ExternalLaunchCoordinator @Inject constructor(
         try {
             val requested = displayPolicy.options(platformId, screen)
             // Set before the return host covers the menu: MainActivity.onStop reads it.
-            if (requested != null && screen == LaunchScreen.BOTTOM) externalAppSessionState.keepAppListOnTop = true
+            if (requested != null && screen == LaunchScreen.BOTTOM) {
+                externalAppSessionState.keepAppListOnTop = true
+                externalAppSessionState.setNowPlayingOnBottom(nowPlaying)
+            }
             if (requested != null) {
                 returnActivity = try {
                     returnHost.prepare(requested, returnToMenu = screen == LaunchScreen.BOTTOM)
@@ -43,11 +48,14 @@ class ExternalLaunchCoordinator @Inject constructor(
                 }
             }
             val options = requested?.takeIf { returnActivity != null }
-            if (requested != null && options == null) externalAppSessionState.keepAppListOnTop = false
+            if (requested != null && options == null) {
+                externalAppSessionState.keepAppListOnTop = false
+                externalAppSessionState.setNowPlayingOnBottom(null)
+            }
             val onTop = options != null && screen != LaunchScreen.BOTTOM
             val result = start(options)
             launched = result.isSuccess
-            if (launched && onTop) externalAppSessionState.begin(dimBottomScreen)
+            if (launched && onTop) externalAppSessionState.begin(dimBottomScreen, nowPlaying)
             result
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -56,6 +64,7 @@ class ExternalLaunchCoordinator @Inject constructor(
         } finally {
             if (!launched) {
                 externalAppSessionState.keepAppListOnTop = false
+                externalAppSessionState.setNowPlayingOnBottom(null)
                 returnActivity?.finishAndRemoveTask()
             }
         }

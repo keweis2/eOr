@@ -63,6 +63,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override val showStatusIcons: Flow<Boolean> = dataStore.showStatusIcons
     override val prefer3dBoxes: Flow<Boolean> = dataStore.prefer3dBoxes
     override val topScreenImage: Flow<TopScreenImage> = dataStore.topScreenImage.map { TopScreenImage.fromName(it) }
+    override val topScreenBlank: Flow<Boolean> = dataStore.topScreenBlank
     override val darkMode: Flow<Boolean> = dataStore.darkMode
     override val themeId: Flow<String> = dataStore.themeId
     override val dualScreenEnabled: Flow<Boolean> = dataStore.dualScreenEnabled
@@ -136,6 +137,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setShowStatusIcons(enabled: Boolean) { dataStore.setShowStatusIcons(enabled) }
     override suspend fun setPrefer3dBoxes(enabled: Boolean) { dataStore.setPrefer3dBoxes(enabled) }
     override suspend fun setTopScreenImage(mode: TopScreenImage) { dataStore.setTopScreenImage(mode.name) }
+    override suspend fun setTopScreenBlank(blank: Boolean) { dataStore.setTopScreenBlank(blank) }
     override suspend fun setDarkMode(enabled: Boolean) { dataStore.setDarkMode(enabled) }
     override suspend fun setThemeId(id: String) { dataStore.setThemeId(id) }
     override suspend fun removeLegacyBackgroundBranding() { dataStore.removeLegacyBackgroundBranding() }

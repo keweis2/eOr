@@ -105,6 +105,7 @@ data class SettingsUiState(
     val dualScreenEnabled: Boolean = true,
     val dualScreenSwap: Boolean = false,
     val gameLaunchOnTop: Boolean = true,
+    val topScreenBlank: Boolean = false,
     val performanceMode: Boolean = false,
     val cardColorScheme: com.gamelaunch.frontend.ui.theme.CardColorScheme =
         com.gamelaunch.frontend.ui.theme.CardColorScheme.RAINBOW,
@@ -247,6 +248,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            settingsRepository.topScreenBlank.collect { blank ->
+                _uiState.update { it.copy(topScreenBlank = blank) }
+            }
+        }
+        viewModelScope.launch {
             settingsRepository.topScreenImage.collect { mode ->
                 _uiState.update { it.copy(topScreenImage = mode) }
             }
@@ -370,6 +376,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowRetroAchievements(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowRetroAchievements(enabled) }
+    }
+
+    fun setTopScreenBlank(blank: Boolean) {
+        viewModelScope.launch { settingsRepository.setTopScreenBlank(blank) }
     }
 
     fun setTopScreenImage(mode: com.gamelaunch.frontend.ui.dualscreen.TopScreenImage) {

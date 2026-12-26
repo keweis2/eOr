@@ -6,11 +6,13 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.FileProvider
 import com.gamelaunch.frontend.BuildConfig
+import com.gamelaunch.frontend.data.preferences.GameLaunchScreenStore
 import com.gamelaunch.frontend.domain.model.EmulatorMapping
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.RomUriMode
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.EmulatorRepository
+import com.gamelaunch.frontend.ui.dualscreen.NowPlayingGame
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -21,10 +23,25 @@ class EmulatorLauncher @Inject constructor(
     @ApplicationContext private val context: Context,
     private val emulatorRepository: EmulatorRepository,
     private val packageManagerHelper: PackageManagerHelper,
-    private val launchCoordinator: ExternalLaunchCoordinator
+    private val launchCoordinator: ExternalLaunchCoordinator,
+    private val gameLaunchScreens: GameLaunchScreenStore,
 ) {
-    suspend fun launch(game: Game): Result<Unit> =
-        launchCoordinator.launch(game.platformId, dimBottomScreen = true) { options -> launchGame(game, options) }
+    suspend fun launch(game: Game): Result<Unit> {
+        val nowPlaying = NowPlayingGame(
+            gameId = game.id,
+            title = game.title,
+            platformId = game.platformId,
+            romPath = game.romPath,
+            startedAtMs = System.currentTimeMillis(),
+        )
+        // A per-game choice overrides the global "launch games on the top screen" setting.
+        val screen = runCatching { gameLaunchScreens.get(game.id) }.getOrNull()
+        return launchCoordinator.launch(
+            game.platformId, dimBottomScreen = true, screen = screen, nowPlaying = nowPlaying,
+        ) { options ->
+            launchGame(game, options)
+        }
+    }
 
     private suspend fun launchGame(game: Game, options: Bundle?): Result<Unit> {
         // Android game: romPath is "package:<pkg>" — launch the app directly.

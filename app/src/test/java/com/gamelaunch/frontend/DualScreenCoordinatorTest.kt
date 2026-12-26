@@ -157,4 +157,17 @@ class DualScreenCoordinatorTest {
         assertEquals(ArtworkMode.IDLE, bus.state.value.mode)
         assertNull(bus.state.value.media)
     }
+
+    @Test fun `appearance settings preview the theme on the artwork screen`() {
+        coordinator.onDestination(Screen.SettingsAppearance.route, settingsActive = true)
+        assertTrue(bus.themePreview.value)
+
+        coordinator.onDestination(Screen.SettingsHomeLayout.route, settingsActive = true)
+        assertFalse(bus.themePreview.value)
+        assertTrue(bus.settingsActive.value)
+
+        coordinator.onDestination(Screen.SettingsAppearance.route, settingsActive = true)
+        coordinator.onDestination(Screen.Home.route)
+        assertFalse(bus.themePreview.value)
+    }
 }

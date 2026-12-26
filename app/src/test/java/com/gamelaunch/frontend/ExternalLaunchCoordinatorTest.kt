@@ -7,6 +7,7 @@ import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppReturnActivity
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppReturnHost
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppSessionState
+import com.gamelaunch.frontend.ui.dualscreen.NowPlayingGame
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -188,5 +189,63 @@ class ExternalLaunchCoordinatorTest {
             assertSame(cancellation, caught)
         }
         assertTrue(coordinator.launch { Result.success(Unit) }.isSuccess)
+    }
+
+    @Test fun `top game launch publishes now playing until the session ends`() = runTest {
+        val options = mock<Bundle>()
+        val activity = mock<ExternalAppReturnActivity>()
+        val game = NowPlayingGame(7L, "Doom", "32x", "/roms/32x/doom.32x", 1_000L)
+        whenever(policy.options("32x", null)).thenReturn(options)
+        whenever(returnHost.prepare(options, false)).thenReturn(activity)
+
+        val result = coordinator.launch("32x", dimBottomScreen = true, nowPlaying = game) { Result.success(Unit) }
+
+        assertTrue(result.isSuccess)
+        assertEquals(game, session.nowPlaying.value)
+        assertTrue(session.dimBottomScreen.value)
+        session.end()
+        assertNull(session.nowPlaying.value)
+    }
+
+    @Test fun `now playing stays empty without a top session`() = runTest {
+        val game = NowPlayingGame(7L, "Doom", "32x", "/roms/32x/doom.32x", 1_000L)
+        // Default routing (no dual-screen options): nothing covers the menu, so nothing to show.
+        assertTrue(coordinator.launch("32x", dimBottomScreen = true, nowPlaying = game) { Result.success(Unit) }.isSuccess)
+        assertNull(session.nowPlaying.value)
+        // A failed top launch must not leave a stale panel either.
+        val options = mock<Bundle>()
+        whenever(policy.options("32x", null)).thenReturn(options)
+        whenever(returnHost.prepare(options, false)).thenReturn(mock())
+        coordinator.launch("32x", dimBottomScreen = true, nowPlaying = game) { Result.failure(IllegalStateException()) }
+        assertNull(session.nowPlaying.value)
+    }
+
+    @Test fun `game on the menu panel keeps now playing for the artwork panel`() = runTest {
+        val options = mock<Bundle>()
+        val game = NowPlayingGame(7L, "Doom", "32x", "/roms/32x/doom.32x", 1_000L)
+        whenever(policy.options("32x", LaunchScreen.BOTTOM)).thenReturn(options)
+        whenever(returnHost.prepare(options, true)).thenReturn(mock())
+
+        val result = coordinator.launch("32x", dimBottomScreen = true, screen = LaunchScreen.BOTTOM, nowPlaying = game) {
+            // Already set when the game covers the menu (MainActivity.onStop reads it then).
+            assertEquals(game, session.nowPlayingOnBottom.value)
+            Result.success(Unit)
+        }
+
+        assertTrue(result.isSuccess)
+        assertEquals(game, session.nowPlayingOnBottom.value)
+        // The menu panel is covered, not dimmed: no top-panel Now Playing session.
+        assertNull(session.nowPlaying.value)
+    }
+
+    @Test fun `failed menu panel launch clears now playing`() = runTest {
+        val options = mock<Bundle>()
+        val game = NowPlayingGame(7L, "Doom", "32x", "/roms/32x/doom.32x", 1_000L)
+        whenever(policy.options("32x", LaunchScreen.BOTTOM)).thenReturn(options)
+        whenever(returnHost.prepare(options, true)).thenReturn(mock())
+
+        coordinator.launch("32x", screen = LaunchScreen.BOTTOM, nowPlaying = game) { Result.failure(IllegalStateException()) }
+
+        assertNull(session.nowPlayingOnBottom.value)
     }
 }

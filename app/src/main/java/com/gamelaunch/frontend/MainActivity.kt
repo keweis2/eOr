@@ -210,6 +210,7 @@ class MainActivity : ComponentActivity() {
             val reduceMotion by performanceState.reduced.collectAsStateWithLifecycle()
             val externalAppSessionActive by externalAppSessionState.launchedOnTop.collectAsStateWithLifecycle()
             val dimBottomScreen by externalAppSessionState.dimBottomScreen.collectAsStateWithLifecycle()
+            val nowPlaying by externalAppSessionState.nowPlaying.collectAsStateWithLifecycle()
 
             AppTheme(darkMode = darkMode, theme = eorTheme, wallpaper = themeWallpaper) {
                 CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
@@ -219,6 +220,7 @@ class MainActivity : ComponentActivity() {
                         artworkActive = dualScreenActive,
                         externalAppSessionActive = externalAppSessionActive,
                         dimBottomScreen = dimBottomScreen,
+                        nowPlaying = nowPlaying,
                         artworkBus = artworkBus,
                         settingsPanels = settingsPanels,
                         ready = splashReady.value,
@@ -351,6 +353,12 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             settingsRepository.showStatusIcons.collect { artworkBus.setShowStatusIcons(it) }
+        }
+        lifecycleScope.launch {
+            settingsRepository.topScreenBlank.collect { artworkBus.setScreenBlank(it) }
+        }
+        lifecycleScope.launch {
+            externalAppSessionState.nowPlayingOnBottom.collect { artworkBus.setNowPlaying(it) }
         }
         lifecycleScope.launch {
             settingsRepository.darkMode.collect { artworkBus.setDarkMode(it) }
@@ -486,6 +494,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         externalAppSessionState.keepAppListOnTop = false
+        externalAppSessionState.setNowPlayingOnBottom(null)
         // Back in eOr after a game on a single screen (or a cold start) — close any play session.
         lifecycleScope.launch { runCatching { playSessionTracker.onReturnedToEor() } }
         // Attach the artwork screen (if a second display is present). Skipped on the finishing
@@ -507,7 +516,9 @@ class MainActivity : ComponentActivity() {
         if (::dualScreenManager.isInitialized) {
             val showingAppList = artworkBus.state.value.idleSection ==
                 TopScreenSection.APPS
-            if (!(showingAppList && externalAppSessionState.keepAppListOnTop)) {
+            // A game on this (menu) panel keeps the artwork panel up for its Now Playing view.
+            val gameOnMenuPanel = externalAppSessionState.nowPlayingOnBottom.value != null
+            if (!(showingAppList && externalAppSessionState.keepAppListOnTop) && !gameOnMenuPanel) {
                 dualScreenManager.stop()
             }
         }

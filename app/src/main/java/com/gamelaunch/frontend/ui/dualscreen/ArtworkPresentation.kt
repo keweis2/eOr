@@ -1,5 +1,13 @@
 package com.gamelaunch.frontend.ui.dualscreen
 
+import androidx.compose.foundation.background
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.ui.draw.clip
+
+import com.gamelaunch.frontend.ui.screen.settings.MiniHome
+
 import android.app.Presentation
 import android.content.Context
 import android.content.ContextWrapper
@@ -149,6 +157,20 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel,
     // without rebuilding the Presentation. AppTheme lives inside the observed scope for that reason.
     val darkMode by artworkBus.darkMode.collectAsState()
     val settingsActive by artworkBus.settingsActive.collectAsState()
+    val themePreview by artworkBus.themePreview.collectAsState()
+    val screenBlank by artworkBus.screenBlank.collectAsState()
+    // Turned off: pure black (OLED pixels off). The Appearance preview still shows while it's open.
+    if (screenBlank && !themePreview) {
+        Box(Modifier.fillMaxSize().background(Color.Black))
+        return
+    }
+    val nowPlaying by artworkBus.nowPlaying.collectAsState()
+    nowPlaying?.let { game ->
+        val darkMode by artworkBus.darkMode.collectAsState()
+        val theme by artworkBus.theme.collectAsState()
+        AppTheme(darkMode = darkMode, theme = theme) { NowPlayingPanel(game) }
+        return
+    }
     val theme by artworkBus.theme.collectAsState()
     val showStatusIcons by artworkBus.showStatusIcons.collectAsState()
 
@@ -176,6 +198,17 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel,
                 }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     when {
+                        themePreview -> Box(
+                            Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // Live: picking a theme below re-themes this preview at once.
+                            AmbientBackground(
+                                Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
+                            ) {
+                                MiniHome(theme, darkMode)
+                            }
+                        }
                         settingsActive -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Settings,

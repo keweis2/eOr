@@ -64,6 +64,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         val PREFER_3D_BOXES = booleanPreferencesKey("prefer_3d_boxes")
         // Which media the dual-screen top panel shows in game view: MARQUEE / SCREENSHOT / MIXIMAGE.
         val TOP_SCREEN_IMAGE = stringPreferencesKey("top_screen_image")
+        val TOP_SCREEN_BLANK = booleanPreferencesKey("top_screen_blank")
         val DARK_MODE = booleanPreferencesKey("dark_mode")
         val THEME_ID = stringPreferencesKey("theme_id")
         // Dual-screen (Anbernic RG DS / AYN Thor): auto-detect a second display and split the UI.
@@ -160,6 +161,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     val showStatusIcons: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_STATUS_ICONS] ?: true }
     val prefer3dBoxes: Flow<Boolean> = context.dataStore.data.map { it[Keys.PREFER_3D_BOXES] ?: false }
     val topScreenImage: Flow<String> = context.dataStore.data.map { it[Keys.TOP_SCREEN_IMAGE] ?: "MARQUEE" }
+    val topScreenBlank: Flow<Boolean> = context.dataStore.data.map { it[Keys.TOP_SCREEN_BLANK] ?: false }
     val darkMode: Flow<Boolean> = context.dataStore.data.map { it[Keys.DARK_MODE] ?: false }
     /** Accent theme id (see EorThemes); blank means the default. */
     val themeId: Flow<String> = context.dataStore.data.map { it[Keys.THEME_ID] ?: "" }
@@ -270,6 +272,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     suspend fun setShowStatusIcons(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_STATUS_ICONS] = enabled }
     suspend fun setPrefer3dBoxes(enabled: Boolean) = context.dataStore.edit { it[Keys.PREFER_3D_BOXES] = enabled }
     suspend fun setTopScreenImage(mode: String) = context.dataStore.edit { it[Keys.TOP_SCREEN_IMAGE] = mode }
+    suspend fun setTopScreenBlank(blank: Boolean) = context.dataStore.edit { it[Keys.TOP_SCREEN_BLANK] = blank }
     suspend fun setDarkMode(enabled: Boolean) = context.dataStore.edit { it[Keys.DARK_MODE] = enabled }
     suspend fun setThemeId(id: String) = context.dataStore.edit { it[Keys.THEME_ID] = id }
     suspend fun setDualScreenEnabled(enabled: Boolean) = context.dataStore.edit { it[Keys.DUAL_SCREEN_ENABLED] = enabled }

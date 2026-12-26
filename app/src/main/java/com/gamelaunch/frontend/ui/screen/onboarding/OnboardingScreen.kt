@@ -1,5 +1,11 @@
 package com.gamelaunch.frontend.ui.screen.onboarding
 
+import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
+
+import androidx.compose.material.icons.filled.SwapVert
+
+import androidx.compose.material.icons.filled.TouchApp
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -333,9 +339,11 @@ fun OnboardingScreen(
                                     OnboardingStep.THEME -> ThemeStep(
                                         darkMode = state.darkMode,
                                         themeId = state.themeId,
+                                        swapScreens = state.swapScreens,
                                         primaryFocus = primaryFocus,
                                         onSetDark = viewModel::setDarkMode,
                                         onSetTheme = viewModel::setThemeId,
+                                        onSetSwap = viewModel::setSwapScreens,
                                         onBack = viewModel::backStep,
                                         onContinue = viewModel::confirmThemeStep
                                     )
@@ -675,9 +683,11 @@ private fun ScreenScraperFields(state: OnboardingUiState, onSsId: (String) -> Un
 private fun ThemeStep(
     darkMode: Boolean,
     themeId: String,
+    swapScreens: Boolean,
     primaryFocus: FocusRequester,
     onSetDark: (Boolean) -> Unit,
     onSetTheme: (String) -> Unit,
+    onSetSwap: (Boolean) -> Unit,
     onBack: () -> Unit,
     onContinue: () -> Unit
 ) {
@@ -713,6 +723,20 @@ private fun ThemeStep(
         }
         Text("More themes — and your own — in Settings › Appearance.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (LocalDualScreenActive.current) {
+            Spacer(Modifier.height(14.dp))
+            Text("Screens", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(4.dp))
+            Text("Where should the menu go? Game artwork uses the other screen.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ModeChoice("Menu on this screen", Icons.Default.TouchApp, selected = !swapScreens,
+                    onClick = { onSetSwap(false) }, modifier = Modifier.weight(1f))
+                ModeChoice("Menu on the other screen", Icons.Default.SwapVert, selected = swapScreens,
+                    onClick = { onSetSwap(true) }, modifier = Modifier.weight(1f))
+            }
+        }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineButton("Back", onBack, Modifier.weight(1f))

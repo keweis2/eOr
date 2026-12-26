@@ -76,6 +76,8 @@ data class OnboardingUiState(
     val ssPassword: String = "",
     val darkMode: Boolean = false,
     val themeId: String = "",
+    /** Dual-screen: put the menu on the other panel. Applied when onboarding finishes. */
+    val swapScreens: Boolean = false,
     val working: Boolean = false,
     /** Set after restoring a backup — tells the user what happened. */
     val restoreMessage: String? = null,
@@ -327,6 +329,14 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setThemeId(id) }
     }
 
+    /**
+     * Dual-screen: remember which panel the menu should use. Swapping relaunches eOr onto the
+     * other display, so it waits for [finishOnboarding] instead of interrupting the setup.
+     */
+    fun setSwapScreens(swap: Boolean) {
+        _uiState.update { it.copy(swapScreens = swap) }
+    }
+
     /** Theme picked — move to the build step and start the pipeline. */
     fun confirmThemeStep() {
         soundPlayer.step()
@@ -397,6 +407,7 @@ class OnboardingViewModel @Inject constructor(
         setupManager.notifyWhenMediaScanFinishes()
         viewModelScope.launch {
             settingsRepository.setFirstLaunchComplete()
+            if (_uiState.value.swapScreens) settingsRepository.setDualScreenSwap(true)
             onDone()
         }
     }

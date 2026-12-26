@@ -527,8 +527,9 @@ private fun PreviewPane(theme: EorTheme, wallpaper: ImageBitmap?, modifier: Modi
     }
 }
 
+/** Also drawn on the other panel of a dual-screen device while Appearance settings are open. */
 @Composable
-private fun MiniHome(theme: EorTheme, dark: Boolean) {
+internal fun MiniHome(theme: EorTheme, dark: Boolean) {
     val textColor = if (dark) IceWhite else TileText
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
