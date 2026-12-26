@@ -200,7 +200,8 @@ internal fun HomeScreen(
                                 ) {
                                     Icon(Icons.Default.SwapVert, contentDescription = "Swap screens", tint = textPrimary, modifier = Modifier.size(20.dp))
                                 }
-                                Spacer(Modifier.size(8.dp))
+                                // Same gap as the round buttons on the game detail screen.
+                                Spacer(Modifier.size(12.dp))
                             }
                             if (lockedModeState == LockedModeState.READY) {
                                 IconButton(
