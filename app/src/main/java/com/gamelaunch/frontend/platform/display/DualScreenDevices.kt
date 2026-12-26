@@ -49,6 +49,39 @@ object DualScreenDevices {
     }
 
     /**
+     * True when Android's primary display is the physically *top* panel: the AYN Thor, and the
+     * Anbernic RG DDS (unlike the original RG DS, whose primary is the bottom panel). Unknown
+     * devices assume a bottom primary, matching [layoutFor]'s default.
+     */
+    fun primaryIsTop(
+        manufacturer: String = Build.MANUFACTURER,
+        model: String = Build.MODEL,
+        device: String = Build.DEVICE
+    ): Boolean {
+        val mf = manufacturer.lowercase()
+        val m = model.lowercase()
+        val d = device.lowercase()
+        return mf.contains("ayn") || m.contains("thor") || d.contains("thor") ||
+            m.contains("rg_dds") || m.contains("rgdds") || m.contains("rg dds") || d.contains("rgdds")
+    }
+
+    /**
+     * Whether the artwork panel (and its game fan) sits physically above the menu, given the
+     * user's "Swap screens" setting. Controller up/down toward the fan follows this, not the swap
+     * flag alone: on a top-primary device a swapped layout can still put the artwork on top.
+     */
+    fun artworkOnTop(
+        swap: Boolean,
+        manufacturer: String = Build.MANUFACTURER,
+        model: String = Build.MODEL,
+        device: String = Build.DEVICE
+    ): Boolean {
+        val layout = layoutFor(manufacturer, model, device).let { if (swap) it.flipped() else it }
+        val artworkOnPrimary = layout == Layout.MENU_ON_SECONDARY
+        return artworkOnPrimary == primaryIsTop(manufacturer, model, device)
+    }
+
+    /**
      * Classify the running device. Unknown devices default to [Layout.ARTWORK_ON_SECONDARY], which
      * never relaunches the Activity — the safe choice — and can be corrected with the manual
      * "Swap screens" setting (see [layoutFor]'s `swap` handling in DualScreenManager).

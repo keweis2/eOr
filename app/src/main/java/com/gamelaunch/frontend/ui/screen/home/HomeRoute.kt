@@ -1,9 +1,12 @@
 package com.gamelaunch.frontend.ui.screen.home
 
+import com.gamelaunch.frontend.platform.display.DualScreenDevices
+
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -196,8 +199,10 @@ fun HomeRoute(
         // ── Directional movement (shared by single presses and hold-to-scroll) ──
         // Applies one step in the given direction for whichever grid/carousel is active and
         // returns whether it was handled.
-        val towardArtwork = if (state.dualScreenSwap) Key.DirectionDown else Key.DirectionUp
-        val towardMenu = if (state.dualScreenSwap) Key.DirectionUp else Key.DirectionDown
+        // Up reaches the fan when its panel is physically above the menu, down when it's below.
+        val artworkOnTop = remember(state.dualScreenSwap) { DualScreenDevices.artworkOnTop(state.dualScreenSwap) }
+        val towardArtwork = if (artworkOnTop) Key.DirectionUp else Key.DirectionDown
+        val towardMenu = if (artworkOnTop) Key.DirectionDown else Key.DirectionUp
 
         fun moveDirection(key: Key): Boolean = when (state.topTab) {
             TopTab.GAMES -> if (!state.gameViewActive) {

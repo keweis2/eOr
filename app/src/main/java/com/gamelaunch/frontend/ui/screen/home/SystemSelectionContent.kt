@@ -192,6 +192,24 @@ private fun SystemCarousel(
     }
 }
 
+/** Covers the fan shows at once. */
+internal const val FAN_VISIBLE = 5
+
+/** First index of the covers shown around [cursor]: centred on it, clamped at both ends. */
+internal fun fanWindowStart(cursor: Int, size: Int): Int =
+    (cursor - FAN_VISIBLE / 2).coerceAtLeast(0).coerceAtMost((size - FAN_VISIBLE).coerceAtLeast(0))
+
+/**
+ * The middle cover of the window shown around [cursor]. The fan starts there, and returns there
+ * whenever the user moves up to it, so the centre card is the one selected and in front.
+ */
+internal fun fanCenterIndex(cursor: Int, size: Int): Int {
+    if (size <= 0) return 0
+    val start = fanWindowStart(cursor.coerceIn(0, size - 1), size)
+    val shown = minOf(FAN_VISIBLE, size - start)
+    return start + (shown - 1) / 2
+}
+
 /**
  * The signature fanned box-art preview for the focused system — covers rise from the bottom and fan
  * out, centre largest. Fills whatever box it's given: the preview band on single-screen, or the
@@ -235,8 +253,8 @@ fun SystemPreviewFan(
         ) {
             val maxW = maxWidth
             val maxH = maxHeight
-            val start = (cursor - 2).coerceAtLeast(0).coerceAtMost((previewArt.size - 5).coerceAtLeast(0))
-            val covers = previewArt.drop(start).take(5)
+            val start = fanWindowStart(cursor, previewArt.size)
+            val covers = previewArt.drop(start).take(FAN_VISIBLE)
             val n = covers.size
             if (n > 0) {
                 // Shape the fan cards like the focused system's real box art so covers aren't cropped.
