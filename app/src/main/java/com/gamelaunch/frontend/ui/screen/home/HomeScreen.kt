@@ -99,7 +99,7 @@ internal fun HomeScreen(
                                     start = 16.dp, end = 16.dp, top = if (dualScreen) 8.dp else 16.dp,
                                     // Inside a system there's no tab bar under the header, so give the
                                     // settings button / breadcrumb more breathing room above the grid.
-                                    bottom = if (!dualScreen && state.topTab == TopTab.GAMES && state.gameViewActive) 16.dp else 6.dp
+                                    bottom = if (state.topTab == TopTab.GAMES && state.gameViewActive) 16.dp else 6.dp
                                 ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -218,8 +218,8 @@ internal fun HomeScreen(
                             }
                         }
 
-                        // Single-screen keeps its existing tabs above content; dual-screen places them below.
-                        if (!dualScreen && !(state.topTab == TopTab.GAMES && state.gameViewActive)) {
+                        // Tabs sit above the content on single- and dual-screen alike.
+                        if (!(state.topTab == TopTab.GAMES && state.gameViewActive)) {
                             ModeTabBar(
                                 selected = state.topTab,
                                 showFavorites = state.showFavorites,
@@ -249,20 +249,6 @@ internal fun HomeScreen(
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
                             onSettingsClick = onSettingsClick,
-                        )
-                    }
-                    if (dualScreen) {
-                        HomeBottomNavigation(
-                            selected = state.topTab,
-                            showFavorites = state.showFavorites,
-                            showRecentlyPlayed = state.showRecentlyPlayed,
-                            showRetroAchievements = state.showRetroAchievements,
-                            showFriends = state.showFriends,
-                            showApps = showAppsTab,
-                            onSelect = { tab ->
-                                actions.selectTopTab(tab)
-                                if (tab == TopTab.APPS) actions.refreshApps()
-                            }
                         )
                     }
                 }
