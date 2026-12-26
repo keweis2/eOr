@@ -6,6 +6,25 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ---
 
+## 3.4.1
+
+**A follow-up to 3.4 that polishes the dual-screen experience.**
+
+- **Now Playing.** While a game runs, the other screen shows its box art, logo, a live session timer and your total playtime, instead of going dark. Its position shifts slightly each minute to protect the display ([#175](https://github.com/keweis2/eOr/pull/175)).
+- **Pick a screen per game.** Press **Select** on a game's details page to choose whether it launches on the top screen, the bottom screen, or follows your default ([#175](https://github.com/keweis2/eOr/pull/175), [#179](https://github.com/keweis2/eOr/pull/179)).
+- **Swap screens from Home.** A new button in the Home header swaps the menu and artwork screens in one press ([#175](https://github.com/keweis2/eOr/pull/175), [#178](https://github.com/keweis2/eOr/pull/178)).
+- **Preview themes on the artwork screen** while you browse Appearance settings, and a new **Turn off artwork screen** option under Home layout ([#175](https://github.com/keweis2/eOr/pull/175)).
+- **Choose your screens during setup.** Onboarding now asks which screen the menu goes on ([#175](https://github.com/keweis2/eOr/pull/175)).
+- **A friendlier game fan.** The fan now starts on its centre card, which stays in front until you move. On the controller, Up or Down reaches the fan depending on which screen it's on ([#176](https://github.com/keweis2/eOr/pull/176)).
+- **Anbernic RG DDS layout fix.** The RG DDS now puts the menu on the bottom screen out of the box. If you'd already swapped your screens, they stay exactly where they are ([#177](https://github.com/keweis2/eOr/pull/177)).
+- **Pill tabs everywhere.** The Home tabs use the pill style on dual-screen devices too ([#174](https://github.com/keweis2/eOr/pull/174)).
+
+### Updating
+
+Update in place as usual — your library, favourites and settings carry over.
+
+---
+
 ## 3.4.0
 
 **eOr 3.4 brings a complete dual-screen experience to handhelds with two displays.**
