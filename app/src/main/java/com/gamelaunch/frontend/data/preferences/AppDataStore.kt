@@ -1,5 +1,7 @@
 package com.gamelaunch.frontend.data.preferences
 
+import com.gamelaunch.frontend.platform.display.DualScreenDevices
+
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -71,6 +73,8 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         val DUAL_SCREEN_ENABLED = booleanPreferencesKey("dual_screen_enabled")
         // Manual override that flips the top/bottom (artwork/menu) assignment on unknown devices.
         val DUAL_SCREEN_SWAP = booleanPreferencesKey("dual_screen_swap")
+        /** Set once the RG DDS layout correction has adjusted this install's swap flag. */
+        val RG_DDS_LAYOUT_MIGRATED = booleanPreferencesKey("rg_dds_layout_migrated")
         // Full build only: reduce animations + delay preview video for smoother browsing on weak chips.
         val PERFORMANCE_MODE = booleanPreferencesKey("performance_mode")
         // Dual-screen: launch single-screen games on the top panel (vs the default/bottom display).
@@ -277,6 +281,15 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     suspend fun setThemeId(id: String) = context.dataStore.edit { it[Keys.THEME_ID] = id }
     suspend fun setDualScreenEnabled(enabled: Boolean) = context.dataStore.edit { it[Keys.DUAL_SCREEN_ENABLED] = enabled }
     suspend fun setDualScreenSwap(swap: Boolean) = context.dataStore.edit { it[Keys.DUAL_SCREEN_SWAP] = swap }
+
+    /** One-time, atomic: keep an existing RG DDS owner's screens where they were (see DualScreenDevices). */
+    suspend fun migrateRgDdsLayout() = context.dataStore.edit { prefs ->
+        if (prefs[Keys.RG_DDS_LAYOUT_MIGRATED] == true) return@edit
+        val existingUser = prefs[Keys.FIRST_LAUNCH] == false
+        DualScreenDevices.migratedRgDdsSwap(existingUser, prefs[Keys.DUAL_SCREEN_SWAP] ?: false)
+            ?.let { prefs[Keys.DUAL_SCREEN_SWAP] = it }
+        prefs[Keys.RG_DDS_LAYOUT_MIGRATED] = true
+    }
     suspend fun setPerformanceMode(enabled: Boolean) = context.dataStore.edit { it[Keys.PERFORMANCE_MODE] = enabled }
     suspend fun setGameLaunchOnTop(enabled: Boolean) = context.dataStore.edit { it[Keys.GAME_LAUNCH_ON_TOP] = enabled }
     suspend fun setCardColorScheme(scheme: String) = context.dataStore.edit { it[Keys.CARD_COLOR_SCHEME] = scheme }

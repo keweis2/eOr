@@ -143,6 +143,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun removeLegacyBackgroundBranding() { dataStore.removeLegacyBackgroundBranding() }
     override suspend fun setDualScreenEnabled(enabled: Boolean) { dataStore.setDualScreenEnabled(enabled) }
     override suspend fun setDualScreenSwap(swap: Boolean) { dataStore.setDualScreenSwap(swap) }
+    override suspend fun migrateRgDdsLayout() { dataStore.migrateRgDdsLayout() }
     override suspend fun setPerformanceMode(enabled: Boolean) { dataStore.setPerformanceMode(enabled) }
     override suspend fun setGameLaunchOnTop(enabled: Boolean) { dataStore.setGameLaunchOnTop(enabled) }
     override suspend fun setCardColorScheme(scheme: CardColorScheme) { dataStore.setCardColorScheme(scheme.name) }
