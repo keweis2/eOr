@@ -1,8 +1,18 @@
 package com.gamelaunch.frontend.ui.screen.detail
 
-import androidx.compose.ui.focus.focusRequester
+import com.gamelaunch.frontend.ui.screen.home.OptionRow
 
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.material.icons.filled.SwapVert
+
+import androidx.compose.ui.zIndex
+
+import androidx.compose.foundation.layout.widthIn
+
+import androidx.compose.ui.input.pointer.pointerInput
+
+import androidx.compose.foundation.gestures.detectTapGestures
+
+
 
 import androidx.compose.material.icons.filled.Check
 
@@ -108,6 +118,7 @@ fun GameDetailScreen(
     LaunchedEffect(state, onStateObserved) { onStateObserved?.invoke(state) }
     var showRemoveConfirm by remember { mutableStateOf(false) }
     var showLaunchMenu by remember { mutableStateOf(false) }
+    var launchMenuIndex by remember { mutableStateOf(0) }
     val dualScreen = LocalDualScreenActive.current
     val focusModifier = rememberDetailFocusModifier(!state.isLoading && state.game != null)
 
@@ -139,12 +150,33 @@ fun GameDetailScreen(
                 .then(focusModifier)
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    // The Launch on menu is drawn in this screen (not a dialog window, which doesn't
+                    // take controller focus on a secondary display), so it is driven from here.
+                    if (showLaunchMenu) {
+                        when (event.key) {
+                            Key.DirectionUp -> launchMenuIndex = (launchMenuIndex - 1).coerceAtLeast(0)
+                            Key.DirectionDown -> launchMenuIndex = (launchMenuIndex + 1).coerceAtMost(LaunchMenuOptions.lastIndex)
+                            GamepadA, Key.DirectionCenter, Key.Enter -> {
+                                viewModel.setLaunchScreen(LaunchMenuOptions[launchMenuIndex].first)
+                                showLaunchMenu = false
+                            }
+                            GamepadB, Key.Back, Key.ButtonSelect -> showLaunchMenu = false
+                            else -> Unit
+                        }
+                        return@onKeyEvent true
+                    }
                     when (event.key) {
                         GamepadA, Key.DirectionCenter -> { viewModel.launchGame(); true }
                         GamepadB, Key.Back            -> { onBack(); true }
                         GamepadY                      -> { viewModel.toggleFavorite(); true }
                         // Dual-screen: Select opens the per-game "Launch on" menu.
-                        Key.ButtonSelect              -> { if (dualScreen) showLaunchMenu = true; dualScreen }
+                        Key.ButtonSelect              -> {
+                            if (dualScreen) {
+                                launchMenuIndex = LaunchMenuOptions.indexOfFirst { it.first == state.launchScreen }.coerceAtLeast(0)
+                                showLaunchMenu = true
+                            }
+                            dualScreen
+                        }
                         else -> false
                     }
                 }
@@ -357,6 +389,7 @@ fun GameDetailScreen(
         if (showLaunchMenu) {
             LaunchScreenMenu(
                 current = state.launchScreen,
+                highlighted = launchMenuIndex,
                 onPick = { viewModel.setLaunchScreen(it); showLaunchMenu = false },
                 onDismiss = { showLaunchMenu = false },
             )
@@ -419,43 +452,80 @@ fun GameDetailScreen(
     }
 }
 
-/** Dual-screen: pick which panel this game launches on. Opened with Select on the detail page. */
+private val LaunchMenuOptions = listOf(null to "Default", LaunchScreen.TOP to "Top screen", LaunchScreen.BOTTOM to "Bottom screen")
+
+/**
+ * Dual-screen: pick which panel this game launches on. Opened with Select on the detail page and
+ * driven by that page's key handler (up/down, A to pick, B or Select to close). Rows use tap
+ * gestures rather than clickable so they never take focus away from the page.
+ */
 @Composable
-private fun LaunchScreenMenu(current: LaunchScreen?, onPick: (LaunchScreen?) -> Unit, onDismiss: () -> Unit) {
-    val options = listOf(null to "Default", LaunchScreen.TOP to "Top screen", LaunchScreen.BOTTOM to "Bottom screen")
-    val firstFocus = remember { FocusRequester() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Launch on") },
-        text = {
-            Column {
+private fun LaunchScreenMenu(
+    current: LaunchScreen?,
+    highlighted: Int,
+    onPick: (LaunchScreen?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Same look as the game grid's View options popup (scrim, elevated card, OptionRow highlight).
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .fillMaxSize()
+            .zIndex(10f)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        ElevatedCard(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 16.dp),
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.SwapVert, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Launch on", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textPrimary)
+                }
+                Spacer(Modifier.height(16.dp))
+                LaunchMenuOptions.forEachIndexed { index, (screen, label) ->
+                    OptionRow(focused = index == highlighted, onClick = { onPick(screen) }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = textPrimary,
+                                fontWeight = if (screen == current) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (screen == current) {
+                                Icon(Icons.Default.Check, contentDescription = "Selected", tint = ElectricBlue, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
                     "Default follows your dual-screen setting.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 Spacer(Modifier.height(8.dp))
-                options.forEachIndexed { index, (screen, label) ->
-                    val selected = screen == current
-                    TextButton(
-                        onClick = { onPick(screen) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier),
-                    ) {
-                        Text(
-                            label,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (selected) Icon(Icons.Default.Check, contentDescription = "Selected")
-                    }
-                }
+                Text(
+                    "↑↓ Move   Ⓐ Select   Ⓑ Close",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textSecondary,
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                )
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
-    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+        }
+    }
 }
 
 @Composable
