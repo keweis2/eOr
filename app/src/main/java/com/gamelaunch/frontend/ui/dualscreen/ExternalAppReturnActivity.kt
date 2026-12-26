@@ -18,7 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import android.app.ActivityOptions
 
@@ -86,6 +86,7 @@ class ExternalAppReturnActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_RETURN_TO_MENU = "return_to_menu"
+        private const val PREPARE_TIMEOUT_MS = 5_000L
         private var pendingReady: CompletableDeferred<ExternalAppReturnActivity>? = null
 
         /** Wait until the return activity is resumed before allowing the external app to cover it. */
@@ -106,7 +107,10 @@ class ExternalAppReturnActivity : ComponentActivity() {
                             .putExtra(EXTRA_RETURN_TO_MENU, returnToMenu),
                         options,
                     )
-                    withTimeout(5_000) { ready.await() }
+                    // A timeout is a launch problem, not a cancellation of the caller: report it as
+                    // an ordinary failure so the launch can still go ahead without a return host.
+                    withTimeoutOrNull(PREPARE_TIMEOUT_MS) { ready.await() }
+                        ?: throw IllegalStateException("Return activity did not resume in time")
                 } finally {
                     pendingReady = null
                 }

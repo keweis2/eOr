@@ -28,14 +28,23 @@ class ExternalLaunchCoordinator @Inject constructor(
         var returnActivity: ExternalAppReturnActivity? = null
         var launched = false
         try {
-            val options = displayPolicy.options(platformId, screen)
-            val onTop = options != null && screen != LaunchScreen.BOTTOM
-            if (options != null && screen == LaunchScreen.BOTTOM) externalAppSessionState.keepAppListOnTop = true
-            if (options != null) {
-                returnActivity = returnHost.prepare(
-                    options, returnToMenu = screen == LaunchScreen.BOTTOM,
-                )
+            val requested = displayPolicy.options(platformId, screen)
+            // Set before the return host covers the menu: MainActivity.onStop reads it.
+            if (requested != null && screen == LaunchScreen.BOTTOM) externalAppSessionState.keepAppListOnTop = true
+            if (requested != null) {
+                returnActivity = try {
+                    returnHost.prepare(requested, returnToMenu = screen == LaunchScreen.BOTTOM)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (unavailable: Exception) {
+                    // Without a return host nothing would restore the artwork or menu afterwards,
+                    // so fall back to Android's normal routing rather than dropping the launch.
+                    null
+                }
             }
+            val options = requested?.takeIf { returnActivity != null }
+            if (requested != null && options == null) externalAppSessionState.keepAppListOnTop = false
+            val onTop = options != null && screen != LaunchScreen.BOTTOM
             val result = start(options)
             launched = result.isSuccess
             if (launched && onTop) externalAppSessionState.begin(dimBottomScreen)

@@ -109,4 +109,28 @@ class MenuDisplayRelaunchTest {
         verify(manager, never()).start()
         verify(activity, never()).finish()
     }
+
+    @Test fun `relaunch that missed its display does not loop`() {
+        prepare(Intent(Intent.ACTION_MAIN))
+
+        assertTrue(relaunch())
+        val launched = argumentCaptor<Intent>()
+        verify(activity).startActivity(launched.capture(), any<Bundle>())
+
+        // The replacement instance still reports the default display: the platform ignored the
+        // requested display, so it must stay put instead of relaunching again.
+        val replacement = mock<MainActivity>()
+        val display = mock<Display>()
+        whenever(display.displayId).thenReturn(Display.DEFAULT_DISPLAY)
+        whenever(replacement.display).thenReturn(display)
+        whenever(replacement.intent).thenReturn(launched.firstValue)
+        field("dualScreenManager").set(replacement, manager)
+        field("menuPreferencesReady").setBoolean(replacement, true)
+        val result = MainActivity::class.java.getDeclaredMethod("relaunchOnMenuDisplayIfNeeded")
+            .apply { isAccessible = true }.invoke(replacement) as Boolean
+
+        assertFalse(result)
+        verify(replacement, never()).startActivity(any<Intent>(), any<Bundle>())
+        verify(replacement, never()).finish()
+    }
 }

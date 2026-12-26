@@ -6,6 +6,28 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ---
 
+## 3.4.0
+
+**eOr 3.4 brings a complete dual-screen experience to handhelds with two displays.**
+
+A huge thank-you to **[@picodspi](https://github.com/picodspi)**, who designed and built the new dual-screen experience at the heart of this release 🙏
+
+- **A real dual-screen launcher.** On devices with two screens, eOr now has its own dual-screen home: browse your library on one panel while game artwork, box art fans and details fill the other. Single-screen devices keep the interface they already know ([#172](https://github.com/keweis2/eOr/pull/172)).
+- **Choose your screens.** New dual-screen settings let you pick which panel shows the launcher, and which apps can open on the top screen. Apps, DS and 3DS games launch on the screen you've configured, and eOr puts both screens back the way you left them when you return ([#172](https://github.com/keweis2/eOr/pull/172)).
+- **Tap to play.** Tapping a game now launches it straight away; long-press to open its details. The game fan on the artwork screen is interactive too ([#172](https://github.com/keweis2/eOr/pull/172)).
+- **Settings on the second display**, with on-screen keyboards that dismiss properly across both panels ([#172](https://github.com/keweis2/eOr/pull/172)).
+- RetroAchievements labels now read **Achievements**.
+
+### Thank you for your patience
+
+Thank you all for bearing with us during the longer gap between releases. Starting in the new year, eOr will move to a **monthly release schedule**: a steadier rhythm that gives each release more time for testing, so we can improve stability while building out a robust feature set.
+
+### Updating
+
+Update in place as usual — your library, favourites and settings carry over.
+
+---
+
 ## 3.3.1
 
 A big thank-you to **[@picodspi](https://github.com/picodspi)**, who contributed everything in this release 🙏

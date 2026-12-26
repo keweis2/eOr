@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -137,23 +138,55 @@ class ExternalLaunchCoordinatorTest {
         verify(activity, never()).finishAndRemoveTask()
     }
 
-    @Test fun `host preparation failure prevents launch and clears retention`() = runTest {
+    @Test fun `host preparation failure falls back to default routing`() = runTest {
         val options = mock<Bundle>()
         val failure = IllegalStateException("Return host unavailable")
+        whenever(policy.options(null, LaunchScreen.TOP)).thenReturn(options)
+        whenever(returnHost.prepare(options, false)).thenThrow(failure)
+        var launchedWith: Bundle? = options
+
+        val result = coordinator.launch(screen = LaunchScreen.TOP, dimBottomScreen = true) {
+            launchedWith = it
+            Result.success(Unit)
+        }
+
+        assertTrue(result.isSuccess)
+        assertNull(launchedWith)
+        // Nothing would end a top session without a return host, so none is started.
+        assertFalse(session.launchedOnTop.value)
+        assertFalse(session.keepAppListOnTop)
+        assertTrue(coordinator.launch { Result.success(Unit) }.isSuccess)
+    }
+
+    @Test fun `bottom host preparation failure clears retention and still launches`() = runTest {
+        val options = mock<Bundle>()
         whenever(policy.options(null, LaunchScreen.BOTTOM)).thenReturn(options)
-        whenever(returnHost.prepare(options, true)).thenThrow(failure)
+        whenever(returnHost.prepare(options, true)).thenThrow(IllegalStateException("Timed out"))
         var started = false
 
         val result = coordinator.launch(screen = LaunchScreen.BOTTOM) {
             started = true
+            assertNull(it)
             Result.success(Unit)
         }
 
-        assertSame(failure, result.exceptionOrNull())
-        assertFalse(started)
+        assertTrue(result.isSuccess)
+        assertTrue(started)
         assertFalse(session.keepAppListOnTop)
-        assertFalse(session.launchedOnTop.value)
-        assertTrue(coordinator.launch { Result.success(Unit) }.isSuccess)
     }
 
+    @Test fun `cancellation during host preparation propagates`() = runTest {
+        val options = mock<Bundle>()
+        val cancellation = CancellationException("Cancelled while preparing")
+        whenever(policy.options(null, LaunchScreen.TOP)).thenReturn(options)
+        whenever(returnHost.prepare(options, false)).thenAnswer { throw cancellation }
+
+        try {
+            coordinator.launch(screen = LaunchScreen.TOP) { Result.success(Unit) }
+            throw AssertionError("Cancellation was swallowed")
+        } catch (caught: CancellationException) {
+            assertSame(cancellation, caught)
+        }
+        assertTrue(coordinator.launch { Result.success(Unit) }.isSuccess)
+    }
 }
