@@ -266,7 +266,8 @@ class HomeViewModel @Inject constructor(
             gameRepository.getGamesByPlatform(platformId, isLocked.value).collect { games ->
                 val ordered = games.sortedBy { it.title.lowercase() }
                 val savedId = fanPositions.getLong(platformId, -1L)
-                val index = ordered.indexOfFirst { it.id == savedId }.coerceAtLeast(0)
+                // Start on the middle cover of the window around the last-picked game.
+                val index = fanCenterIndex(ordered.indexOfFirst { it.id == savedId }.coerceAtLeast(0), ordered.size)
                 _uiState.update { state -> state.copy(fanGames = ordered, fanIndex = index,
                     systemPreviewArt = ordered.map { state.mediaForGames[it.id]?.effectiveBoxArt.orEmpty() },
                     fanActive = state.fanActive && ordered.isNotEmpty()) }
@@ -276,7 +277,12 @@ class HomeViewModel @Inject constructor(
     }
 
     fun setFanActive(active: Boolean) {
-        _uiState.update { it.copy(fanActive = active && it.fanGames.isNotEmpty()) }
+        _uiState.update {
+            val on = active && it.fanGames.isNotEmpty()
+            // Moving up to the fan always lands on the centre card; left/right then move from there.
+            val index = if (on && !it.fanActive) fanCenterIndex(it.fanIndex, it.fanGames.size) else it.fanIndex
+            it.copy(fanActive = on, fanIndex = index)
+        }
     }
 
     val fanTouchActions get() = artworkBus.fanActions
