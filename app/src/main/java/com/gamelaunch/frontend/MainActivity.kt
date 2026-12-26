@@ -398,6 +398,9 @@ class MainActivity : ComponentActivity() {
         if (!menuPreferencesReady || menuRelaunchPending || isFinishing) return false
         val target = dualScreenManager.requiredMenuDisplayId()
         if (DualScreenManager.currentDisplayId(this) == target) return false
+        // This instance was already relaunched toward [target] and still landed elsewhere: the
+        // platform is not honouring the requested display. Stay put instead of relaunching forever.
+        if (intent.getIntExtra(EXTRA_MENU_RELAUNCH_TARGET, NO_RELAUNCH_TARGET) == target) return false
         return runCatching {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(target)
             val relaunch = Intent(intent).apply {
@@ -409,6 +412,7 @@ class MainActivity : ComponentActivity() {
                 removeCategory(Intent.CATEGORY_HOME)
                 if (action == Intent.ACTION_MAIN) addCategory(Intent.CATEGORY_LAUNCHER)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                putExtra(EXTRA_MENU_RELAUNCH_TARGET, target)
             }
             // Tear down this host before its replacement attaches artwork. Otherwise this
             // activity's later onStop can dismiss the replacement's shared artwork activity.
@@ -784,6 +788,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        // The display a menu relaunch was aimed at; one attempt per target prevents a relaunch loop.
+        private const val EXTRA_MENU_RELAUNCH_TARGET = "menu_relaunch_target"
+        private const val NO_RELAUNCH_TARGET = Int.MIN_VALUE
         private const val FOREGROUND_LIBRARY_SCAN_INTERVAL_MS = 30_000L
         // Minimum gap between foreground update checks. Long enough to spare GitHub's API during
         // rapid game-launch/return cycles, short enough to notice a new release soon after returning.
