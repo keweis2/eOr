@@ -180,8 +180,9 @@ fun GameViewOptions(
     }
 }
 
+/** One highlightable row of a quick-menu popup; shared with the game detail "Launch on" menu. */
 @Composable
-private fun OptionRow(
+internal fun OptionRow(
     focused: Boolean,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
