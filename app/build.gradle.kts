@@ -40,8 +40,8 @@ android {
         // version-checked, and core-library desugaring backports java.time / newer collection methods.
         minSdk = 23
         targetSdk = 34
-        versionCode = 53
-        versionName = "3.4.0"
+        versionCode = 54
+        versionName = "3.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
