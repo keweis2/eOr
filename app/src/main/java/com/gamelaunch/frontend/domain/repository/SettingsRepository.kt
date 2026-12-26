@@ -99,6 +99,8 @@ interface SettingsRepository {
     suspend fun removeLegacyBackgroundBranding()
     suspend fun setDualScreenEnabled(enabled: Boolean)
     suspend fun setDualScreenSwap(swap: Boolean)
+    /** One-time swap correction for RG DDS owners after its default layout was fixed. */
+    suspend fun migrateRgDdsLayout()
     suspend fun setPerformanceMode(enabled: Boolean)
     suspend fun setGameLaunchOnTop(enabled: Boolean)
     suspend fun setCardColorScheme(scheme: CardColorScheme)

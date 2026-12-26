@@ -56,6 +56,7 @@ import com.gamelaunch.frontend.image.BoxArtThumbnailStore
 import com.gamelaunch.frontend.image.boxArtThumbnail
 import com.gamelaunch.frontend.image.pregenerateBoxArtThumbnails
 import com.gamelaunch.frontend.launcher.ObtainiumLauncher
+import com.gamelaunch.frontend.platform.display.DualScreenDevices
 import com.gamelaunch.frontend.platform.display.DualScreenManager
 import com.gamelaunch.frontend.ui.app.AppUi
 import com.gamelaunch.frontend.ui.component.BOX_ART_TILE_PX
@@ -337,6 +338,9 @@ class MainActivity : ComponentActivity() {
             File(filesDir, "branding").deleteRecursively()
         }
         lifecycleScope.launch {
+            // Before the layout is first applied, so an updating RG DDS owner's screens never
+            // flip over and back.
+            if (DualScreenDevices.isRgDds()) runCatching { settingsRepository.migrateRgDdsLayout() }
             combine(
                 settingsRepository.dualScreenEnabled,
                 settingsRepository.dualScreenSwap

@@ -61,9 +61,25 @@ object DualScreenDevices {
         val mf = manufacturer.lowercase()
         val m = model.lowercase()
         val d = device.lowercase()
-        return mf.contains("ayn") || m.contains("thor") || d.contains("thor") ||
-            m.contains("rg_dds") || m.contains("rgdds") || m.contains("rg dds") || d.contains("rgdds")
+        return mf.contains("ayn") || m.contains("thor") || d.contains("thor") || isRgDds(model, device)
     }
+
+    /** The Anbernic RG DDS: top panel primary, like the AYN Thor (not the original RG DS). */
+    fun isRgDds(model: String = Build.MODEL, device: String = Build.DEVICE): Boolean {
+        val m = model.lowercase()
+        val d = device.lowercase()
+        return m.contains("rg_dds") || m.contains("rgdds") || m.contains("rg dds") || d.contains("rgdds")
+    }
+
+    /**
+     * The RG DDS used to be classified like the RG DS, so its default put the menu on the top
+     * panel and owners turned on "Swap screens" to fix it. Now that it defaults correctly, an
+     * existing owner's swap flag means the opposite of what it did. Returns the swap value that
+     * keeps their screens exactly where they were, or null to leave it alone (a fresh install,
+     * which gets the corrected default).
+     */
+    fun migratedRgDdsSwap(existingUser: Boolean, swap: Boolean): Boolean? =
+        if (existingUser) !swap else null
 
     /**
      * Whether the artwork panel (and its game fan) sits physically above the menu, given the
@@ -98,6 +114,10 @@ object DualScreenDevices {
             // AYN Thor — top screen is primary; the menu belongs on the secondary (bottom) panel.
             mf.contains("ayn") || m.contains("thor") || d.contains("thor") ->
                 Layout.MENU_ON_SECONDARY
+
+            // Anbernic RG DDS — top screen is primary, like the Thor. Checked before the RG DS
+            // branch, which would otherwise match it by manufacturer.
+            isRgDds(model, device) -> Layout.MENU_ON_SECONDARY
 
             // Anbernic RG DS — bottom (menu) is already primary; artwork goes on the secondary (top).
             mf.contains("anbernic") || m.contains("rg ds") || m.contains("rgds") ||
