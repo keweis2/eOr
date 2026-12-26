@@ -30,7 +30,7 @@
 - 📱 **More than ROMs** — bring in your installed Android games and Steam / PC streaming launchers alongside your retro collection.
 - 🌐 **Web Transfer** — send games, BIOS files, box art, background images and even your settings straight from any computer's browser over Wi-Fi — no cable, no SD-card shuffling, no software to install. eOr hosts a little page on the device: open the address (or scan the QR code), enter the one-time PIN to pair, and drag your files in. It stays on your local network, and the PIN changes every time you turn it on.
 - ⚡ **Fast & tidy** — a 512 MB artwork cache, instant navigation, and a scanner that keeps your library in sync as ROMs come and go.
-- ➡️ **Weekly Releases** - with v2 we are moving to a weekly release model so every weekend you will get the most up to date version of eOr 
+- ➡️ **Monthly Releases** - in 2027 we are moving to a monthly release model so every month you will get the most up to date version of eOr. We will work to improve stability of our application and provide robust features you can count on.
 
 ---
 
