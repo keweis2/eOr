@@ -256,6 +256,11 @@ private fun HomeScreenSectionsSection(state: SettingsUiState, viewModel: Setting
             checked = state.showWelcomeBack,
             onCheckedChange = viewModel::setShowWelcomeBack
         )
+        CardSwitchRow(
+            label = "Vibration on Play and Favorite",
+            checked = state.vibration,
+            onCheckedChange = viewModel::setVibration
+        )
     }
 }
 

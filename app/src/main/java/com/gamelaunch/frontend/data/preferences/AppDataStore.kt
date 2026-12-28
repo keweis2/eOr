@@ -64,6 +64,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         val SHOW_RETRO_ACHIEVEMENTS = booleanPreferencesKey("show_retro_achievements")
         val SHOW_STATUS_ICONS = booleanPreferencesKey("show_status_icons")
         val SHOW_WELCOME_BACK = booleanPreferencesKey("show_welcome_back")
+        val VIBRATION = booleanPreferencesKey("vibration")
         val PREFER_3D_BOXES = booleanPreferencesKey("prefer_3d_boxes")
         // Which media the dual-screen top panel shows in game view: MARQUEE / SCREENSHOT / MIXIMAGE.
         val TOP_SCREEN_IMAGE = stringPreferencesKey("top_screen_image")
@@ -165,6 +166,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     val showRetroAchievements: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_RETRO_ACHIEVEMENTS] ?: true }
     val showStatusIcons: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_STATUS_ICONS] ?: true }
     val showWelcomeBack: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_WELCOME_BACK] ?: true }
+    val vibration: Flow<Boolean> = context.dataStore.data.map { it[Keys.VIBRATION] ?: true }
     val prefer3dBoxes: Flow<Boolean> = context.dataStore.data.map { it[Keys.PREFER_3D_BOXES] ?: false }
     val topScreenImage: Flow<String> = context.dataStore.data.map { it[Keys.TOP_SCREEN_IMAGE] ?: "MARQUEE" }
     val topScreenBlank: Flow<Boolean> = context.dataStore.data.map { it[Keys.TOP_SCREEN_BLANK] ?: false }
@@ -277,6 +279,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     suspend fun setShowRetroAchievements(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_RETRO_ACHIEVEMENTS] = enabled }
     suspend fun setShowStatusIcons(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_STATUS_ICONS] = enabled }
     suspend fun setShowWelcomeBack(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_WELCOME_BACK] = enabled }
+    suspend fun setVibration(enabled: Boolean) = context.dataStore.edit { it[Keys.VIBRATION] = enabled }
     suspend fun setPrefer3dBoxes(enabled: Boolean) = context.dataStore.edit { it[Keys.PREFER_3D_BOXES] = enabled }
     suspend fun setTopScreenImage(mode: String) = context.dataStore.edit { it[Keys.TOP_SCREEN_IMAGE] = mode }
     suspend fun setTopScreenBlank(blank: Boolean) = context.dataStore.edit { it[Keys.TOP_SCREEN_BLANK] = blank }

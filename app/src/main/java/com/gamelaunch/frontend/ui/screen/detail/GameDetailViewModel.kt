@@ -3,6 +3,7 @@ package com.gamelaunch.frontend.ui.screen.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gamelaunch.frontend.data.audio.Haptics
 import com.gamelaunch.frontend.data.preferences.GameLaunchScreenStore
 import com.gamelaunch.frontend.launcher.LaunchProblem
 import com.gamelaunch.frontend.launcher.launchProblem
@@ -68,6 +69,7 @@ class GameDetailViewModel @Inject constructor(
     private val importEmbeddedArtwork: ImportEmbeddedArtworkUseCase,
     private val lockedModeRepository: LockedModeRepository,
     private val gameLaunchScreens: GameLaunchScreenStore,
+    private val haptics: Haptics,
 ) : ViewModel() {
 
     private val gameId: Long = checkNotNull(savedStateHandle[Screen.GameDetail.ARG_GAME_ID])
@@ -202,7 +204,9 @@ class GameDetailViewModel @Inject constructor(
     fun toggleFavorite() {
         val game = _uiState.value.game ?: return
         viewModelScope.launch {
-            val newValue = !game.isFavorite
+            // From the screen's state: [game] is the copy loaded on opening and does not follow changes.
+            val newValue = !_uiState.value.isFavorite
+            haptics.favorite(added = newValue)
             gameRepository.setFavorite(game.id, newValue)
             _uiState.update { it.copy(isFavorite = newValue) }
         }

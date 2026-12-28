@@ -1,5 +1,6 @@
 package com.gamelaunch.frontend.domain.usecase
 
+import com.gamelaunch.frontend.data.audio.Haptics
 import com.gamelaunch.frontend.data.playtime.PlaySessionTracker
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.repository.FriendRepository
@@ -14,7 +15,8 @@ class LaunchGameUseCase @Inject constructor(
     private val gameRepository: GameRepository,
     private val friendRepository: FriendRepository,
     private val lockedModeRepository: LockedModeRepository,
-    private val playSessionTracker: PlaySessionTracker
+    private val playSessionTracker: PlaySessionTracker,
+    private val haptics: Haptics
 ) {
     suspend operator fun invoke(game: Game): Result<Unit> {
         if (lockedModeRepository.isLocked()) {
@@ -23,6 +25,8 @@ class LaunchGameUseCase @Inject constructor(
                 return Result.failure(LaunchException.NotAllowedWhileLocked())
             }
         }
+        // Before the launch: Android ignores vibration from an app that is already in the background.
+        haptics.play()
         val result = emulatorLauncher.launch(game)
         if (result.isSuccess) {
             gameRepository.recordPlay(game.id)

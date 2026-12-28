@@ -86,6 +86,7 @@ data class SettingsUiState(
     val showRetroAchievements: Boolean = true,
     val showStatusIcons: Boolean = true,
     val showWelcomeBack: Boolean = true,
+    val vibration: Boolean = true,
     val prefer3dBoxes: Boolean = false,
     val topScreenImage: com.gamelaunch.frontend.ui.dualscreen.TopScreenImage =
         com.gamelaunch.frontend.ui.dualscreen.TopScreenImage.MARQUEE,
@@ -239,6 +240,9 @@ class SettingsViewModel @Inject constructor(
             settingsRepository.showWelcomeBack.collect { show -> _uiState.update { it.copy(showWelcomeBack = show) } }
         }
         viewModelScope.launch {
+            settingsRepository.vibration.collect { on -> _uiState.update { it.copy(vibration = on) } }
+        }
+        viewModelScope.launch {
             settingsRepository.showStatusIcons.collect { show ->
                 _uiState.update { it.copy(showStatusIcons = show) }
             }
@@ -376,6 +380,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowWelcomeBack(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowWelcomeBack(enabled) }
+    }
+
+    fun setVibration(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setVibration(enabled) }
     }
 
     fun setShowStatusIcons(enabled: Boolean) {
