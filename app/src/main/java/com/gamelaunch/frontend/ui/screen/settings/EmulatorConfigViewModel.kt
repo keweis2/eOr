@@ -42,15 +42,17 @@ class EmulatorConfigViewModel @Inject constructor(
             }
         }
 
-        // Auto-detect on first open, or whenever any saved mapping points at a package
-        // that is no longer installed (catches stale DB after package-name fixes).
+        // Auto-detect on first open. After that, only systems whose emulator is no longer installed
+        // get a new one (also catches a stale DB after package-name fixes); other choices are kept.
         viewModelScope.launch {
             val existing = emulatorRepository.getAllMappings().first()
-            val installedPkgs = _uiState.value.installedEmulators
-                .filter { it.isInstalled }.map { it.packageName }.toSet()
-            val hasStale = existing.any { it.packageName !in installedPkgs }
-            if (existing.isEmpty() || hasStale) {
+            if (existing.isEmpty()) {
                 runAutoDetect(silent = true)
+            } else {
+                val replaced = emulatorRepository.replaceUninstalled()
+                if (replaced > 0) _uiState.update {
+                    it.copy(scanResult = "Replaced a missing emulator for $replaced system${if (replaced != 1) "s" else ""}")
+                }
             }
         }
     }

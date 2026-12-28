@@ -51,9 +51,12 @@ class EmulatorRepositoryImpl @Inject constructor(
     override fun getInstalledEmulators(): List<InstalledEmulator> =
         packageManagerHelper.getInstalledEmulators()
 
-    override suspend fun autoDetectAndAssign(): Int = assign(onlyMissing = false)
+    override suspend fun autoDetectAndAssign(): Int = assign { true }
 
-    override suspend fun assignMissing(): Int = assign(onlyMissing = true)
+    override suspend fun assignMissing(): Int = assign { it == null }
+
+    override suspend fun replaceUninstalled(): Int =
+        assign { it != null && !packageManagerHelper.isPackageInstalled(it.packageName) }
 
     override suspend fun followCatalogCores(before: PlatformCatalog, after: PlatformCatalog): Int {
         var updated = 0
@@ -69,7 +72,8 @@ class EmulatorRepositoryImpl @Inject constructor(
         return updated
     }
 
-    private suspend fun assign(onlyMissing: Boolean): Int {
+    /** Assigns the best installed emulator to each platform whose current mapping [shouldAssign] accepts. */
+    private suspend fun assign(shouldAssign: (EmulatorMappingEntity?) -> Boolean): Int {
         val installedPkgs = packageManagerHelper.getInstalledEmulators()
             .filter { it.isInstalled }
             .map { it.packageName }
@@ -78,7 +82,7 @@ class EmulatorRepositoryImpl @Inject constructor(
         var configured = 0
         PlatformDefinitions.ALL.forEach { platform ->
             val existing = emulatorMappingDao.getMappingForPlatform(platform.id)
-            if (onlyMissing && existing != null) return@forEach
+            if (!shouldAssign(existing)) return@forEach
             val priority = packageManagerHelper.platformEmulatorPriority[platform.id]
                 ?: listOf("com.retroarch.aarch64", "org.libretro.retroarch")
             val chosen = priority.firstOrNull { it in installedPkgs } ?: return@forEach

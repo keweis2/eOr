@@ -57,9 +57,9 @@ class EmulatorLauncher @Inject constructor(
         } else {
             var mapping = emulatorRepository.getMappingForPlatform(game.platformId)
             // If the saved package is no longer installed (e.g. stale DB after package name fix),
-            // run auto-detect once to update the mapping before trying to launch.
+            // pick an installed one before trying to launch. Other systems keep their choice.
             if (mapping != null && !packageManagerHelper.isPackageInstalled(mapping.packageName)) {
-                emulatorRepository.autoDetectAndAssign()
+                emulatorRepository.replaceUninstalled()
                 mapping = emulatorRepository.getMappingForPlatform(game.platformId)
             }
             // A system added by a downloaded catalog has no mapping until something assigns one.
