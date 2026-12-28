@@ -95,6 +95,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
                     columns          = gameGridColumns,
                     mediaForGames    = state.mediaForGames,
                     focusedGameIndex = gridFocusIndex,
+                    showAllTitles    = state.showAllTitles,
+                    isHeld           = { heldDirection != null },
                     onPageSizeChange = { gridPageSize = it },
                     gameSort         = state.gameSort,
                     modifier         = Modifier.fillMaxSize()
@@ -138,9 +140,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
                         columns            = recentGridColumns,
                         mediaForGames      = state.mediaForGames,
                         focusedGameIndex   = recentFocusIndex,
+                        showAllTitles      = state.showAllTitles,
+                        isHeld             = { heldDirection != null },
                         gameSort           = GameSort.RECENTLY_PLAYED,
                         uniformAspectRatio = 0.72f,
-                        // Home list, not a per-system library — no fast-scroll popup/blur.
+                        // Home list, not a per-system library — no fast-scroll popup.
                         sectionPopupEnabled = false,
                         badges             = playtimeBadges,
                         modifier         = Modifier.fillMaxWidth().weight(1f)
@@ -157,9 +161,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
                     columns            = recentGridColumns,
                     mediaForGames      = state.mediaForGames,
                     focusedGameIndex   = favFocusIndex,
+                    showAllTitles      = state.showAllTitles,
+                    isHeld             = { heldDirection != null },
                     gameSort           = GameSort.FAVORITES,
                     uniformAspectRatio = 0.72f,
-                    // Home list, not a per-system library — no fast-scroll popup/blur.
+                    // Home list, not a per-system library — no fast-scroll popup.
                     sectionPopupEnabled = false,
                     modifier           = Modifier.fillMaxSize()
                 )

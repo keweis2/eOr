@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.size.Scale
-import com.gamelaunch.frontend.BuildConfig
 import com.gamelaunch.frontend.launcher.LaunchProblem
 import com.gamelaunch.frontend.launcher.launchProblem
 import com.gamelaunch.frontend.ui.component.platformDisplayName
@@ -64,6 +63,7 @@ data class HomeUiState(
     val previewPlatformId: String? = null,             // which system the preview art belongs to
     val selectedPlatform: String? = null,
     val showRecentlyPlayed: Boolean = true,
+    val showAllTitles: Boolean = false,
     val showFavorites: Boolean = true,
     val showRetroAchievements: Boolean = true,
     /** Battery / network / Bluetooth / clock icons in the header (Settings › Home & Layout). */
@@ -343,11 +343,9 @@ class HomeViewModel @Inject constructor(
                     val builder = ImageRequest.Builder(appContext)
                         .data(if (art.startsWith("http")) art else File(art))
                         .memoryCacheKey(art)
-                    // Full: warm at the compact tile size the UI reads, so the neighbour-carousel
-                    // covers are a straight cache hit. Lite: unchanged (ORIGINAL size).
-                    if (!BuildConfig.LOW_POWER) {
-                        builder.size(BOX_ART_TILE_PX, BOX_ART_TILE_PX).scale(Scale.FILL).boxArtThumbnail()
-                    }
+                    // Warm at the compact tile size the UI reads, so the neighbour-carousel covers
+                    // are a straight cache hit.
+                    builder.size(BOX_ART_TILE_PX, BOX_ART_TILE_PX).scale(Scale.FILL).boxArtThumbnail()
                     loader.enqueue(builder.build())   // async, non-blocking
                 }
             }
@@ -387,6 +385,9 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             settingsRepository.showStatusIcons.collect { show -> _uiState.update { it.copy(showStatusIcons = show) } }
+        }
+        viewModelScope.launch {
+            settingsRepository.showAllTitles.collect { show -> _uiState.update { it.copy(showAllTitles = show) } }
         }
         viewModelScope.launch {
             combine(

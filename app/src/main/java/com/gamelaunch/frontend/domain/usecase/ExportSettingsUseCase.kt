@@ -36,6 +36,7 @@ class ExportSettingsUseCase @Inject constructor(
             put(SettingsTransfer.VIDEO_MUTED, settings.videoMuted.first())
 
             put(SettingsTransfer.SHOW_RECENTLY_PLAYED, settings.showRecentlyPlayed.first())
+            put(SettingsTransfer.SHOW_ALL_TITLES, settings.showAllTitles.first())
             put(SettingsTransfer.SHOW_FAVORITES, settings.showFavorites.first())
             put(SettingsTransfer.SHOW_RETRO_ACHIEVEMENTS, settings.showRetroAchievements.first())
 

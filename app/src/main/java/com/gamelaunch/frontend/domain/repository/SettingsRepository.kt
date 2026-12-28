@@ -19,6 +19,8 @@ interface SettingsRepository {
     val videoMuted: Flow<Boolean>
     val isFirstLaunch: Flow<Boolean>
     val showRecentlyPlayed: Flow<Boolean>
+    /** Titles on every cover in the game grid, instead of only on the selected one. */
+    val showAllTitles: Flow<Boolean>
     val showFavorites: Flow<Boolean>
     val showRetroAchievements: Flow<Boolean>
     val showStatusIcons: Flow<Boolean>
@@ -43,6 +45,8 @@ interface SettingsRepository {
     /** Packed ARGB seed colour for the monochrome card scheme. */
     val cardMonoColor: Flow<Int>
     val saveSyncEnabled: Flow<Boolean>
+    /** The player syncs saves with their own Syncthing app; eOr leaves the save folders alone. */
+    val usesOwnSyncthing: Flow<Boolean>
     val syncWifiOnly: Flow<Boolean>
     val syncChargingOnly: Flow<Boolean>
     val webTransferEnabled: Flow<Boolean>
@@ -92,6 +96,7 @@ interface SettingsRepository {
     suspend fun setVideoMuted(muted: Boolean)
     suspend fun setFirstLaunchComplete()
     suspend fun setShowRecentlyPlayed(enabled: Boolean)
+    suspend fun setShowAllTitles(enabled: Boolean)
     suspend fun setShowFavorites(enabled: Boolean)
     suspend fun setShowRetroAchievements(enabled: Boolean)
     suspend fun setShowStatusIcons(enabled: Boolean)
@@ -114,6 +119,8 @@ interface SettingsRepository {
     suspend fun setCardColorScheme(scheme: CardColorScheme)
     suspend fun setCardMonoColor(argb: Int)
     suspend fun setSaveSyncEnabled(enabled: Boolean)
+    /** Turning this on also turns [saveSyncEnabled] off. */
+    suspend fun setUsesOwnSyncthing(v: Boolean)
     suspend fun setSyncWifiOnly(v: Boolean)
     suspend fun setSyncChargingOnly(v: Boolean)
     suspend fun setWebTransferEnabled(enabled: Boolean)

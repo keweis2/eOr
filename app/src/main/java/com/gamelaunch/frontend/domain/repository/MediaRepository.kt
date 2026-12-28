@@ -12,7 +12,7 @@ interface MediaRepository {
     fun observeAllMedia(): Flow<Map<Long, GameMedia>>
     suspend fun boxArtSampleForPlatform(platformId: String, limit: Int, locked: Boolean = false): List<String>
     /** Every on-disk box-art path, for the background thumbnail pre-generation pass. */
-    suspend fun allBoxArtLocalPaths(): List<String>
+    fun observeBoxArtLocalPaths(): Flow<List<String>>
     suspend fun upsertMedia(media: GameMedia)
     /** @param threeD a 3D box render — kept under `3dboxes/` so it's drawn whole, not cropped. */
     suspend fun downloadAndCacheBoxArt(gameId: Long, url: String, threeD: Boolean = false): String?

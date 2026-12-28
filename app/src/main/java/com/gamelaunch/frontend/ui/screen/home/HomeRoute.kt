@@ -101,9 +101,7 @@ fun HomeRoute(
     val ui = rememberHomeScreenState()
     with(ui) {
         val focusedGame = state.focusedGame(gridFocusIndex, favFocusIndex, recentFocusIndex)
-        LaunchedEffect(state, focusedGame?.id, onStateObserved) {
-            onStateObserved?.invoke(state.copy(focusedGameId = focusedGame?.id))
-        }
+        ObserveSelection(state, focusedGame?.id, onStateObserved)
 
         // Move to AppNavGraph if unlocking later becomes a route or app-wide overlay.
         fun openUnlockDialog() {
@@ -142,9 +140,11 @@ fun HomeRoute(
         val dualScreen = onStateObserved != null || LocalDualScreenActive.current
 
         val sizing = homeLayoutSizing(state, LocalConfiguration.current.screenWidthDp)
-        val gameGridColumns = sizing.gameGridColumns
-        val recentGridColumns = sizing.recentGridColumns
-        val appColumns = sizing.appColumns
+        // Live values: a held direction keeps calling the first moveDirection it was given, so a plain
+        // val would go on moving by the column count of whichever system was open first.
+        val gameGridColumns by rememberUpdatedState(sizing.gameGridColumns)
+        val recentGridColumns by rememberUpdatedState(sizing.recentGridColumns)
+        val appColumns by rememberUpdatedState(sizing.appColumns)
         val minGameCols = sizing.minGameCols
         val maxGameCols = sizing.maxGameCols
 
@@ -186,7 +186,7 @@ fun HomeRoute(
                     // main thread as the scroll. Waiting for ~150ms of no movement holds the last marquee
                     // while fast-scrolling and loads the focused game's art when the scroll stops.
                     snapshotFlow { gridFocusIndex }
-                        .debounce(150)
+                        .debounce(SELECTION_SETTLE_MS)
                         .collect { viewModel.onGameSelected(it) }
                 }
             }
@@ -229,8 +229,8 @@ fun HomeRoute(
         // returns whether it was handled.
         // Up reaches the fan when its panel is physically above the menu, down when it's below.
         val artworkOnTop = remember(state.dualScreenSwap) { DualScreenDevices.artworkOnTop(state.dualScreenSwap) }
-        val towardArtwork = if (artworkOnTop) Key.DirectionUp else Key.DirectionDown
-        val towardMenu = if (artworkOnTop) Key.DirectionDown else Key.DirectionUp
+        val towardArtwork by rememberUpdatedState(if (artworkOnTop) Key.DirectionUp else Key.DirectionDown)
+        val towardMenu by rememberUpdatedState(if (artworkOnTop) Key.DirectionDown else Key.DirectionUp)
 
         val scrollStepPx = with(LocalDensity.current) { 72.dp.toPx() }
         // Left/Right are consumed too, so focus never wanders onto a button that A can't press.

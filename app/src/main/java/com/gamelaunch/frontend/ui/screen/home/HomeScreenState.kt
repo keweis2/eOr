@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 import com.gamelaunch.frontend.domain.model.GameSort
 import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 
+/** How often the selection moves while a direction is held. */
+internal const val HOLD_REPEAT_MS = 75L
+
 /** Composition-owned focus and overlays. Only navigation cursors survive recreation. */
 internal class HomeScreenState {
     var systemFocusIndex by mutableIntStateOf(0)
@@ -53,7 +56,7 @@ internal class HomeScreenState {
             delay(320)
             while (isActive) {
                 if (!move(key)) break
-                delay(75)
+                delay(HOLD_REPEAT_MS)
             }
         }
     }

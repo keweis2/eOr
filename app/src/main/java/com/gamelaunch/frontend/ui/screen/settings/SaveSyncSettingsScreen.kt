@@ -118,7 +118,29 @@ import kotlin.math.roundToInt
 private fun SaveSyncSection() {
     val vm: SaveSyncViewModel = hiltViewModel()
     val ui by vm.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refreshOwnSyncthing()
+        onPauseOrDispose { }
+    }
     SettingsSectionHeader("Save Sync")
+    if (ui.loading) {
+        // Wait for the saved choice, so eOr's own sync switch doesn't flash up for someone who opted out.
+        LoadingStatusRow("Loading…", MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val ownSyncthingCard = @Composable {
+        OwnSyncthingCard(
+            ui,
+            onToggle = vm::setUsesOwnSyncthing,
+            onOpen = vm::openOwnSyncthing,
+            onBatterySettings = vm::openBatterySettings,
+            onCheck = vm::checkOwnSyncthing
+        )
+    }
+    if (ui.usesOwnSyncthing) {
+        ownSyncthingCard()
+        return
+    }
     SyncEngineCard(
         ui,
         onToggle = vm::setEnabled,
@@ -137,9 +159,6 @@ private fun SaveSyncSection() {
         )
         Spacer(Modifier.height(12.dp))
         when {
-            ui.loading ->
-                LoadingStatusRow("Scanning emulators…", MaterialTheme.colorScheme.onSurfaceVariant)
-
             ui.statuses.isEmpty() ->
                 Text(
                     "No known emulators detected.",
@@ -154,6 +173,64 @@ private fun SaveSyncSection() {
                 SaveSyncRow(st)
             }
         }
+    }
+    Spacer(Modifier.height(8.dp))
+    ownSyncthingCard()
+}
+
+/** For players whose saves are already synced by their own Syncthing app. */
+@Composable
+private fun OwnSyncthingCard(
+    ui: SaveSyncViewModel.UiState,
+    onToggle: (Boolean) -> Unit,
+    onOpen: () -> Unit,
+    onBatterySettings: () -> Unit,
+    onCheck: () -> Unit
+) {
+    @Composable
+    fun Note(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+        Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+
+    SettingsCard {
+        CardSwitchRow("I already use Syncthing", ui.usesOwnSyncthing, onToggle)
+        Spacer(Modifier.height(4.dp))
+        if (!ui.usesOwnSyncthing) {
+            Note("For players who sync saves with the Syncthing-Fork app. eOr's own save syncing turns off, and your folders stay as they are.")
+            return@SettingsCard
+        }
+        if (!ui.ownSyncthingInstalled) {
+            Note("Syncthing-Fork isn't installed on this device. It's the version of Syncthing eOr can work with.", MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(10.dp))
+            GradientFillButton("Get Syncthing-Fork", onClick = onOpen, modifier = Modifier.fillMaxWidth())
+            return@SettingsCard
+        }
+        if (!ui.ownSyncthingCanBeAsked) {
+            Note("Android won't let eOr start Syncthing-Fork yet. In battery optimization settings, show all apps, choose Syncthing-Fork and pick Don't optimize.", MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(10.dp))
+            GradientFillButton("Open battery settings", onClick = onBatterySettings, modifier = Modifier.fillMaxWidth())
+            return@SettingsCard
+        }
+        Note("eOr leaves your save folders alone. It asks Syncthing-Fork to run when you open eOr and when you come back from a game. The run conditions you set in that app still apply.")
+        Spacer(Modifier.height(8.dp))
+        Note("One-time setup: in Syncthing-Fork, open Settings, then Behaviour, and turn on Service Control by Broadcast.", MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GradientOutlineButton("Open Syncthing-Fork", onClick = onOpen, modifier = Modifier.weight(1f))
+            GradientOutlineButton("Check it runs", onClick = onCheck, modifier = Modifier.weight(1f))
+        }
+        ui.ownSyncthingCheck?.let { check ->
+            Spacer(Modifier.height(8.dp))
+            when (check) {
+                SaveSyncViewModel.OwnSyncthingCheck.CHECKING ->
+                    LoadingStatusRow("Asking Syncthing-Fork to run…", MaterialTheme.colorScheme.onSurfaceVariant)
+                SaveSyncViewModel.OwnSyncthingCheck.RUNNING ->
+                    Note("Syncthing is running on this device.")
+                SaveSyncViewModel.OwnSyncthingCheck.NOT_SEEN ->
+                    Note("eOr didn't see Syncthing start. Check the setting above and the app's own run conditions.", MaterialTheme.colorScheme.error)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Note("eOr can't see whether a sync has finished. Check in Syncthing-Fork before you switch devices.")
     }
 }
 
@@ -222,14 +299,18 @@ private fun SyncEngineCard(
             Spacer(Modifier.height(4.dp))
             CardSwitchRow("Only sync on Wi-Fi", ui.wifiOnly, onWifiOnly)
             CardSwitchRow("Only sync while charging", ui.chargingOnly, onChargingOnly)
-            if (ui.backupCount >= 0) {
+            ui.backup?.let { backup ->
+                fun folders(n: Int) = "$n save folder${if (n != 1) "s" else ""}"
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (ui.backupCount > 0)
-                        "Backed up ${ui.backupCount} save folder${if (ui.backupCount != 1) "s" else ""} before first sync."
-                    else "No existing saves needed backing up.",
+                    when {
+                        backup.failed > 0 -> "Couldn't back up ${folders(backup.failed)}. eOr will try again next time."
+                        backup.backedUp > 0 -> "Backed up ${folders(backup.backedUp)}."
+                        else -> "No existing saves needed backing up."
+                    },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (backup.failed > 0) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
