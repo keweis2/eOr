@@ -110,12 +110,12 @@ fun cardSoftColors(): SoftColors {
     return remember(photo, page, theme, dark) {
         val behind = photo ?: ambientColorAt(page, if (dark) theme.darkGlows else theme.lightGlows, dark, y = 0.8f)
         val soft = softColors(behind, fill = behind)
-        // Cards are larger than tabs and lie over the covers, so they need a stronger glow and shadow.
-        soft.copy(highlight = soft.highlight.stronger(), shade = soft.shade.stronger())
+        // Cards are larger than tabs and lie over the covers, where the same glow and shadow look heavy.
+        soft.copy(highlight = soft.highlight.hint(), shade = soft.shade.hint())
     }
 }
 
-private fun Color.stronger() = copy(alpha = (alpha * 1.8f).coerceAtMost(1f))
+private fun Color.hint() = copy(alpha = alpha * 0.6f)
 
 /** What the page's photo looks like on average within [band], or null on a page without one. */
 @Composable
