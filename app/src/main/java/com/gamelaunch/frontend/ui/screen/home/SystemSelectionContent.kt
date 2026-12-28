@@ -1,6 +1,5 @@
 package com.gamelaunch.frontend.ui.screen.home
 
-import com.gamelaunch.frontend.ui.component.formatPlaytimeShort
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -16,7 +15,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import com.gamelaunch.frontend.ui.theme.SoftColors
 import com.gamelaunch.frontend.ui.theme.cardSoftColors
-import com.gamelaunch.frontend.ui.theme.quietTextOn
 import com.gamelaunch.frontend.ui.theme.softCard
 import com.gamelaunch.frontend.ui.theme.SoftCardCorner
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +27,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,11 +47,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.graphics.ColorFilter
+import com.gamelaunch.frontend.ui.component.rememberTrimmedIcon
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
@@ -76,11 +73,8 @@ import androidx.compose.material3.ElevatedCard
 @Composable
 fun SystemSelectionContent(
     platforms: List<String>,
-    counts: Map<String, Int>,
     focusedIndex: Int,
     previewArt: List<String> = emptyList(),
-    /** Play time per system (ms); systems with any get it after their game count. */
-    playtime: Map<String, Long> = emptyMap(),
     onSystemFocused: (String) -> Unit = {},
     onSystemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -88,14 +82,12 @@ fun SystemSelectionContent(
     // fan here so the system carousel is the whole bottom panel.
     showPreviewArt: Boolean = true
 ) {
-    SystemCarousel(platforms, counts, playtime, focusedIndex, previewArt, onSystemFocused, onSystemClick, modifier, showPreviewArt)
+    SystemCarousel(platforms, focusedIndex, previewArt, onSystemFocused, onSystemClick, modifier, showPreviewArt)
 }
 
 @Composable
 private fun SystemCarousel(
     platforms: List<String>,
-    counts: Map<String, Int>,
-    playtime: Map<String, Long>,
     focusedIndex: Int,
     previewArt: List<String>,
     onSystemFocused: (String) -> Unit,
@@ -165,12 +157,10 @@ private fun SystemCarousel(
                 itemsIndexed(platforms, key = { _, id -> id }) { index, platformId ->
                     SystemCard(
                         platformId = platformId,
-                        count = counts[platformId] ?: 0,
-                        playtimeMs = playtime[platformId] ?: 0L,
                         isFocused = index == focusedIndex,
                         colors = cardColors,
                         modifier = Modifier.width(cardSize).height(cardHeight),
-                        iconSize = 38,
+                        nameSize = if (showPreviewArt) 12.sp else 14.sp,
                         onClick = { onSystemClick(platformId) }
                     )
                 }
@@ -338,13 +328,11 @@ private val SoftCardShape = RoundedCornerShape(SoftCardCorner)
 @Composable
 private fun SystemCard(
     platformId: String,
-    count: Int,
-    playtimeMs: Long,
     isFocused: Boolean,
     colors: SoftColors,
     modifier: Modifier,
     onClick: () -> Unit,
-    iconSize: Int = 44
+    nameSize: TextUnit
 ) {
     val scale = rememberSelectionScale(
         active = isFocused,
@@ -354,9 +342,6 @@ private fun SystemCard(
     )
     val reduceMotion = LocalReduceMotion.current
     val idle = if (isFocused && !reduceMotion) rememberIdleMotion() else IdleMotion.None
-    val fill = colors.fill ?: colors.text
-    val textPrimary = colors.text
-    val textSecondary = quietTextOn(fill, colors.text)
 
     ElevatedCard(
         onClick = onClick,
@@ -373,54 +358,32 @@ private fun SystemCard(
                 rotationZ = if (isFocused) idle.tilt * 0.9f else 0f
                 translationY = if (isFocused) idle.bob * 2.5.dp.toPx() else 0f
             }
-            .softCard(colors, depth = 7.dp, ring = MaterialTheme.colorScheme.primary.takeIf { isFocused })
+            .softCard(colors, depth = 7.dp, selected = isFocused)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
-            // The icon takes whatever height the text leaves (up to its normal size), so a name
-            // that wraps to two lines shrinks the icon instead of pushing the game count off the
-            // bottom of the tile.
-            Box(
-                modifier = Modifier.weight(1f, fill = false).heightIn(max = (iconSize + 12).dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val illustration = platformIcon(platformId)
-                if (illustration != null) {
-                    Image(
-                        painter = painterResource(illustration),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.sizeIn(maxWidth = (iconSize + 12).dp, maxHeight = (iconSize + 12).dp).aspectRatio(1f)
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(platformPadIcon(platformId)),
-                        contentDescription = null,
-                        tint = textPrimary,
-                        modifier = Modifier.sizeIn(maxWidth = iconSize.dp, maxHeight = iconSize.dp).aspectRatio(1f)
-                    )
-                }
-            }
+            // The icon is what people look for, so it gets all the room the name leaves.
+            val illustration = platformIcon(platformId)
+            Image(
+                painter = rememberTrimmedIcon(illustration ?: platformPadIcon(platformId)),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                colorFilter = if (illustration == null) ColorFilter.tint(colors.text) else null,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = platformDisplayName(platformId),
-                style = MaterialTheme.typography.titleSmall.copy(lineHeight = 17.sp),
+                fontSize = nameSize,
+                lineHeight = nameSize * 1.2f,
                 fontWeight = FontWeight.SemiBold,
-                color = textPrimary,
+                color = colors.text,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "$count game${if (count == 1) "" else "s"}" +
-                    if (playtimeMs >= 60_000) " · ${formatPlaytimeShort(playtimeMs)}" else "",
-                maxLines = 1,
-                style = MaterialTheme.typography.labelSmall,
-                color = textSecondary
             )
         }
     }

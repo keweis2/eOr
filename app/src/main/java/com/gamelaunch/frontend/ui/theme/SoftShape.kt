@@ -68,13 +68,6 @@ fun softColors(background: Color, fill: Color? = null): SoftColors {
     )
 }
 
-/** Second-line text on [background]: a little fainter than [text], but only where it stays readable. */
-internal fun quietTextOn(background: Color, text: Color): Color {
-    val quiet = text.copy(alpha = 0.78f)
-    val levels = listOf(quiet.compositeOver(background).luminance(), background.luminance()).sorted()
-    return if ((levels[1] + 0.05f) / (levels[0] + 0.05f) >= 4.5f) quiet else text
-}
-
 /** The part of the page's height, from 0 at the top to 1, that the tabs or the system cards lie on. */
 private val TabBand = 0.08f..0.28f
 private val CardBand = 0.62f..0.95f
@@ -100,9 +93,13 @@ fun cardSoftColors(): SoftColors {
     val theme = LocalEorTheme.current
     return remember(photo, page, theme, dark) {
         val behind = photo ?: ambientColorAt(page, if (dark) theme.darkGlows else theme.lightGlows, dark, y = 0.8f)
-        softColors(behind, fill = behind)
+        val soft = softColors(behind, fill = behind)
+        // Cards are larger than tabs and lie over the covers, so they need a stronger glow and shadow.
+        soft.copy(highlight = soft.highlight.stronger(), shade = soft.shade.stronger())
     }
 }
+
+private fun Color.stronger() = copy(alpha = (alpha * 1.8f).coerceAtMost(1f))
 
 /** What the page's photo looks like on average within [band], or null on a page without one. */
 @Composable
@@ -139,13 +136,15 @@ internal fun averageColor(image: ImageBitmap, aspect: Float, band: ClosedFloatin
 
 /**
  * Draws a raised, very rounded card behind the content, in the page's own colour. A sheen from the
- * top left and wide, blurred edges lift it off the page. [ring] marks the selected card.
+ * top left and wide, blurred edges lift it off the page. The [selected] card gets a
+ * brighter edge and a deeper shadow.
  */
-fun Modifier.softCard(colors: SoftColors, depth: Dp, ring: Color?): Modifier = drawWithCache {
+fun Modifier.softCard(colors: SoftColors, depth: Dp, selected: Boolean): Modifier = drawWithCache {
     val radius = size.minDimension * SoftCardCorner / 100f
-    val d = depth.toPx()
+    val d = depth.toPx() * if (selected) 1.5f else 1f
     val pad = ceil(d * 2.5f).toInt()
     val shadow = softShadow(size.width, size.height, radius, d, pad, colors, inside = false)
+    val edge = brighter(colors.fill ?: colors.text)
     val lit = prefersDarkText(colors.fill ?: colors.text)
     val sheen = Brush.linearGradient(
         listOf(Color.White.copy(alpha = if (lit) 0.6f else 0.07f), Color.White.copy(alpha = if (lit) 0.12f else 0f)),
@@ -157,12 +156,15 @@ fun Modifier.softCard(colors: SoftColors, depth: Dp, ring: Color?): Modifier = d
         drawImage(shadow, Offset(-pad.toFloat(), -pad.toFloat()))
         colors.fill?.let { drawRoundRect(it, cornerRadius = corner) }
         drawRoundRect(sheen, cornerRadius = corner)
-        ring?.let { drawRoundRect(it, cornerRadius = corner, style = stroke) }
+        if (selected) drawRoundRect(edge, cornerRadius = corner, style = stroke)
     }
 }
 
+/** [color] itself, only much lighter: a pale color becomes white. */
+internal fun brighter(color: Color): Color = lerp(color, Color.White, 0.8f + 0.2f * color.luminance())
+
 /** Corner of a soft card, in percent of its shorter side. */
-internal const val SoftCardCorner = 28
+internal const val SoftCardCorner = 22
 
 /**
  * Draws a fully rounded soft shape behind the content: raised at [pressed] 0, pushed into the page

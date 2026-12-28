@@ -60,8 +60,6 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
         state.topTab == TopTab.GAMES && !state.gameViewActive ->
             SystemSelectionContent(
                 platforms       = state.platforms,
-                counts          = state.platformCounts,
-                playtime        = state.platformPlaytime,
                 focusedIndex    = systemFocusIndex,
                 previewArt      = state.systemPreviewArt,
                 onSystemFocused = actions.focusSystem,

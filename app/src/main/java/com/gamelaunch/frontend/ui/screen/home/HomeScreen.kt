@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamelaunch.frontend.R
@@ -219,45 +221,20 @@ internal fun HomeScreen(
                                 DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = if (tight) 10.dp else 20.dp))
                             }
                             if (dualScreen && !isLocked) {
-                                IconButton(
-                                    onClick = actions.swapScreens,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.SwapVert, contentDescription = "Swap screens", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
+                                HeaderButton(Icons.Default.SwapVert, "Swap screens", textPrimary, actions.swapScreens)
                                 // Same gap as the round buttons on the game detail screen.
                                 Spacer(Modifier.size(12.dp))
                             }
-                            IconButton(
-                                onClick = onOpenSearch,
-                                modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                            ) {
-                                Icon(Icons.Default.Search, contentDescription = "Search", tint = textPrimary, modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(Modifier.size(if (dualScreen) 12.dp else 8.dp))
+                            HeaderButton(Icons.Default.Search, "Search", textPrimary, onOpenSearch)
+                            Spacer(Modifier.size(12.dp))
                             if (lockedModeState == LockedModeState.READY) {
-                                IconButton(
-                                    onClick = onEnterLockedMode,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.LockOpen, contentDescription = "Lock eOr", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
-                                Spacer(Modifier.size(8.dp))
+                                HeaderButton(Icons.Default.LockOpen, "Lock eOr", textPrimary, onEnterLockedMode)
+                                Spacer(Modifier.size(12.dp))
                             }
                             if (isLocked) {
-                                IconButton(
-                                    onClick = onUnlock,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.Lock, contentDescription = "Unlock eOr", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
+                                HeaderButton(Icons.Default.Lock, "Unlock eOr", textPrimary, onUnlock)
                             } else if (lockedModeState != null) {
-                                IconButton(
-                                    onClick  = onSettingsClick,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
+                                HeaderButton(Icons.Default.Settings, "Settings", textPrimary, onSettingsClick)
                             }
                         }
 
@@ -328,6 +305,16 @@ internal fun HomeScreen(
                     onClose      = { showGameOptions = false }
                 )
             }
+        }
+    }
+}
+
+/** The glass is on a box of its own, because an [IconButton] draws its background larger than its size. */
+@Composable
+private fun HeaderButton(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).glassChip(CircleShape)) {
+        IconButton(onClick = onClick) {
+            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp))
         }
     }
 }

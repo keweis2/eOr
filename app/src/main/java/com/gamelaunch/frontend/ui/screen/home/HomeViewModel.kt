@@ -72,8 +72,6 @@ data class HomeUiState(
     val recentlyPlayed: List<Game> = emptyList(),
     /** Recorded play time per game id (ms), shown as a badge on Recent tab cards. */
     val playtimeByGame: Map<Long, Long> = emptyMap(),
-    /** Total play time per system (ms), shown on the system tiles. */
-    val platformPlaytime: Map<String, Long> = emptyMap(),
     val favorites: List<Game> = emptyList(),
     val games: List<Game> = emptyList(),
     val gameSort: GameSort = GameSort.DEFAULT,
@@ -203,7 +201,7 @@ class HomeViewModel @Inject constructor(
 
     private var lastPlatformIdSet: Set<String> = emptySet()
 
-    private data class PlatformList(val sorted: List<String>, val counts: Map<String, Int>, val playtime: Map<String, Long>)
+    private data class PlatformList(val sorted: List<String>, val counts: Map<String, Int>)
 
     private fun observePlatforms() {
         viewModelScope.launch {
@@ -222,9 +220,9 @@ class HomeViewModel @Inject constructor(
                     gameCount = { counts[it] ?: 0 },
                     playtime = { playtime[it] ?: 0L }
                 )
-                PlatformList(sorted, counts, playtime)
+                PlatformList(sorted, counts)
             } }
-                .collect { (sorted, counts, playtime) ->
+                .collect { (sorted, counts) ->
                     val idSet = sorted.toSet()
                     _uiState.update { state ->
                         // If the currently-selected system was just hidden (or removed), fall back
@@ -235,7 +233,6 @@ class HomeViewModel @Inject constructor(
                         state.copy(
                             platforms = sorted,
                             platformCounts = counts,
-                            platformPlaytime = playtime,
                             selectedPlatform = selected,
                             gameGridColumns = resolveGridColumns(selected),
                             isLoading = false
