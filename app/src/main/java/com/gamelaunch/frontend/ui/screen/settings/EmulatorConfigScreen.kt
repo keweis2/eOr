@@ -1,5 +1,6 @@
 package com.gamelaunch.frontend.ui.screen.settings
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +27,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -42,7 +47,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamelaunch.frontend.domain.model.EmulatorMapping
 import com.gamelaunch.frontend.domain.model.InstalledEmulator
+import com.gamelaunch.frontend.domain.platform.BuiltInEmulators
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
+import com.gamelaunch.frontend.domain.platform.emulatorChoices
 import com.gamelaunch.frontend.ui.input.GamepadA
 import com.gamelaunch.frontend.ui.input.GamepadB
 
@@ -86,7 +93,8 @@ fun EmulatorConfigScreen(
             }
         }
     ) {
-        PlatformDefinitions.ALL.sortedBy { it.id != firstPlatformId }.forEach { platform ->
+        // Android games start by themselves, so there is no emulator to pick for them.
+        PlatformDefinitions.ALL.filter { it.id != "android" }.sortedBy { it.id != firstPlatformId }.forEach { platform ->
             val mapping = state.mappings[platform.id]
             PlatformEmulatorCard(
                 platformName = platform.displayName,
@@ -116,6 +124,13 @@ private fun PlatformEmulatorCard(
     // field registers "open the menu" while focused. The open menu tracks its own focused item.
     val focusedAction = LocalFocusedAction.current
     val menuItemAction = remember { mutableStateOf<(() -> Unit)?>(null) }
+    val choices = remember(platformId, currentMapping?.packageName, emulators) {
+        PlatformDefinitions.catalog.emulatorChoices(platformId, currentMapping?.packageName, emulators)
+    }
+    // Every opening starts at the top of the short list again.
+    var showAll by remember(expanded) { mutableStateOf(false) }
+    val menuScroll = remember(expanded) { ScrollState(0) }
+    val firstOther = remember { FocusRequester() }
 
     Card(modifier = modifier) {
         Column(Modifier.padding(12.dp)) {
@@ -140,6 +155,7 @@ private fun PlatformEmulatorCard(
                 ExposedDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
+                    scrollState = menuScroll,
                     // Arrow keys already move between items natively; add A-to-select the focused item
                     // and B-to-close for the gamepad (neither KEYCODE_BUTTON_A nor _B is handled by
                     // DropdownMenuItem or the menu on its own).
@@ -152,44 +168,49 @@ private fun PlatformEmulatorCard(
                         }
                     }
                 ) {
-                    emulators.forEach { emulator ->
-                        val onItemClick = {
-                            expanded = false
-                            onMappingChanged(
-                                run {
-                                    val retroArch = emulator.packageName in setOf("org.libretro.retroarch", "com.retroarch.aarch64")
-                                    EmulatorMapping(
-                                        id = currentMapping?.id ?: 0,
-                                        platformId = platformId,
-                                        packageName = emulator.packageName,
-                                        isRetroArch = retroArch,
-                                        // Without a core RetroArch opens but can't start the game.
-                                        retroArchCore = if (!retroArch) null else currentMapping?.retroArchCore
-                                            ?: PlatformDefinitions.byId[platformId]?.defaultCoreForRetroArch,
-                                    )
+                    val pick = { emulator: InstalledEmulator ->
+                        expanded = false
+                        val retroArch = emulator.packageName in BuiltInEmulators.RETROARCH_PACKAGES
+                        onMappingChanged(
+                            EmulatorMapping(
+                                id = currentMapping?.id ?: 0,
+                                platformId = platformId,
+                                packageName = emulator.packageName,
+                                isRetroArch = retroArch,
+                                // Without a core RetroArch opens but can't start the game.
+                                retroArchCore = if (!retroArch) null else currentMapping?.retroArchCore
+                                    ?: PlatformDefinitions.byId[platformId]?.defaultCoreForRetroArch,
+                            )
+                        )
+                    }
+                    choices.relevant.forEach { emulator ->
+                        EmulatorMenuItem(emulator, menuItemAction, onClick = { pick(emulator) })
+                    }
+                    if (choices.others.isNotEmpty()) {
+                        HorizontalDivider()
+                        if (showAll) {
+                            choices.others.forEachIndexed { index, emulator ->
+                                EmulatorMenuItem(
+                                    emulator,
+                                    menuItemAction,
+                                    onClick = { pick(emulator) },
+                                    modifier = if (index == 0) Modifier.focusRequester(firstOther) else Modifier
+                                )
+                            }
+                            // The focused "Show all" row just went away; carry on from where it was.
+                            LaunchedEffect(Unit) { runCatching { firstOther.requestFocus() } }
+                        } else {
+                            val onShowAll = { showAll = true }
+                            DropdownMenuItem(
+                                text = {
+                                    Text("Show all emulators", color = MaterialTheme.colorScheme.primary)
+                                },
+                                onClick = onShowAll,
+                                modifier = Modifier.onFocusChanged {
+                                    if (it.isFocused) menuItemAction.value = onShowAll
                                 }
                             )
                         }
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(emulator.displayName)
-                                    if (!emulator.isInstalled) {
-                                        Spacer(Modifier.width(6.dp))
-                                        Badge(
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        ) {
-                                            Text("not installed", style = MaterialTheme.typography.labelSmall)
-                                        }
-                                    }
-                                }
-                            },
-                            onClick = onItemClick,
-                            modifier = Modifier.onFocusChanged {
-                                if (it.isFocused) menuItemAction.value = onItemClick
-                            }
-                        )
                     }
                 }
             }
@@ -211,4 +232,34 @@ private fun PlatformEmulatorCard(
             }
         }
     }
+}
+
+@Composable
+private fun EmulatorMenuItem(
+    emulator: InstalledEmulator,
+    /** What the gamepad's A button does while this row is focused. */
+    menuItemAction: MutableState<(() -> Unit)?>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    DropdownMenuItem(
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(emulator.displayName)
+                if (!emulator.isInstalled) {
+                    Spacer(Modifier.width(6.dp))
+                    Badge(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        Text("not installed", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        },
+        onClick = onClick,
+        modifier = modifier.onFocusChanged {
+            if (it.isFocused) menuItemAction.value = onClick
+        }
+    )
 }
