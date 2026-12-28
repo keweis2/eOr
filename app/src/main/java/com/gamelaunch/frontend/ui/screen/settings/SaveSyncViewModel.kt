@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gamelaunch.frontend.data.sync.BackupResult
 import com.gamelaunch.frontend.data.sync.ConflictFile
 import com.gamelaunch.frontend.data.sync.RunConditions
 import com.gamelaunch.frontend.data.sync.SaveFilesManager
@@ -52,7 +53,7 @@ class SaveSyncViewModel @Inject constructor(
         val deviceId: String? = null,
         val engineError: String? = null,
         val linkResult: String? = null,
-        val backupCount: Int = -1,
+        val backup: BackupResult? = null,
         val conflicts: List<ConflictFile> = emptyList(),
         val wifiOnly: Boolean = false,
         val chargingOnly: Boolean = false
@@ -150,12 +151,11 @@ class SaveSyncViewModel @Inject constructor(
                 return@launch
             }
             val folders = readyFolders(_uiState.value.statuses)
-            var backupCount = _uiState.value.backupCount
+            var backup = _uiState.value.backup
             if (folders.isNotEmpty()) {
-                // One-time safety backup before the first sync could touch existing saves.
-                if (!saveFilesManager.hasInitialBackup()) {
-                    backupCount = withContext(Dispatchers.IO) { saveFilesManager.backup(folders) }
-                }
+                // Safety backup of each folder before its first sync could touch existing saves.
+                withContext(Dispatchers.IO) { saveFilesManager.backupNewFolders(folders) }
+                    ?.let { backup = it }
                 syncthingController.configureFolders(folders)
             }
             val conflicts = withContext(Dispatchers.IO) { saveFilesManager.findConflicts(folders) }
@@ -164,7 +164,7 @@ class SaveSyncViewModel @Inject constructor(
                     engineStarting = false,
                     engineRunning = true,
                     deviceId = id,
-                    backupCount = backupCount,
+                    backup = backup,
                     conflicts = conflicts
                 )
             }
