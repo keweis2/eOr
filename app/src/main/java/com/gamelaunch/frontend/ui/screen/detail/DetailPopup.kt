@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.gamelaunch.frontend.ui.component.ButtonHint
 import com.gamelaunch.frontend.ui.input.GamepadA
 import com.gamelaunch.frontend.ui.input.GamepadB
 import com.gamelaunch.frontend.ui.theme.FocusRing
@@ -137,5 +138,22 @@ private fun PopupButton(label: String, focused: Boolean, onClick: () -> Unit) {
             }
             .pointerInput(Unit) { detectTapGestures { latestOnClick() } }
             .padding(horizontal = 22.dp, vertical = 12.dp),
+    )
+}
+
+/** What the controller buttons do on the game page right now. */
+internal fun detailButtonHints(
+    popup: DetailPopup?,
+    launchMenuOpen: Boolean,
+    otherButtonFocused: Boolean,
+    isFavorite: Boolean,
+    dualScreen: Boolean,
+): List<ButtonHint> = when {
+    popup != null || launchMenuOpen -> listOf(ButtonHint("A", "Choose"), ButtonHint("B", "Close"))
+    else -> listOfNotNull(
+        ButtonHint("A", if (otherButtonFocused) "Select" else "Play"),
+        ButtonHint("B", "Back"),
+        ButtonHint("Y", if (isFavorite) "Unfavorite" else "Favorite"),
+        ButtonHint("Select", "Launch screen").takeIf { dualScreen },
     )
 }

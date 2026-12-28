@@ -76,8 +76,8 @@ fun RetroAchievementsScreen(
 
     // What A does, matching the button that carries the focus ring in each state.
     when (state) {
-        is RaScreenState.NotConfigured, is RaScreenState.LoadedBasic -> controls.PrimaryAction(onGoToSettings)
-        is RaScreenState.Error, is RaScreenState.Loaded -> controls.PrimaryAction(viewModel::refresh)
+        is RaScreenState.NotConfigured, is RaScreenState.LoadedBasic -> controls.PrimaryAction("Set up", onGoToSettings)
+        is RaScreenState.Error, is RaScreenState.Loaded -> controls.PrimaryAction("Refresh", viewModel::refresh)
         is RaScreenState.Loading -> Unit
     }
 

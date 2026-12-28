@@ -17,8 +17,8 @@ class ScrollTabControlsTest {
         val calls = mutableListOf<String>()
         rule.setContent {
             when (page.value) {
-                "signed out" -> controls.PrimaryAction { calls += "settings" }
-                "loaded" -> controls.PrimaryAction { calls += "refresh" }
+                "signed out" -> controls.PrimaryAction("Set up") { calls += "settings" }
+                "loaded" -> controls.PrimaryAction("Refresh") { calls += "refresh" }
             }
         }
         rule.runOnIdle { controls.primaryAction?.invoke(); page.value = "loaded" }

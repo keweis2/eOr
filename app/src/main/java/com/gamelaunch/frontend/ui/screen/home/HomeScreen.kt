@@ -27,10 +27,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.gamelaunch.frontend.ui.component.ButtonHintRow
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +75,8 @@ internal fun HomeScreen(
     val isLocked = lockedModeState == LockedModeState.LOCKED
     val showAppsTab = appsState.isLoading || appsState.apps.isNotEmpty()
     val gameGridColumns = sizing.gameGridColumns
+    // Square handhelds: the in-system header can't fit the game's name and the status icons too.
+    val narrow = LocalConfiguration.current.screenWidthDp < 480
     val minGameCols = sizing.minGameCols
     val maxGameCols = sizing.maxGameCols
     val darkMode      = LocalDarkMode.current
@@ -159,12 +163,16 @@ internal fun HomeScreen(
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = textPrimary.copy(alpha = 0.85f),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        // Narrow screens have no room for the game's name, so the
+                                        // system's name takes the space and shortens if it must.
+                                        modifier = if (narrow) Modifier.weight(1f) else Modifier
                                     )
                                 }
                                 val idx = if (state.layoutMode == LayoutMode.CAROUSEL) state.selectedGameIndex else gridFocusIndex
                                 val hoveredGame = state.games.getOrNull(idx)
-                                if (hoveredGame != null && !dualScreen) {
+                                if (hoveredGame != null && !dualScreen && !narrow) {
                                     // Arrow as a vector Icon rather than a "→" glyph in the title text:
                                     // the Row centres it vertically, whereas the glyph sat low on the
                                     // text baseline and looked like it was resting on the bottom.
@@ -183,14 +191,14 @@ internal fun HomeScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                } else {
+                                } else if (!narrow) {
                                     Spacer(Modifier.weight(1f))
                                 }
                             } else {
                                 Spacer(Modifier.weight(1f))
                             }
 
-                            if (state.showStatusIcons && !dualScreen) {
+                            if (state.showStatusIcons && !dualScreen && !(narrow && state.topTab == TopTab.GAMES && state.gameViewActive)) {
                                 DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = 20.dp))
                             }
                             if (dualScreen && !isLocked) {
@@ -262,6 +270,20 @@ internal fun HomeScreen(
                             onSettingsClick = onSettingsClick,
                         )
                     }
+
+                    ButtonHintRow(
+                        homeButtonHints(
+                            state = state,
+                            dualScreen = dualScreen,
+                            isLocked = isLocked,
+                            hasApps = appsState.apps.isNotEmpty(),
+                            pageAction = when (state.topTab) {
+                                TopTab.FRIENDS -> friendsControls.primaryLabel
+                                TopTab.RETROACHIEVEMENTS -> achievementsControls.primaryLabel
+                                else -> null
+                            },
+                        )
+                    )
                 }
             }
 

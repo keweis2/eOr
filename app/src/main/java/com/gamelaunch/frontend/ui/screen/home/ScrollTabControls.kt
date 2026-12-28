@@ -4,6 +4,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -19,15 +21,24 @@ class ScrollTabControls {
     val listState = LazyListState()
     var primaryAction: (() -> Unit)? = null
         private set
+    /** Short name of [primaryAction] for the button hints. */
+    var primaryLabel by mutableStateOf<String?>(null)
+        private set
 
     /** Registers the page's highlighted button for as long as it is on screen. */
     @Composable
-    fun PrimaryAction(action: () -> Unit) {
+    fun PrimaryAction(label: String, action: () -> Unit) {
         val latest by rememberUpdatedState(action)
-        DisposableEffect(this) {
+        DisposableEffect(this, label) {
             val registered: () -> Unit = { latest() }
             primaryAction = registered
-            onDispose { if (primaryAction === registered) primaryAction = null }
+            primaryLabel = label
+            onDispose {
+                if (primaryAction === registered) {
+                    primaryAction = null
+                    primaryLabel = null
+                }
+            }
         }
     }
 

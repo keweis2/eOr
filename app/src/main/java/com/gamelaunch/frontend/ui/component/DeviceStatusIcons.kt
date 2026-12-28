@@ -142,7 +142,7 @@ private fun Clock(tint: Color) {
     }
     Text(
         DateFormat.getTimeFormat(context).format(now),
-        color = tint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+        color = tint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false
     )
 }
 

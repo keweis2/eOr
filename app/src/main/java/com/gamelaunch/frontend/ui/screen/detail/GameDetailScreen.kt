@@ -65,6 +65,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -110,6 +111,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
+import com.gamelaunch.frontend.ui.component.ButtonHintRow
 import com.gamelaunch.frontend.ui.component.boxArtAspectRatio
 import com.gamelaunch.frontend.ui.component.platformDisplayName
 import com.gamelaunch.frontend.ui.component.VideoPlayer
@@ -141,6 +143,8 @@ fun GameDetailScreen(
     // Compose's own focus search takes over from there.
     val scope = rememberCoroutineScope()
     var pageFocused by remember { mutableStateOf(false) }
+    // The highlighted button other than Play, if any. A presses it instead of starting the game.
+    val highlightedButton = remember { mutableStateOf<Any?>(null) }
     val backFocus = remember { FocusRequester() }
     val favoriteFocus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
@@ -267,7 +271,8 @@ fun GameDetailScreen(
                     }
                 }
         ) {
-            Row(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Row(Modifier.fillMaxWidth().weight(1f)) {
 
                 // ── Left column: back · box art · title · chips · description ──
                 Column(
@@ -277,6 +282,7 @@ fun GameDetailScreen(
                         .padding(start = 20.dp, top = 16.dp, end = 14.dp, bottom = 20.dp)
                 ) {
                     RoundIconButton(
+                        highlighted = highlightedButton,
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         onClick = onBack,
@@ -384,6 +390,7 @@ fun GameDetailScreen(
                         if (state.lockedModeState == LockedModeState.READY) {
                             Spacer(Modifier.height(12.dp))
                             LockedModeAvailabilityRow(
+                                highlighted = highlightedButton,
                                 checked = game.isAvailableInLockedMode,
                                 enabled = !state.isSavingLockedModeAvailability,
                                 feedback = state.availabilityFeedback,
@@ -407,6 +414,7 @@ fun GameDetailScreen(
                     ) {
                         if (media?.effectiveVideo != null) {
                             RoundIconButton(
+                                highlighted = highlightedButton,
                                 icon = if (state.videoMuted) Icons.AutoMirrored.Filled.VolumeOff
                                        else Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = "Toggle mute",
@@ -414,6 +422,7 @@ fun GameDetailScreen(
                             )
                         }
                         RoundIconButton(
+                            highlighted = highlightedButton,
                             icon = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = if (state.isFavorite) "Remove favorite" else "Add favorite",
                             tint = if (state.isFavorite) favoritePink else null,
@@ -422,6 +431,7 @@ fun GameDetailScreen(
                         )
                         if (!isLocked) {
                             RoundIconButton(
+                                highlighted = highlightedButton,
                                 icon = Icons.Default.DeleteOutline,
                                 contentDescription = "Remove from library",
                                 onClick = { showRemoveConfirm = true }
@@ -493,6 +503,16 @@ fun GameDetailScreen(
                         }
                     }
                 }
+            }
+            ButtonHintRow(
+                detailButtonHints(
+                    popup = popup,
+                    launchMenuOpen = showLaunchMenu,
+                    otherButtonFocused = highlightedButton.value != null,
+                    isFavorite = state.isFavorite,
+                    dualScreen = dualScreen,
+                )
+            )
             }
         }
 
@@ -612,8 +632,18 @@ private fun LaunchScreenMenu(
     }
 }
 
+/** Records in [highlighted] while this button has focus. */
+@Composable
+private fun Modifier.marks(highlighted: MutableState<Any?>): Modifier {
+    val self = remember { Any() }
+    return onFocusChanged {
+        if (it.hasFocus) highlighted.value = self else if (highlighted.value === self) highlighted.value = null
+    }
+}
+
 @Composable
 private fun LockedModeAvailabilityRow(
+    highlighted: MutableState<Any?>,
     checked: Boolean,
     enabled: Boolean,
     feedback: String?,
@@ -624,6 +654,7 @@ private fun LockedModeAvailabilityRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .marks(highlighted)
             .clickable(enabled = enabled, onClick = onToggle)
             .onKeyEvent { event ->
                 if (enabled && event.type == KeyEventType.KeyDown &&
@@ -656,6 +687,7 @@ private fun LockedModeAvailabilityRow(
 
 @Composable
 private fun RoundIconButton(
+    highlighted: MutableState<Any?>,
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
@@ -672,6 +704,7 @@ private fun RoundIconButton(
         modifier = modifier
             .size(40.dp)
             .onFocusChanged { focused = it.isFocused }
+            .marks(highlighted)
             .then(if (focused) Modifier.border(2.5.dp, FocusRing, CircleShape) else Modifier)
             .onKeyEvent { event ->
                 if (event.key != GamepadA) return@onKeyEvent false

@@ -24,6 +24,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.gamelaunch.frontend.ui.component.ButtonHintRow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,6 +99,12 @@ fun GameViewOptions(
                 }
                 Spacer(Modifier.height(16.dp))
 
+                // Short screens can't fit every row, so follow the highlighted one.
+                val scroll = rememberScrollState()
+                LaunchedEffect(focusIndex, scroll.maxValue) {
+                    scroll.animateScrollTo(scroll.maxValue * focusIndex / GAME_OPTIONS_SCRAPE_ROW)
+                }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
                 // ── Grid size ──────────────────────────────────────────────
                 OptionRow(focused = focusIndex == 0) {
                     Column(Modifier.fillMaxWidth()) {
@@ -167,14 +177,8 @@ fun GameViewOptions(
                         }
                     }
                 }
-
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "↑↓ Move   ←→ Size   Ⓐ Select   Ⓑ Close",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = textSecondary,
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
-                )
+                }
+                ButtonHintRow(viewOptionsButtonHints(focusIndex), Modifier.padding(top = 8.dp))
             }
         }
     }

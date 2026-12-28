@@ -72,7 +72,7 @@ fun FriendsScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     // The only button here is the way into Settings; it exists when empty or when requests wait.
-    if (ui.active.isEmpty() || ui.incoming.isNotEmpty()) controls.PrimaryAction(onGoToSettings)
+    if (ui.active.isEmpty() || ui.incoming.isNotEmpty()) controls.PrimaryAction(if (ui.incoming.isNotEmpty()) "Requests" else "Set up", onGoToSettings)
 
     if (ui.active.isEmpty() && ui.incoming.isEmpty()) {
         EmptyFriends(onGoToSettings, modifier)

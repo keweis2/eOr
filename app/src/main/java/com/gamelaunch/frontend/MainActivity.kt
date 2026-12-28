@@ -58,6 +58,8 @@ import com.gamelaunch.frontend.image.pregenerateBoxArtThumbnails
 import com.gamelaunch.frontend.launcher.ObtainiumLauncher
 import com.gamelaunch.frontend.platform.display.DualScreenDevices
 import com.gamelaunch.frontend.platform.display.DualScreenManager
+import com.gamelaunch.frontend.ui.component.LocalUsingController
+import com.gamelaunch.frontend.ui.input.isControllerKey
 import com.gamelaunch.frontend.ui.app.AppUi
 import com.gamelaunch.frontend.ui.component.BOX_ART_TILE_PX
 import com.gamelaunch.frontend.ui.dualscreen.ArtworkBus
@@ -87,7 +89,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     val settingsPanels = SettingsPanels()
+    // Whether the last input was the controller or a touch; the button hints follow it.
+    private val usingController = mutableStateOf(false)
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        usingController.value = false
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun dispatchKeyEvent(event: AndroidKeyEvent): Boolean {
+        if (event.action == AndroidKeyEvent.ACTION_DOWN && isControllerKey(event.keyCode)) usingController.value = true
         if (settingsPanels.dispatch(event)) return true
         return super.dispatchKeyEvent(event)
     }
@@ -214,7 +225,10 @@ class MainActivity : ComponentActivity() {
             val nowPlaying by externalAppSessionState.nowPlaying.collectAsStateWithLifecycle()
 
             AppTheme(darkMode = darkMode, theme = eorTheme, wallpaper = themeWallpaper) {
-                CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+                CompositionLocalProvider(
+                    LocalReduceMotion provides reduceMotion,
+                    LocalUsingController provides usingController.value,
+                ) {
                     val isFirstLaunch by settingsRepository.isFirstLaunch.collectAsStateWithLifecycle(initialValue = null)
                     AppUi(
                         mode = uiMode,
