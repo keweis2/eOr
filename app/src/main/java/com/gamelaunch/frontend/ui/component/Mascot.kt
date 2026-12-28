@@ -35,7 +35,11 @@ enum class MascotMood { IDLE, THINKING, CHEER }
  * Reuses the donkey silhouette drawable and the app's BounceEasing.
  */
 @Composable
-fun Mascot(mood: MascotMood, modifier: Modifier = Modifier, size: Dp = 96.dp) {
+fun Mascot(mood: MascotMood, modifier: Modifier = Modifier, size: Dp = 96.dp, animated: Boolean = true) {
+    if (!animated) {
+        OttoIcon(modifier.size(size))
+        return
+    }
     val infinite = rememberInfiniteTransition(label = "mascot")
     val bob by infinite.animateFloat(
         initialValue = 0f, targetValue = 1f,
@@ -48,11 +52,8 @@ fun Mascot(mood: MascotMood, modifier: Modifier = Modifier, size: Dp = 96.dp) {
         animationSpec = infiniteRepeatable(tween(430, easing = BounceEasing), RepeatMode.Reverse),
         label = "cheer"
     )
-    Icon(
-        painter = painterResource(R.drawable.ic_donkey_silhouette),
-        contentDescription = "Otto",
-        tint = BrandBlue,
-        modifier = modifier.size(size).graphicsLayer {
+    OttoIcon(
+        modifier.size(size).graphicsLayer {
             translationY = -bob * (if (mood == MascotMood.CHEER) 14.dp else 7.dp).toPx()
             scaleX = cheerPulse
             scaleY = cheerPulse
@@ -64,6 +65,10 @@ fun Mascot(mood: MascotMood, modifier: Modifier = Modifier, size: Dp = 96.dp) {
         }
     )
 }
+
+@Composable
+private fun OttoIcon(modifier: Modifier) =
+    Icon(painterResource(R.drawable.ic_donkey_silhouette), contentDescription = "Otto", tint = BrandBlue, modifier = modifier)
 
 /** A rounded speech bubble for Otto's lines. */
 @Composable

@@ -1,6 +1,5 @@
 package com.gamelaunch.frontend.ui.screen.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,10 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.gamelaunch.frontend.ui.component.ButtonHintRow
+import com.gamelaunch.frontend.ui.component.PagePopup
+import com.gamelaunch.frontend.ui.component.PagePopupCard
+import com.gamelaunch.frontend.ui.component.PopupButtonHints
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,11 +71,16 @@ internal fun HomeScreen(
     onScrapeSystem: (String) -> Unit,
     onEnterLockedMode: () -> Unit,
     onUnlock: () -> Unit,
+    emptyPage: HomeEmptyPage? = null,
+    popup: PagePopup? = null,
+    popupConfirmFocused: Boolean = true,
     modifier: Modifier = Modifier,
 ) = with(ui) {
     val isLocked = lockedModeState == LockedModeState.LOCKED
     val showAppsTab = appsState.isLoading || appsState.apps.isNotEmpty()
     val gameGridColumns = sizing.gameGridColumns
+    // Square handhelds: the in-system header can't fit the game's name and the status icons too.
+    val narrow = LocalConfiguration.current.screenWidthDp < 600
     val minGameCols = sizing.minGameCols
     val maxGameCols = sizing.maxGameCols
     val darkMode      = LocalDarkMode.current
@@ -159,12 +167,16 @@ internal fun HomeScreen(
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = textPrimary.copy(alpha = 0.85f),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        // Narrow screens have no room for the game's name, so the
+                                        // system's name takes the space and shortens if it must.
+                                        modifier = if (narrow) Modifier.weight(1f) else Modifier
                                     )
                                 }
                                 val idx = if (state.layoutMode == LayoutMode.CAROUSEL) state.selectedGameIndex else gridFocusIndex
                                 val hoveredGame = state.games.getOrNull(idx)
-                                if (hoveredGame != null && !dualScreen) {
+                                if (hoveredGame != null && !dualScreen && !narrow) {
                                     // Arrow as a vector Icon rather than a "→" glyph in the title text:
                                     // the Row centres it vertically, whereas the glyph sat low on the
                                     // text baseline and looked like it was resting on the bottom.
@@ -183,14 +195,14 @@ internal fun HomeScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                } else {
+                                } else if (!narrow) {
                                     Spacer(Modifier.weight(1f))
                                 }
                             } else {
                                 Spacer(Modifier.weight(1f))
                             }
 
-                            if (state.showStatusIcons && !dualScreen) {
+                            if (state.showStatusIcons && !dualScreen && !(narrow && state.topTab == TopTab.GAMES && state.gameViewActive)) {
                                 DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = 20.dp))
                             }
                             if (dualScreen && !isLocked) {
@@ -259,11 +271,27 @@ internal fun HomeScreen(
                             actions = actions,
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
-                            onSettingsClick = onSettingsClick,
+                            emptyPage = emptyPage,
                         )
                     }
+
+                    ButtonHintRow(
+                        if (popup != null) PopupButtonHints else homeButtonHints(
+                            state = state,
+                            dualScreen = dualScreen,
+                            isLocked = isLocked,
+                            hasApps = appsState.apps.isNotEmpty(),
+                            pageAction = when (state.topTab) {
+                                TopTab.FRIENDS -> friendsControls.primaryLabel
+                                TopTab.RETROACHIEVEMENTS -> achievementsControls.primaryLabel
+                                else -> emptyPage?.buttonLabel
+                            },
+                        )
+                    )
                 }
             }
+
+            popup?.let { PagePopupCard(it, popupConfirmFocused) }
 
             if (showGameOptions) {
                 GameViewOptions(
@@ -282,26 +310,5 @@ internal fun HomeScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-internal fun EmptyState(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    val darkMode = LocalDarkMode.current
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.size(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = if (darkMode) IceWhite else TileText)
-        Spacer(Modifier.size(4.dp))
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (darkMode) SteelGray else TileSub)
     }
 }

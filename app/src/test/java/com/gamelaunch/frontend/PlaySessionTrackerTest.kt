@@ -5,17 +5,23 @@ import com.gamelaunch.frontend.data.db.dao.PlaySessionDao
 import com.gamelaunch.frontend.data.db.dao.PlatformTotal
 import com.gamelaunch.frontend.data.db.dao.SessionSlice
 import com.gamelaunch.frontend.data.db.entity.PlaySessionEntity
+import com.gamelaunch.frontend.data.playtime.FinishedSession
 import com.gamelaunch.frontend.data.playtime.PlaySessionTracker
 import com.gamelaunch.frontend.data.playtime.PlaySessions
 import com.gamelaunch.frontend.domain.model.Game
+import com.gamelaunch.frontend.ui.welcomeback.playtimeWords
+import com.gamelaunch.frontend.ui.welcomeback.totalLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PlaySessionTrackerTest {
 
     private class FakeDao : PlaySessionDao {
@@ -97,5 +103,40 @@ class PlaySessionTrackerTest {
 
         assertEquals(listOf(20 * min, 5 * min), dao.rows.values.map { it.durationMs })
         assertTrue(dao.rows.values.all { it.endedAt != null })
+    }
+
+    @Test fun `returning reports the finished session once`() = runTest {
+        tracker.onGameLaunched(game)
+        now += 42 * min
+        tracker.onReturnedToEor()
+        tracker.onReturnedToEor()
+        val seen = mutableListOf<FinishedSession>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.finished.collect { seen += it } }
+        assertEquals(listOf(FinishedSession(7, 42 * min)), seen)
+        job.cancel()
+    }
+
+    @Test fun `bounces and guessed lengths are not reported`() = runTest {
+        val fresh = PlaySessionTracker(dao) { now }
+        dao.insert(PlaySessions.start(7, "gb", now))
+        now += 10 * 60 * min           // eOr was killed; the length is only a capped guess
+        fresh.onReturnedToEor()
+        fresh.onGameLaunched(game)
+        now += 3_000
+        fresh.onReturnedToEor()
+        val seen = mutableListOf<FinishedSession>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { fresh.finished.collect { seen += it } }
+        assertTrue(seen.isEmpty())
+        job.cancel()
+    }
+
+    @Test fun `play time is written the way people say it`() {
+        assertEquals("1 minute", playtimeWords(min))
+        assertEquals("42 minutes", playtimeWords(42 * min))
+        assertEquals("1 hour", playtimeWords(60 * min))
+        assertEquals("2 hours 5 minutes", playtimeWords(125 * min))
+        assertEquals("6 hours in total", totalLine(42 * min, 6 * 60 * min + 20 * min))
+        assertEquals("50 minutes in total", totalLine(42 * min, 50 * min))
+        assertNull(totalLine(42 * min, 42 * min))
     }
 }

@@ -1,5 +1,7 @@
 package com.gamelaunch.frontend.ui.screen.home
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import com.gamelaunch.frontend.platform.display.DualScreenDevices
 
 import androidx.compose.foundation.focusable
@@ -14,13 +16,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -33,6 +37,12 @@ import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 import com.gamelaunch.frontend.domain.lockedmode.PinResult
 import com.gamelaunch.frontend.domain.lockedmode.message
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
+import com.gamelaunch.frontend.ui.component.LocalUsingController
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
+import com.gamelaunch.frontend.ui.component.PagePopup
+import com.gamelaunch.frontend.ui.component.launchProblemPopup
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.runtime.mutableStateOf
 import com.gamelaunch.frontend.ui.input.GamepadA
 import com.gamelaunch.frontend.ui.input.GamepadB
 import com.gamelaunch.frontend.ui.input.GamepadL1
@@ -52,6 +62,8 @@ private const val CAROUSEL_PAGE = 10
 fun HomeRoute(
     onGameClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
+    onChooseEmulator: (platformId: String) -> Unit = {},
+    onOpenSettingsPage: (SettingsCategory) -> Unit = {},
     onScrapeSystem: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     appsViewModel: AppsViewModel = hiltViewModel(),
@@ -99,6 +111,20 @@ fun HomeRoute(
                 false -> scope.launch { lockedModeViewModel.activate() }
                 null -> Unit
             }
+        }
+
+        fun openSettingsPage(category: SettingsCategory) {
+            if (isLocked) openUnlockDialog() else onOpenSettingsPage(category)
+        }
+
+        val emptyPage = homeEmptyPage(state, isLocked, LocalUsingController.current)
+        fun onEmptyPage(action: EmptyPageAction) = when (action) {
+            EmptyPageAction.CHOOSE_FOLDER -> openSettingsPage(SettingsCategory.GAMES)
+            EmptyPageAction.ADD_FROM_COMPUTER -> openSettingsPage(SettingsCategory.WEB_TRANSFER)
+            EmptyPageAction.SHOW_SYSTEMS -> openSettingsPage(SettingsCategory.HOME_LAYOUT)
+            EmptyPageAction.UNLOCK -> openUnlockDialog()
+            EmptyPageAction.FIND_GAME -> viewModel.selectTopTab(TopTab.GAMES)
+            EmptyPageAction.BACK_TO_SYSTEMS -> viewModel.exitToSystems()
         }
 
         // On dual-screen devices the game artwork/video is rendered on the top panel (ArtworkPresentation),
@@ -204,6 +230,16 @@ fun HomeRoute(
         val towardArtwork = if (artworkOnTop) Key.DirectionUp else Key.DirectionDown
         val towardMenu = if (artworkOnTop) Key.DirectionDown else Key.DirectionUp
 
+        val scrollStepPx = with(LocalDensity.current) { 72.dp.toPx() }
+        // Left/Right are consumed too, so focus never wanders onto a button that A can't press.
+        fun scrollTab(controls: ScrollTabControls, key: Key): Boolean {
+            when (key) {
+                Key.DirectionUp   -> scope.launch { controls.scroll(-1, scrollStepPx) }
+                Key.DirectionDown -> scope.launch { controls.scroll(+1, scrollStepPx) }
+            }
+            return true
+        }
+
         fun moveDirection(key: Key): Boolean = when (state.topTab) {
             TopTab.GAMES -> if (!state.gameViewActive) {
                 when {
@@ -260,8 +296,8 @@ fun HomeRoute(
                 when (key) {
                     Key.DirectionLeft  -> { recentFocusIndex = (recentFocusIndex - 1).coerceAtLeast(0); true }
                     Key.DirectionRight -> { recentFocusIndex = (recentFocusIndex + 1).coerceAtMost(n - 1); true }
-                    Key.DirectionUp    -> { (recentFocusIndex - gameGridColumns).let { if (it >= 0) recentFocusIndex = it }; true }
-                    Key.DirectionDown  -> { (recentFocusIndex + gameGridColumns).let { if (it < n) recentFocusIndex = it }; true }
+                    Key.DirectionUp    -> { (recentFocusIndex - recentGridColumns).let { if (it >= 0) recentFocusIndex = it }; true }
+                    Key.DirectionDown  -> { (recentFocusIndex + recentGridColumns).let { if (it < n) recentFocusIndex = it }; true }
                     else -> false
                 }
             }
@@ -285,8 +321,8 @@ fun HomeRoute(
                     else -> false
                 }
             }
-            TopTab.RETROACHIEVEMENTS -> false
-            TopTab.FRIENDS -> false
+            TopTab.RETROACHIEVEMENTS -> scrollTab(achievementsControls, key)
+            TopTab.FRIENDS -> scrollTab(friendsControls, key)
         }
 
         // Hold a direction to keep moving: first press fires immediately, then after a short delay
@@ -302,19 +338,46 @@ fun HomeRoute(
         // Without this the focusable Box can stay unfocused after a heavy emulator session, so the
         // launcher renders but ignores the gamepad and looks frozen. Retry briefly because window focus
         // can lag ON_RESUME, and clear any stuck hold-to-scroll state.
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-            stopRepeat()
-            scope.launch {
-                var tries = 0
-                while (!isFocused && tries++ < 15) {
-                    runCatching { focusRequester.requestFocus() }
-                    delay(80)
+        // Focus can also be taken again just after that: with two screens, the settings page being closed
+        // still claims it for a moment. So keep asking for as long as Home is in front without it.
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                stopRepeat()
+                snapshotFlow { isFocused }.collectLatest { focused ->
+                    if (!focused) repeat(15) {
+                        runCatching { focusRequester.requestFocus() }
+                        delay(80)
+                    }
                 }
             }
         }
 
+        // Drawn in the page, like the game page's popups, so the controller works on either screen.
+        val launchProblem = state.launchProblem
+        val appError = appsState.launchError.takeUnless { dualScreen } // the artwork screen reports its own
+        val popup = when {
+            launchProblem != null -> launchProblemPopup(
+                launchProblem, onChooseEmulator.takeUnless { isLocked }, viewModel::dismissLaunchProblem,
+            )
+            appError != null -> PagePopup(
+                "App didn't open", appError, "OK", appsViewModel::clearLaunchError, appsViewModel::clearLaunchError,
+            )
+            else -> null
+        }
+        var popupConfirmFocused by remember(popup?.title) { mutableStateOf(true) }
+
         val controllerModifier = Modifier
             .fillMaxSize()
+            // An open popup gets every press, before anything behind it can react.
+            .onPreviewKeyEvent { event ->
+                if (popup == null) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    stopRepeat()
+                    popupConfirmFocused = popup.press(event.key, popupConfirmFocused)
+                }
+                true
+            }
             .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.hasFocus }
             .focusable()
@@ -329,6 +392,9 @@ fun HomeRoute(
                     return@onKeyEvent false
                 }
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                // Holding a button is one press: repeats would stack several copies of the game page.
+                if (event.nativeKeyEvent.repeatCount > 0 && (key == GamepadA || key == Key.DirectionCenter ||
+                        key == Key.Enter || key == GamepadStart)) return@onKeyEvent true
 
                 // ── Game-grid quick menu (opened with Select): it captures all input ──
                 if (showGameOptions) {
@@ -360,6 +426,7 @@ fun HomeRoute(
                 // Directional input: ignore the OS's own auto-repeat while we already drive a
                 // hold; on first press move once and start our own steady repeat.
                 if (isDirection) {
+                    if (emptyPage != null) return@onKeyEvent true // one button, nowhere to move
                     if (key == heldDirection) return@onKeyEvent true
                     val handled = moveDirection(key)
                     if (handled) startHold(key)
@@ -381,6 +448,11 @@ fun HomeRoute(
                         }
                         return@onKeyEvent true
                     }
+                }
+
+                if (emptyPage != null && (key == GamepadA || key == Key.DirectionCenter || key == Key.Enter)) {
+                    emptyPage.action?.let(::onEmptyPage)
+                    return@onKeyEvent true
                 }
 
                 when (state.topTab) {
@@ -446,9 +518,15 @@ fun HomeRoute(
                         else -> false
                     }
 
-                    // ══ RETROACHIEVEMENTS ════════════════════════════
-                    TopTab.RETROACHIEVEMENTS -> false
-                    TopTab.FRIENDS -> false
+                    // ══ RETROACHIEVEMENTS / FRIENDS ══════════════════
+                    TopTab.RETROACHIEVEMENTS, TopTab.FRIENDS -> when (key) {
+                        GamepadA, Key.DirectionCenter, Key.Enter -> {
+                            val controls = if (state.topTab == TopTab.FRIENDS) friendsControls else achievementsControls
+                            controls.primaryAction?.invoke()
+                            true
+                        }
+                        else -> false
+                    }
                 }
             }
         HomeScreen(
@@ -471,6 +549,8 @@ fun HomeRoute(
                 refreshApps = appsViewModel::refresh,
                 launchApp = appsViewModel::launchApp,
                 swapScreens = viewModel::swapScreens,
+                onEmptyPage = ::onEmptyPage,
+                openSettings = ::openSettingsPage,
             ),
             onGameClick = viewModel::launchGame,
             onGameLongClick = onGameClick,
@@ -478,6 +558,9 @@ fun HomeRoute(
             onScrapeSystem = onScrapeSystem,
             onEnterLockedMode = ::enterLockedMode,
             onUnlock = ::openUnlockDialog,
+            emptyPage = emptyPage,
+            popup = popup,
+            popupConfirmFocused = popupConfirmFocused,
             modifier = controllerModifier,
         )
 

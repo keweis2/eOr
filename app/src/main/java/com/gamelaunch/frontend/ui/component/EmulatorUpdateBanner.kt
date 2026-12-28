@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,18 +27,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
 import com.gamelaunch.frontend.ui.theme.NeonPurple
+import kotlinx.coroutines.delay
+
+private const val BANNER_SHOWN_MS = 10_000L
 
 /**
  * A slim top banner shown when installed emulators have newer releases. Tapping it opens Obtainium
- * to update them; the × dismisses it for the session. Mirrors [UpdateBanner] (eOr's self-update).
+ * to update them; the × closes it early. It shows once per new release.
  */
 @Composable
 fun EmulatorUpdateBanner(
     count: Int,
     onOpen: () -> Unit,
+    onShown: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Leaves by itself: it is touch only, so a controller has no way to close it.
+    LaunchedEffect(Unit) {
+        onShown()
+        delay(BANNER_SHOWN_MS)
+        onDismiss()
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()

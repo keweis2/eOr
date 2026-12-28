@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -67,12 +66,7 @@ fun GridHomeContent(
     badges: Map<Long, String> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
-    if (games.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No games found")
-        }
-        return
-    }
+    if (games.isEmpty()) return // Home shows its own empty page
 
     val gridState = rememberLazyGridState()
 

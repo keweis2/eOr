@@ -13,8 +13,8 @@ class LaunchAppUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(packageName: String, screen: LaunchScreen = LaunchScreen.BOTTOM): Result<Unit> = runCatching {
         if (lockedModeRepository.isLocked() && !lockedModeAppRepository.isAllowed(packageName)) {
-            error("App is not available in Locked Mode")
+            error("Unlock eOr to open this app.")
         }
-        check(packageManagerHelper.launchApp(packageName, screen)) { "App could not be launched" }
+        check(packageManagerHelper.launchApp(packageName, screen)) { "This app didn't open. Try again, or check that it's still installed." }
     }
 }

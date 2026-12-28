@@ -61,6 +61,9 @@ class SettingsRepositoryImpl @Inject constructor(
     override val showFavorites: Flow<Boolean> = dataStore.showFavorites
     override val showRetroAchievements: Flow<Boolean> = dataStore.showRetroAchievements
     override val showStatusIcons: Flow<Boolean> = dataStore.showStatusIcons
+    override val showWelcomeBack: Flow<Boolean> = dataStore.showWelcomeBack
+    override val vibration: Flow<Boolean> = dataStore.vibration
+    override val menuSounds: Flow<Boolean> = dataStore.menuSounds
     override val prefer3dBoxes: Flow<Boolean> = dataStore.prefer3dBoxes
     override val topScreenImage: Flow<TopScreenImage> = dataStore.topScreenImage.map { TopScreenImage.fromName(it) }
     override val topScreenBlank: Flow<Boolean> = dataStore.topScreenBlank
@@ -135,6 +138,9 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setShowFavorites(enabled: Boolean) { dataStore.setShowFavorites(enabled) }
     override suspend fun setShowRetroAchievements(enabled: Boolean) { dataStore.setShowRetroAchievements(enabled) }
     override suspend fun setShowStatusIcons(enabled: Boolean) { dataStore.setShowStatusIcons(enabled) }
+    override suspend fun setShowWelcomeBack(enabled: Boolean) { dataStore.setShowWelcomeBack(enabled) }
+    override suspend fun setVibration(enabled: Boolean) { dataStore.setVibration(enabled) }
+    override suspend fun setMenuSounds(enabled: Boolean) { dataStore.setMenuSounds(enabled) }
     override suspend fun setPrefer3dBoxes(enabled: Boolean) { dataStore.setPrefer3dBoxes(enabled) }
     override suspend fun setTopScreenImage(mode: TopScreenImage) { dataStore.setTopScreenImage(mode.name) }
     override suspend fun setTopScreenBlank(blank: Boolean) { dataStore.setTopScreenBlank(blank) }

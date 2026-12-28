@@ -49,7 +49,7 @@ class EmulatorLauncher @Inject constructor(
             val pkg = game.romPath.removePrefix("package:")
             val intent = context.packageManager.getLaunchIntentForPackage(pkg)
             if (intent == null) {
-                Result.failure(Exception("App not installed: $pkg"))
+                Result.failure(LaunchException.AppMissing())
             } else {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 tryStartActivity(intent, options)
@@ -68,10 +68,13 @@ class EmulatorLauncher @Inject constructor(
                 mapping = emulatorRepository.getMappingForPlatform(game.platformId)
             }
             when {
-                mapping == null -> Result.failure(NoEmulatorConfiguredException(game.platformId))
+                mapping == null -> Result.failure(LaunchException.NoEmulator())
                 game.romPath.startsWith("steam:") -> launchSteamGame(game, mapping, options)
                 mapping.isRetroArch -> launchRetroArch(game, mapping, options)
                 else -> launchStandalone(game, mapping, options)
+            }.recoverCatching { error ->
+                val missing = mapping != null && !packageManagerHelper.isPackageInstalled(mapping.packageName)
+                throw if (missing) LaunchException.EmulatorMissing(error) else error
             }
         }
 
@@ -137,7 +140,7 @@ class EmulatorLauncher @Inject constructor(
         }
         // No direct-launch recipe for this frontend — open it so the user can start the game.
         return tryStartActivity(
-            openAppIntent(pkg) ?: return Result.failure(Exception("App not installed: $pkg")),
+            openAppIntent(pkg) ?: return Result.failure(LaunchException.EmulatorMissing(null)),
             options
         )
     }
@@ -227,5 +230,3 @@ class EmulatorLauncher @Inject constructor(
 
 }
 
-class NoEmulatorConfiguredException(platformId: String) :
-    Exception("No emulator configured for platform: $platformId")

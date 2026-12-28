@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.gamelaunch.frontend.domain.model.GameSort
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 
 /** Composition-owned focus and overlays. Only navigation cursors survive recreation. */
 internal class HomeScreenState {
@@ -30,6 +31,9 @@ internal class HomeScreenState {
     var showUnlock by mutableStateOf(false)
     var unlockError by mutableStateOf<String?>(null)
     var isFocused by mutableStateOf(false)
+
+    val friendsControls = ScrollTabControls()
+    val achievementsControls = ScrollTabControls()
 
     val focusRequester = FocusRequester()
     var heldDirection by mutableStateOf<Key?>(null)
@@ -85,4 +89,7 @@ internal data class HomeActions(
     val launchApp: (String) -> Unit,
     /** Dual-screen: trade the menu and artwork panels. */
     val swapScreens: () -> Unit = {},
+    val onEmptyPage: (EmptyPageAction) -> Unit = {},
+    /** Opens one settings page, or asks to unlock while eOr is locked. */
+    val openSettings: (SettingsCategory) -> Unit = {},
 )

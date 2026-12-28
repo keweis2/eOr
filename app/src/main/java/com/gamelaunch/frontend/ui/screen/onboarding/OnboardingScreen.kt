@@ -97,6 +97,7 @@ import com.gamelaunch.frontend.domain.usecase.DetectRomFolderUseCase
 import com.gamelaunch.frontend.domain.usecase.FirstRunSetupState
 import com.gamelaunch.frontend.domain.usecase.SetupStep
 import com.gamelaunch.frontend.domain.usecase.SetupSystemSummary
+import com.gamelaunch.frontend.ui.component.HintPill
 import com.gamelaunch.frontend.ui.component.Confetti
 import com.gamelaunch.frontend.ui.component.Mascot
 import com.gamelaunch.frontend.ui.component.MascotMood
@@ -890,21 +891,6 @@ private fun ControllerHint(showBack: Boolean, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         HintPill("A", "Select")
         if (showBack) HintPill("B", "Back")
-    }
-}
-
-@Composable
-private fun HintPill(button: String, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(button, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface)
-        }
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

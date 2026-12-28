@@ -251,6 +251,21 @@ private fun HomeScreenSectionsSection(state: SettingsUiState, viewModel: Setting
             checked = state.showStatusIcons,
             onCheckedChange = viewModel::setShowStatusIcons
         )
+        CardSwitchRow(
+            label = "Welcome-back card after a game",
+            checked = state.showWelcomeBack,
+            onCheckedChange = viewModel::setShowWelcomeBack
+        )
+        CardSwitchRow(
+            label = "Vibration on Play and Favorite",
+            checked = state.vibration,
+            onCheckedChange = viewModel::setVibration
+        )
+        CardSwitchRow(
+            label = "Menu sounds",
+            checked = state.menuSounds,
+            onCheckedChange = viewModel::setMenuSounds
+        )
     }
 }
 

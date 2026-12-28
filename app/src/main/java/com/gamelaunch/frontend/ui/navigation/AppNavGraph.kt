@@ -38,6 +38,7 @@ import com.gamelaunch.frontend.ui.screen.settings.LockedModeSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.MediaSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.RetroAchievementsSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.SaveSyncSettingsScreen
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 import com.gamelaunch.frontend.ui.screen.settings.SettingsIndexScreen
 import com.gamelaunch.frontend.ui.screen.settings.SettingsViewModel
 import com.gamelaunch.frontend.ui.screen.settings.ThemeEditorScreen
@@ -74,6 +75,14 @@ fun AppNavGraph(
     val canAccessProtectedRoutes = lockedModeState != null && !isLocked
 
     val dualScreen = LocalDualScreenActive.current
+    val settingsPanels = LocalSettingsPanels.current
+    val chooseEmulator: (String) -> Unit = { platformId ->
+        if (canAccessProtectedRoutes) {
+            // With two screens, start in the emulator list rather than on the settings menu.
+            settingsPanels?.selectCategory(SettingsCategory.GAMES, edit = true)
+            navController.navigate(Screen.EmulatorConfig.route(platformId)) { launchSingleTop = true }
+        }
+    }
     NavHost(navController = navController, startDestination = startDestination) {
 
         composable(Screen.Onboarding.route) {
@@ -101,10 +110,17 @@ fun AppNavGraph(
         composable(Screen.Home.route) {
             HomeRoute(
                 onGameClick = { gameId ->
-                    navController.navigate(Screen.GameDetail.route(gameId))
+                    navController.navigate(Screen.GameDetail.route(gameId)) { launchSingleTop = true }
                 },
                 onSettingsClick = {
                     if (canAccessProtectedRoutes) navController.navigate(Screen.Settings.route)
+                },
+                onChooseEmulator = chooseEmulator,
+                onOpenSettingsPage = { category ->
+                    if (canAccessProtectedRoutes) {
+                        settingsPanels?.selectCategory(category, edit = true)
+                        navController.navigate(category.route) { launchSingleTop = true }
+                    }
                 },
                 onScrapeSystem = { platformId ->
                     navController.navigate(Screen.ScrapeProgress.route(platformId))
@@ -121,6 +137,7 @@ fun AppNavGraph(
             GameDetailScreen(
                 onBack = { navController.backOrHome() },
                 isLocked = isLocked,
+                onChooseEmulator = chooseEmulator,
                 onStateObserved = screenObserver?.let { it::onDetailState },
             )
         }
@@ -223,7 +240,7 @@ fun AppNavGraph(
                         GamesSettingsScreen(
                             onBack = { navController.backOrHome() },
                             viewModel = navController.sharedSettingsViewModel(),
-                            onEmulatorConfigClick = { navController.navigate(Screen.EmulatorConfig.route) },
+                            onEmulatorConfigClick = { navController.navigate(Screen.EmulatorConfig.route()) },
                             onScrapeAllClick = { navController.navigate(Screen.ScrapeProgress.route()) },
                             onRescanClick = { navController.navigate(Screen.Scan.route) }
                         )
@@ -323,10 +340,20 @@ fun AppNavGraph(
                 }
             }
 
-            composable(Screen.EmulatorConfig.route) {
+            composable(
+                route = Screen.EmulatorConfig.route,
+                arguments = listOf(navArgument(Screen.EmulatorConfig.ARG_PLATFORM_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) { entry ->
                 ProtectedRoute(lockedModeState, navController) {
                     DualScreenSettingsDestination(navController) {
-                        EmulatorConfigScreen(onBack = { navController.backOrHome() })
+                        EmulatorConfigScreen(
+                            onBack = { navController.backOrHome() },
+                            firstPlatformId = entry.arguments?.getString(Screen.EmulatorConfig.ARG_PLATFORM_ID),
+                        )
                     }
                 }
             }

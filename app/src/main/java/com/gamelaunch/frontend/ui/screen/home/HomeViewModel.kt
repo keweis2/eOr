@@ -7,6 +7,9 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.size.Scale
 import com.gamelaunch.frontend.BuildConfig
+import com.gamelaunch.frontend.launcher.LaunchProblem
+import com.gamelaunch.frontend.launcher.launchProblem
+import com.gamelaunch.frontend.ui.component.platformDisplayName
 import com.gamelaunch.frontend.domain.repository.PlaytimeRepository
 import com.gamelaunch.frontend.image.boxArtThumbnail
 import com.gamelaunch.frontend.ui.component.BOX_ART_TILE_PX
@@ -48,6 +51,8 @@ data class HomeUiState(
     val topTab: TopTab = TopTab.GAMES,
     /** Focus supplied by the route for artwork; cursors remain composition-owned. */
     val focusedGameId: Long? = null,
+    /** Why the last launch from Home failed, until the player answers it. */
+    val launchProblem: LaunchProblem? = null,
     val gameViewActive: Boolean = false,      // Games tab: false = system grid, true = game UI
     val platforms: List<String> = emptyList(),
     val platformCounts: Map<String, Int> = emptyMap(),
@@ -84,7 +89,8 @@ data class HomeUiState(
         com.gamelaunch.frontend.ui.dualscreen.TopScreenImage.MARQUEE,
     val isLoading: Boolean = true,
     // True while the launch auto-scan is adding newly-found ROMs, for a small Home indicator.
-    val isScanningLibrary: Boolean = false
+    val isScanningLibrary: Boolean = false,
+    val hasGamesFolder: Boolean = true
 )
 
 @HiltViewModel
@@ -106,10 +112,12 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             val game = gameRepository.getGameById(gameId) ?: return@launch
             launchGameUseCase(game).onFailure { error ->
-                android.widget.Toast.makeText(appContext, error.message ?: "Cannot launch game", android.widget.Toast.LENGTH_LONG).show()
+                _uiState.update { it.copy(launchProblem = launchProblem(game, error, platformDisplayName(game.platformId))) }
             }
         }
     }
+
+    fun dismissLaunchProblem() = _uiState.update { it.copy(launchProblem = null) }
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState
@@ -374,6 +382,9 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun observeSettings() {
+        viewModelScope.launch {
+            settingsRepository.romRootPath.collect { path -> _uiState.update { it.copy(hasGamesFolder = path.isNotBlank()) } }
+        }
         viewModelScope.launch {
             settingsRepository.showStatusIcons.collect { show -> _uiState.update { it.copy(showStatusIcons = show) } }
         }

@@ -32,4 +32,19 @@ class FanCenterTest {
         assertEquals(38, fanWindowStart(42, 43))
         assertEquals(0, fanWindowStart(2, 3))
     }
+
+    private fun frontToBack(shown: Int, picked: Int?) =
+        (0 until shown).sortedByDescending { fanLayer(it, shown, picked) }
+
+    @Test fun `the centre cover is in front and the outer ones are furthest back`() {
+        assertEquals(2, frontToBack(5, null).first())
+        assertEquals(setOf(1, 3), frontToBack(5, null).subList(1, 3).toSet())
+        assertEquals(setOf(0, 4), frontToBack(5, null).takeLast(2).toSet())
+        assertEquals(1, frontToBack(3, null).first())
+        assertEquals(1, frontToBack(4, null).first())
+    }
+
+    @Test fun `the cover being browsed comes to the front`() {
+        assertEquals(listOf(0, 2), frontToBack(5, 0).take(2))
+    }
 }

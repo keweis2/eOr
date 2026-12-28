@@ -75,12 +75,7 @@ fun ListHomeContent(
     gameSort: GameSort = GameSort.ALPHABETICAL,
     modifier: Modifier = Modifier
 ) {
-    if (games.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No games found")
-        }
-        return
-    }
+    if (games.isEmpty()) return // Home shows its own empty page
 
     val darkMode = LocalDarkMode.current
     val textPrimary = if (darkMode) IceWhite else TileText

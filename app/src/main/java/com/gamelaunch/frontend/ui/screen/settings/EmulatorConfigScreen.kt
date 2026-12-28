@@ -50,6 +50,8 @@ import com.gamelaunch.frontend.ui.input.GamepadB
 @Composable
 fun EmulatorConfigScreen(
     onBack: () -> Unit,
+    /** The system the player came here to fix; listed first. */
+    firstPlatformId: String? = null,
     viewModel: EmulatorConfigViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,7 +86,7 @@ fun EmulatorConfigScreen(
             }
         }
     ) {
-        PlatformDefinitions.ALL.forEach { platform ->
+        PlatformDefinitions.ALL.sortedBy { it.id != firstPlatformId }.forEach { platform ->
             val mapping = state.mappings[platform.id]
             PlatformEmulatorCard(
                 platformName = platform.displayName,
@@ -154,12 +156,18 @@ private fun PlatformEmulatorCard(
                         val onItemClick = {
                             expanded = false
                             onMappingChanged(
-                                EmulatorMapping(
-                                    id = currentMapping?.id ?: 0,
-                                    platformId = platformId,
-                                    packageName = emulator.packageName,
-                                    isRetroArch = emulator.packageName in setOf("org.libretro.retroarch", "com.retroarch.aarch64")
-                                )
+                                run {
+                                    val retroArch = emulator.packageName in setOf("org.libretro.retroarch", "com.retroarch.aarch64")
+                                    EmulatorMapping(
+                                        id = currentMapping?.id ?: 0,
+                                        platformId = platformId,
+                                        packageName = emulator.packageName,
+                                        isRetroArch = retroArch,
+                                        // Without a core RetroArch opens but can't start the game.
+                                        retroArchCore = if (!retroArch) null else currentMapping?.retroArchCore
+                                            ?: PlatformDefinitions.byId[platformId]?.defaultCoreForRetroArch,
+                                    )
+                                }
                             )
                         }
                         DropdownMenuItem(

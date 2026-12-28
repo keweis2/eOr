@@ -210,10 +210,6 @@ fun CarouselHomeContent(
                     )
                 }
             }
-        } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No games found", color = Color.White, style = MaterialTheme.typography.titleMedium)
-            }
         }
 
         // Fast-scroll "you are here" section token, centred while flicking through the carousel.
