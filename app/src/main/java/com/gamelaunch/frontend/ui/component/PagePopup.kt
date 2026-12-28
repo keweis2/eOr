@@ -1,4 +1,4 @@
-package com.gamelaunch.frontend.ui.screen.detail
+package com.gamelaunch.frontend.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,13 +38,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.gamelaunch.frontend.ui.component.ButtonHint
+import com.gamelaunch.frontend.launcher.LaunchProblem
 import com.gamelaunch.frontend.ui.input.GamepadA
 import com.gamelaunch.frontend.ui.input.GamepadB
 import com.gamelaunch.frontend.ui.theme.FocusRing
 
-/** A question or message on the game page. With no [dismissLabel] it has a single button. */
-internal class DetailPopup(
+/** A question or message drawn over a page. With no [dismissLabel] it has a single button. */
+internal class PagePopup(
     val title: String,
     val text: String,
     val confirmLabel: String,
@@ -67,11 +67,11 @@ internal class DetailPopup(
 }
 
 /**
- * Draws [popup] over the game page, which also drives it from its key handler. Buttons use tap
+ * Draws [popup] over a page, which also drives it from its key handler. Buttons use tap
  * gestures rather than clickable so they never take focus away from the page.
  */
 @Composable
-internal fun DetailPopupCard(popup: DetailPopup, confirmFocused: Boolean) {
+internal fun PagePopupCard(popup: PagePopup, confirmFocused: Boolean) {
     val onDismiss by rememberUpdatedState(popup.onDismiss)
     Box(
         Modifier
@@ -141,19 +141,25 @@ private fun PopupButton(label: String, focused: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** What the controller buttons do on the game page right now. */
-internal fun detailButtonHints(
-    popup: DetailPopup?,
-    launchMenuOpen: Boolean,
-    otherButtonFocused: Boolean,
-    isFavorite: Boolean,
-    dualScreen: Boolean,
-): List<ButtonHint> = when {
-    popup != null || launchMenuOpen -> listOf(ButtonHint("A", "Choose"), ButtonHint("B", "Close"))
-    else -> listOfNotNull(
-        ButtonHint("A", if (otherButtonFocused) "Select" else "Play"),
-        ButtonHint("B", "Back"),
-        ButtonHint("Y", if (isFavorite) "Unfavorite" else "Favorite"),
-        ButtonHint("Select", "Launch screen").takeIf { dualScreen },
+/** The one message for a failed launch, wherever it happened. [onChooseEmulator] is null while locked. */
+internal fun launchProblemPopup(
+    problem: LaunchProblem,
+    onChooseEmulator: ((platformId: String) -> Unit)?,
+    onDismiss: () -> Unit,
+): PagePopup {
+    val platformId = problem.platformId
+    if (platformId == null || onChooseEmulator == null) {
+        return PagePopup(problem.title, problem.text, confirmLabel = "OK", onConfirm = onDismiss, onDismiss = onDismiss)
+    }
+    return PagePopup(
+        title = problem.title,
+        text = problem.text,
+        confirmLabel = "Choose emulator",
+        onConfirm = { onDismiss(); onChooseEmulator(platformId) },
+        dismissLabel = "Not now",
+        onDismiss = onDismiss,
     )
 }
+
+/** What the controller buttons do while a popup or small menu is open. */
+internal val PopupButtonHints = listOf(ButtonHint("A", "Choose"), ButtonHint("B", "Close"))

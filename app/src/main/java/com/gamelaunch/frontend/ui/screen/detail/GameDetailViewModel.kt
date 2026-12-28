@@ -4,6 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.data.preferences.GameLaunchScreenStore
+import com.gamelaunch.frontend.launcher.LaunchProblem
+import com.gamelaunch.frontend.launcher.launchProblem
+import com.gamelaunch.frontend.ui.component.platformDisplayName
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.domain.model.GameMedia
@@ -38,7 +41,7 @@ data class GameDetailUiState(
     val shouldPlayVideo: Boolean = false,
     val videoMuted: Boolean = true,
     val isFavorite: Boolean = false,
-    val launchError: String? = null,
+    val launchProblem: LaunchProblem? = null,
     val coreHint: CoreHint? = null,
     /** Total recorded play time (ms) and the last 7 days, oldest first. */
     val playtimeMs: Long = 0,
@@ -173,7 +176,7 @@ class GameDetailViewModel @Inject constructor(
 
     private suspend fun launchNow(game: Game) {
         launchGameUseCase(game).onFailure { e ->
-            _uiState.update { it.copy(launchError = e.message) }
+            _uiState.update { it.copy(launchProblem = launchProblem(game, e, platformDisplayName(game.platformId))) }
         }
     }
 
@@ -266,5 +269,5 @@ class GameDetailViewModel @Inject constructor(
         }
     }
 
-    fun dismissError() = _uiState.update { it.copy(launchError = null) }
+    fun dismissError() = _uiState.update { it.copy(launchProblem = null) }
 }

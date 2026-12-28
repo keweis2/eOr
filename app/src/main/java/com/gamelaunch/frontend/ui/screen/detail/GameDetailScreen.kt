@@ -110,6 +110,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gamelaunch.frontend.ui.component.PagePopup
+import com.gamelaunch.frontend.ui.component.PagePopupCard
+import com.gamelaunch.frontend.ui.component.launchProblemPopup
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
 import com.gamelaunch.frontend.ui.component.ButtonHintRow
 import com.gamelaunch.frontend.ui.component.boxArtAspectRatio
@@ -130,6 +133,7 @@ private val favoritePink  = Color(0xFFFF6B9D)
 fun GameDetailScreen(
     onBack: () -> Unit,
     isLocked: Boolean = false,
+    onChooseEmulator: (platformId: String) -> Unit = {},
     viewModel: GameDetailViewModel = hiltViewModel(),
     onStateObserved: ((GameDetailUiState) -> Unit)? = null
 ) {
@@ -181,10 +185,10 @@ fun GameDetailScreen(
         val game  = state.game  ?: return@Scaffold
         val media = state.media
 
-        val launchError = state.launchError
+        val launchProblem = state.launchProblem
         val coreHint = state.coreHint
         val popup = when {
-            showRemoveConfirm && !isLocked -> DetailPopup(
+            showRemoveConfirm && !isLocked -> PagePopup(
                 title = "Remove from library?",
                 text = "\"${game.title}\" will be removed from your library and won't come back " +
                     "on the next scan. This doesn't delete any files on your device.",
@@ -197,14 +201,9 @@ fun GameDetailScreen(
                 onDismiss = { showRemoveConfirm = false },
                 confirmFirst = false,
             )
-            launchError != null -> DetailPopup(
-                title = "Cannot Launch Game",
-                text = launchError,
-                confirmLabel = "OK",
-                onConfirm = viewModel::dismissError,
-                onDismiss = viewModel::dismissError,
-            )
-            coreHint != null -> DetailPopup(
+            launchProblem != null ->
+                launchProblemPopup(launchProblem, onChooseEmulator.takeUnless { isLocked }, viewModel::dismissError)
+            coreHint != null -> PagePopup(
                 title = "Needs a RetroArch core",
                 text = "${coreHint.systemName} games run in RetroArch with the \"${coreHint.coreName}\" core, " +
                     "which some RetroArch builds don't include. If the game opens to a black " +
@@ -525,7 +524,7 @@ fun GameDetailScreen(
             )
         }
 
-        popup?.let { DetailPopupCard(it, confirmFocused = popupConfirmFocused) }
+        popup?.let { PagePopupCard(it, confirmFocused = popupConfirmFocused) }
     }
     }
     }

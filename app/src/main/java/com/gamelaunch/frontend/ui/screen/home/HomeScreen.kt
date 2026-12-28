@@ -28,6 +28,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.gamelaunch.frontend.ui.component.ButtonHintRow
+import com.gamelaunch.frontend.ui.component.PagePopup
+import com.gamelaunch.frontend.ui.component.PagePopupCard
+import com.gamelaunch.frontend.ui.component.PopupButtonHints
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +73,8 @@ internal fun HomeScreen(
     onScrapeSystem: (String) -> Unit,
     onEnterLockedMode: () -> Unit,
     onUnlock: () -> Unit,
+    popup: PagePopup? = null,
+    popupConfirmFocused: Boolean = true,
     modifier: Modifier = Modifier,
 ) = with(ui) {
     val isLocked = lockedModeState == LockedModeState.LOCKED
@@ -272,7 +277,7 @@ internal fun HomeScreen(
                     }
 
                     ButtonHintRow(
-                        homeButtonHints(
+                        if (popup != null) PopupButtonHints else homeButtonHints(
                             state = state,
                             dualScreen = dualScreen,
                             isLocked = isLocked,
@@ -286,6 +291,8 @@ internal fun HomeScreen(
                     )
                 }
             }
+
+            popup?.let { PagePopupCard(it, popupConfirmFocused) }
 
             if (showGameOptions) {
                 GameViewOptions(

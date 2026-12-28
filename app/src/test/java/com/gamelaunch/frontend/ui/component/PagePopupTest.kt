@@ -1,4 +1,4 @@
-package com.gamelaunch.frontend.ui.screen.detail
+package com.gamelaunch.frontend.ui.component
 
 import androidx.compose.ui.input.key.Key
 import com.gamelaunch.frontend.ui.input.GamepadA
@@ -8,10 +8,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DetailPopupTest {
+class PagePopupTest {
     private val calls = mutableListOf<String>()
 
-    private fun popup(dismissLabel: String?) = DetailPopup(
+    private fun popup(dismissLabel: String?) = PagePopup(
         title = "Remove?", text = "", confirmLabel = "Remove",
         onConfirm = { calls += "confirm" }, onDismiss = { calls += "dismiss" }, dismissLabel = dismissLabel,
     )

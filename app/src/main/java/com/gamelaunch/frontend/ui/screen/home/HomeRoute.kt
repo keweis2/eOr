@@ -35,6 +35,10 @@ import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 import com.gamelaunch.frontend.domain.lockedmode.PinResult
 import com.gamelaunch.frontend.domain.lockedmode.message
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
+import com.gamelaunch.frontend.ui.component.PagePopup
+import com.gamelaunch.frontend.ui.component.launchProblemPopup
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.runtime.mutableStateOf
 import com.gamelaunch.frontend.ui.input.GamepadA
 import com.gamelaunch.frontend.ui.input.GamepadB
 import com.gamelaunch.frontend.ui.input.GamepadL1
@@ -54,6 +58,7 @@ private const val CAROUSEL_PAGE = 10
 fun HomeRoute(
     onGameClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
+    onChooseEmulator: (platformId: String) -> Unit = {},
     onScrapeSystem: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     appsViewModel: AppsViewModel = hiltViewModel(),
@@ -325,8 +330,31 @@ fun HomeRoute(
             }
         }
 
+        // Drawn in the page, like the game page's popups, so the controller works on either screen.
+        val launchProblem = state.launchProblem
+        val appError = appsState.launchError.takeUnless { dualScreen } // the artwork screen reports its own
+        val popup = when {
+            launchProblem != null -> launchProblemPopup(
+                launchProblem, onChooseEmulator.takeUnless { isLocked }, viewModel::dismissLaunchProblem,
+            )
+            appError != null -> PagePopup(
+                "App didn't open", appError, "OK", appsViewModel::clearLaunchError, appsViewModel::clearLaunchError,
+            )
+            else -> null
+        }
+        var popupConfirmFocused by remember(popup?.title) { mutableStateOf(true) }
+
         val controllerModifier = Modifier
             .fillMaxSize()
+            // An open popup gets every press, before anything behind it can react.
+            .onPreviewKeyEvent { event ->
+                if (popup == null) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    stopRepeat()
+                    popupConfirmFocused = popup.press(event.key, popupConfirmFocused)
+                }
+                true
+            }
             .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.hasFocus }
             .focusable()
@@ -499,6 +527,8 @@ fun HomeRoute(
             onScrapeSystem = onScrapeSystem,
             onEnterLockedMode = ::enterLockedMode,
             onUnlock = ::openUnlockDialog,
+            popup = popup,
+            popupConfirmFocused = popupConfirmFocused,
             modifier = controllerModifier,
         )
 

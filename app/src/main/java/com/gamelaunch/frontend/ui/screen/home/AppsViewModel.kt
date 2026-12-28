@@ -68,7 +68,7 @@ class AppsViewModel @Inject constructor(
     fun launchApp(packageName: String, screen: LaunchScreen) {
         viewModelScope.launch {
             launchAppUseCase(packageName, screen).onFailure { failure ->
-                _uiState.update { it.copy(launchError = failure.message ?: "App could not be launched") }
+                _uiState.update { it.copy(launchError = failure.message ?: "This app didn't open. Try again.") }
             }
         }
     }

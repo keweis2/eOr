@@ -6,6 +6,7 @@ import com.gamelaunch.frontend.domain.repository.FriendRepository
 import com.gamelaunch.frontend.domain.repository.GameRepository
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeRepository
 import com.gamelaunch.frontend.launcher.EmulatorLauncher
+import com.gamelaunch.frontend.launcher.LaunchException
 import javax.inject.Inject
 
 class LaunchGameUseCase @Inject constructor(
@@ -19,7 +20,7 @@ class LaunchGameUseCase @Inject constructor(
         if (lockedModeRepository.isLocked()) {
             val persisted = gameRepository.getGameById(game.id)
             if (persisted == null || !persisted.isAvailableInLockedMode) {
-                return Result.failure(IllegalStateException("This game is unavailable in Locked Mode."))
+                return Result.failure(LaunchException.NotAllowedWhileLocked())
             }
         }
         val result = emulatorLauncher.launch(game)

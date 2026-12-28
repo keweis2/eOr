@@ -30,7 +30,12 @@ sealed class Screen(val route: String) {
 
     object LockedModeGames : Screen("locked_mode_games")
     object LockedModeApps : Screen("locked_mode_apps")
-    object EmulatorConfig : Screen("emulator_config")
+    object EmulatorConfig : Screen("emulator_config?platformId={platformId}") {
+        const val ARG_PLATFORM_ID = "platformId"
+        /** With a [platformId], that system comes first in the list. */
+        fun route(platformId: String? = null) =
+            if (platformId == null) "emulator_config" else "emulator_config?platformId=" + android.net.Uri.encode(platformId)
+    }
     object About : Screen("about")
 
     object ScrapeProgress : Screen("scrape_progress?platformId={platformId}") {
