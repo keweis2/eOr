@@ -530,6 +530,7 @@ class MainActivity : ComponentActivity() {
         externalAppSessionState.setNowPlayingOnBottom(null)
         // Back in eOr after a game on a single screen (or a cold start) — close any play session.
         lifecycleScope.launch { runCatching { playSessionTracker.onReturnedToEor() } }
+        lifecycleScope.launch { runCatching { syncEngineManager.askOwnSyncthing() } }
         // Attach the artwork screen (if a second display is present). Skipped on the finishing
         // instance during a MENU_ON_SECONDARY relaunch.
         if (::dualScreenManager.isInitialized && !menuRelaunchPending && !isFinishing) {

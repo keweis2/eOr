@@ -66,7 +66,7 @@ object SettingsTransfer {
         "locked_mode_pin", "locked_mode_enabled", "locked_mode_active",
         "locked_mode_allowed_app_packages",
         "background_image_path",
-        "save_sync_enabled", "friends_enabled", "friend_display_name",
+        "save_sync_enabled", "uses_own_syncthing", "friends_enabled", "friend_display_name",
         "web_transfer_enabled", "web_transfer_port",
     )
 }

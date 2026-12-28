@@ -43,6 +43,8 @@ interface SettingsRepository {
     /** Packed ARGB seed colour for the monochrome card scheme. */
     val cardMonoColor: Flow<Int>
     val saveSyncEnabled: Flow<Boolean>
+    /** The player syncs saves with their own Syncthing app; eOr leaves the save folders alone. */
+    val usesOwnSyncthing: Flow<Boolean>
     val syncWifiOnly: Flow<Boolean>
     val syncChargingOnly: Flow<Boolean>
     val webTransferEnabled: Flow<Boolean>
@@ -114,6 +116,8 @@ interface SettingsRepository {
     suspend fun setCardColorScheme(scheme: CardColorScheme)
     suspend fun setCardMonoColor(argb: Int)
     suspend fun setSaveSyncEnabled(enabled: Boolean)
+    /** Turning this on also turns [saveSyncEnabled] off. */
+    suspend fun setUsesOwnSyncthing(v: Boolean)
     suspend fun setSyncWifiOnly(v: Boolean)
     suspend fun setSyncChargingOnly(v: Boolean)
     suspend fun setWebTransferEnabled(enabled: Boolean)
