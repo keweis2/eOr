@@ -23,6 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,7 +39,7 @@ import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
 import com.gamelaunch.frontend.ui.component.boxArtAspectRatio
-import com.gamelaunch.frontend.ui.perf.rememberSelectionScale
+import com.gamelaunch.frontend.ui.perf.rememberSelectionScaleState
 import com.gamelaunch.frontend.ui.theme.BounceDurationMs
 import com.gamelaunch.frontend.ui.theme.BounceEasing
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
@@ -55,13 +59,13 @@ fun GridGameCard(
     // would make this card un-skippable and recompose every visible tile on any media-map change.
     onGameClick: (Long) -> Unit,
     onGameLongClick: (Long) -> Unit,
-    // True while the grid is actively scrolling: hold off starting a cover load for a not-yet-loaded
-    // tile so fast scrolls don't flood the decoder with covers that are only passing through.
-    pauseArtLoad: Boolean = false,
+    // The title over the cover. A game without art always shows it, or nothing would name it.
+    showTitle: Boolean = isFocused,
     // Short corner label (e.g. play time on the Recent tab). A String so the card stays skippable.
     badge: String? = null
 ) {
     val shape = RoundedCornerShape(12.dp)
+    var artMissing by remember(media?.boxArtLocalPath, media?.boxArtRemoteUrl) { mutableStateOf(false) }
 
     // No staggered entrance: the per-card rise gated each tile's alpha behind an index-based delay
     // (delay(index * 28)), so covers faded in one-at-a-time top-to-bottom — which on the full build
@@ -71,7 +75,7 @@ fun GridGameCard(
 
     // Focused card pops with the same bounce-scale as the console cards — but snaps instantly under
     // reduced (lite build / performance mode) instead of animating every d-pad step.
-    val scale = rememberSelectionScale(
+    val scale = rememberSelectionScaleState(
         active = isFocused,
         activeScale = 1.16f,
         fullSpec = tween(durationMillis = BounceDurationMs, easing = BounceEasing),
@@ -94,8 +98,9 @@ fun GridGameCard(
             .combinedClickable(onClick = { onGameClick(game.id) }, onLongClickLabel = "Game details", onLongClick = { onGameLongClick(game.id) })
             .zIndex(if (isFocused) 1f else 0f)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                // Read here, not in composition: the pop then only redraws the card.
+                scaleX = scale.value
+                scaleY = scale.value
             }
             .fillMaxWidth()
             .aspectRatio(aspectRatio)
@@ -108,10 +113,10 @@ fun GridGameCard(
                 contentDescription = game.title,
                 modifier           = Modifier.fillMaxSize(),
                 packageName        = if (game.platformId == "android") game.romFilename else null,
-                pauseLoad          = pauseArtLoad
+                onMissing          = { artMissing = true }
             )
 
-            Box(
+            if (showTitle || artMissing) Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)

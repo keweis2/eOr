@@ -26,7 +26,7 @@ interface GameMediaDao {
 
     /** Every on-disk box-art path, for the background thumbnail pre-generation pass. */
     @Query("SELECT box_art_local FROM game_media WHERE box_art_local IS NOT NULL")
-    suspend fun getAllBoxArtLocalPaths(): List<String>
+    fun observeBoxArtLocalPaths(): Flow<List<String>>
 
     @Query("""
         SELECT COALESCE(m.box_art_local, m.box_art_remote) FROM game_media m

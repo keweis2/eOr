@@ -58,6 +58,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override val videoMuted: Flow<Boolean> = dataStore.videoMuted
     override val isFirstLaunch: Flow<Boolean> = dataStore.isFirstLaunch
     override val showRecentlyPlayed: Flow<Boolean> = dataStore.showRecentlyPlayed
+    override val showAllTitles: Flow<Boolean> = dataStore.showAllTitles
     override val showFavorites: Flow<Boolean> = dataStore.showFavorites
     override val showRetroAchievements: Flow<Boolean> = dataStore.showRetroAchievements
     override val showStatusIcons: Flow<Boolean> = dataStore.showStatusIcons
@@ -136,6 +137,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setVideoMuted(muted: Boolean) { dataStore.setVideoMuted(muted) }
     override suspend fun setFirstLaunchComplete() { dataStore.setFirstLaunchComplete() }
     override suspend fun setShowRecentlyPlayed(enabled: Boolean) { dataStore.setShowRecentlyPlayed(enabled) }
+    override suspend fun setShowAllTitles(enabled: Boolean) { dataStore.setShowAllTitles(enabled) }
     override suspend fun setShowFavorites(enabled: Boolean) { dataStore.setShowFavorites(enabled) }
     override suspend fun setShowRetroAchievements(enabled: Boolean) { dataStore.setShowRetroAchievements(enabled) }
     override suspend fun setShowStatusIcons(enabled: Boolean) { dataStore.setShowStatusIcons(enabled) }
