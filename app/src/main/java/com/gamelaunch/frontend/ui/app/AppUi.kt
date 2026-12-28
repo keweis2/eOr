@@ -58,6 +58,7 @@ fun AppUi(
     onDismissUpdate: () -> Unit,
     emulatorUpdates: List<EmulatorUpdate>,
     onOpenEmulatorUpdates: () -> Unit,
+    onEmulatorUpdatesShown: () -> Unit,
     onDismissEmulatorUpdates: () -> Unit,
     onWentBack: () -> Unit = {},
 ) {
@@ -140,6 +141,7 @@ fun AppUi(
                     EmulatorUpdateBanner(
                         count = updates.size,
                         onOpen = onOpenEmulatorUpdates,
+                        onShown = onEmulatorUpdatesShown,
                         onDismiss = onDismissEmulatorUpdates,
                         modifier = Modifier.align(Alignment.TopCenter)
                     )

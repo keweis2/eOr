@@ -43,6 +43,7 @@ import com.gamelaunch.frontend.data.theme.CustomThemeRepository
 import com.gamelaunch.frontend.data.theme.WallpaperImages
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeRepository
 import com.gamelaunch.frontend.domain.model.EmulatorUpdate
+import com.gamelaunch.frontend.domain.model.hasUnseen
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.platform.sortedBySystems
 import com.gamelaunch.frontend.domain.repository.GameRepository
@@ -265,6 +266,7 @@ class MainActivity : ComponentActivity() {
                             if (!obtainiumLauncher.refresh()) obtainiumLauncher.open()
                             emulatorUpdatesState.value = emptyList()
                         },
+                        onEmulatorUpdatesShown = ::markEmulatorUpdatesSeen,
                         onDismissEmulatorUpdates = { emulatorUpdatesState.value = emptyList() },
                         onWentBack = { uiSounds.play(com.gamelaunch.frontend.data.audio.UiSound.BACK) },
                     )
@@ -640,7 +642,10 @@ class MainActivity : ComponentActivity() {
             // banner or post a system notification. (The Settings card still checks on demand.)
             val notificationsOn = settingsRepository.emulatorUpdateNotifications.first()
             val updates = runCatching { checkEmulatorUpdatesUseCase() }.getOrDefault(emptyList())
-            emulatorUpdatesState.value = if (notificationsOn) updates else emptyList()
+            // The banner shows once per new release, not on every start. Settings always lists them.
+            val seen = getSharedPreferences(SEEN_EMULATOR_UPDATES, MODE_PRIVATE)
+            val showBanner = notificationsOn && updates.hasUnseen { seen.getString(it, null) }
+            emulatorUpdatesState.value = if (showBanner) updates else emptyList()
             if (!notificationsOn || updates.isEmpty()) return@launch
             // De-dupe the system notification by the exact set of pending package→version pairs, so
             // we only nag once per new batch of emulator releases.
@@ -652,6 +657,12 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putString("notified_emulator_sig", signature).apply()
             }
         }
+    }
+
+    private fun markEmulatorUpdatesSeen() {
+        getSharedPreferences(SEEN_EMULATOR_UPDATES, MODE_PRIVATE).edit().apply {
+            emulatorUpdatesState.value.forEach { putString(it.packageName, it.latestVersion) }
+        }.apply()
     }
 
     private fun notifyEmulatorUpdates(updates: List<EmulatorUpdate>) {
@@ -834,6 +845,8 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_MENU_RELAUNCH_TARGET = "menu_relaunch_target"
         private const val NO_RELAUNCH_TARGET = Int.MIN_VALUE
         private const val FOREGROUND_LIBRARY_SCAN_INTERVAL_MS = 30_000L
+        private const val SEEN_EMULATOR_UPDATES = "seen_emulator_updates"
+
         // Minimum gap between foreground update checks. Long enough to spare GitHub's API during
         // rapid game-launch/return cycles, short enough to notice a new release soon after returning.
         private const val UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000L
