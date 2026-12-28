@@ -99,8 +99,19 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: AndroidKeyEvent): Boolean {
         if (event.action == AndroidKeyEvent.ACTION_DOWN && isControllerKey(event.keyCode)) usingController.value = true
-        if (settingsPanels.dispatch(event)) return true
-        return super.dispatchKeyEvent(event)
+        backUnused = false
+        val handled = settingsPanels.dispatch(event) || super.dispatchKeyEvent(event)
+        if (handled && !backUnused) uiSounds.onKey(event)
+        return handled
+    }
+
+    // Set when no page used a Back press. Android still reports it as handled and goes back on release,
+    // through AppUi's BackHandler, which makes the sound itself if there was somewhere to go.
+    private var backUnused = false
+
+    override fun onKeyDown(keyCode: Int, event: AndroidKeyEvent): Boolean {
+        if (keyCode == AndroidKeyEvent.KEYCODE_BACK) backUnused = true
+        return super.onKeyDown(keyCode, event)
     }
 
     @Inject lateinit var settingsRepository: SettingsRepository
@@ -119,6 +130,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var performanceState: PerformanceState
     @Inject lateinit var externalAppSessionState: ExternalAppSessionState
     @Inject lateinit var playSessionTracker: PlaySessionTracker
+    @Inject lateinit var uiSounds: com.gamelaunch.frontend.data.audio.UiSounds
     @Inject lateinit var playtimeRepository: com.gamelaunch.frontend.domain.repository.PlaytimeRepository
     @Inject lateinit var customThemeRepository: CustomThemeRepository
 
@@ -254,6 +266,7 @@ class MainActivity : ComponentActivity() {
                             emulatorUpdatesState.value = emptyList()
                         },
                         onDismissEmulatorUpdates = { emulatorUpdatesState.value = emptyList() },
+                        onWentBack = { uiSounds.play(com.gamelaunch.frontend.data.audio.UiSound.BACK) },
                     )
                 }
             }

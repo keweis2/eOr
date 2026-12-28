@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.data.audio.Haptics
+import com.gamelaunch.frontend.data.audio.UiSound
+import com.gamelaunch.frontend.data.audio.UiSounds
 import com.gamelaunch.frontend.data.preferences.GameLaunchScreenStore
 import com.gamelaunch.frontend.launcher.LaunchProblem
 import com.gamelaunch.frontend.launcher.launchProblem
@@ -70,6 +72,7 @@ class GameDetailViewModel @Inject constructor(
     private val lockedModeRepository: LockedModeRepository,
     private val gameLaunchScreens: GameLaunchScreenStore,
     private val haptics: Haptics,
+    private val sounds: UiSounds,
 ) : ViewModel() {
 
     private val gameId: Long = checkNotNull(savedStateHandle[Screen.GameDetail.ARG_GAME_ID])
@@ -207,6 +210,7 @@ class GameDetailViewModel @Inject constructor(
             // From the screen's state: [game] is the copy loaded on opening and does not follow changes.
             val newValue = !_uiState.value.isFavorite
             haptics.favorite(added = newValue)
+            sounds.play(if (newValue) UiSound.FAVORITE else UiSound.BACK)
             gameRepository.setFavorite(game.id, newValue)
             _uiState.update { it.copy(isFavorite = newValue) }
         }

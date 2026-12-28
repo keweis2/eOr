@@ -59,6 +59,7 @@ fun AppUi(
     emulatorUpdates: List<EmulatorUpdate>,
     onOpenEmulatorUpdates: () -> Unit,
     onDismissEmulatorUpdates: () -> Unit,
+    onWentBack: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val dualScreen = mode == AppUiMode.DUAL_SCREEN && artworkActive
@@ -110,7 +111,11 @@ fun AppUi(
                     // Focused screens (e.g. the home game grid) handle Back in their own
                     // onKeyEvent first, so this only runs when nothing else consumed it.
                     BackHandler {
-                        if (!settingsPanels.back()) navController.backOrHome()
+                        val from = navController.currentDestination?.route
+                        if (settingsPanels.back()) onWentBack() else {
+                            navController.backOrHome()
+                            if (from != Screen.Home.route) onWentBack()
+                        }
                     }
                 }
             }

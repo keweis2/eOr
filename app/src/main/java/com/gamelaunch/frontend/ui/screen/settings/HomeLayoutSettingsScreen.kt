@@ -261,6 +261,11 @@ private fun HomeScreenSectionsSection(state: SettingsUiState, viewModel: Setting
             checked = state.vibration,
             onCheckedChange = viewModel::setVibration
         )
+        CardSwitchRow(
+            label = "Menu sounds",
+            checked = state.menuSounds,
+            onCheckedChange = viewModel::setMenuSounds
+        )
     }
 }
 

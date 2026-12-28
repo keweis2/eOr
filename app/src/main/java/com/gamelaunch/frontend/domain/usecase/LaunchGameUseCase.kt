@@ -1,6 +1,8 @@
 package com.gamelaunch.frontend.domain.usecase
 
 import com.gamelaunch.frontend.data.audio.Haptics
+import com.gamelaunch.frontend.data.audio.UiSound
+import com.gamelaunch.frontend.data.audio.UiSounds
 import com.gamelaunch.frontend.data.playtime.PlaySessionTracker
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.repository.FriendRepository
@@ -16,7 +18,8 @@ class LaunchGameUseCase @Inject constructor(
     private val friendRepository: FriendRepository,
     private val lockedModeRepository: LockedModeRepository,
     private val playSessionTracker: PlaySessionTracker,
-    private val haptics: Haptics
+    private val haptics: Haptics,
+    private val sounds: UiSounds
 ) {
     suspend operator fun invoke(game: Game): Result<Unit> {
         if (lockedModeRepository.isLocked()) {
@@ -26,6 +29,7 @@ class LaunchGameUseCase @Inject constructor(
             }
         }
         // Before the launch: Android ignores vibration from an app that is already in the background.
+        sounds.play(UiSound.PLAY)
         haptics.play()
         val result = emulatorLauncher.launch(game)
         if (result.isSuccess) {
@@ -33,6 +37,8 @@ class LaunchGameUseCase @Inject constructor(
             runCatching { playSessionTracker.onGameLaunched(game) }
             // Refresh the profile we share with friends (no-op when Friends is disabled).
             runCatching { friendRepository.publishMyProfile() }
+        } else {
+            sounds.launchFailed()
         }
         return result
     }
