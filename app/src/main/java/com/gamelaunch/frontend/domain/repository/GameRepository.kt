@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 interface GameRepository {
     fun getAllGames(): Flow<List<Game>>
     fun getGamesByPlatform(platformId: String, locked: Boolean = false): Flow<List<Game>>
+    fun getSearchableGames(locked: Boolean): Flow<List<Game>>
     suspend fun getGameById(id: Long): Game?
     suspend fun getGameByRomPath(romPath: String): Game?
     suspend fun getUnscrapedGames(): List<Game>

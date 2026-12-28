@@ -25,7 +25,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -51,6 +54,14 @@ import com.gamelaunch.frontend.ui.input.GamepadR1
 import com.gamelaunch.frontend.ui.input.GamepadR2
 import com.gamelaunch.frontend.ui.input.GamepadSelect
 import com.gamelaunch.frontend.ui.input.GamepadStart
+import com.gamelaunch.frontend.ui.input.GamepadX
+import com.gamelaunch.frontend.ui.input.GamepadY
+import com.gamelaunch.frontend.ui.input.isControllerKey
+import com.gamelaunch.frontend.ui.screen.search.GameSearchViewModel
+import com.gamelaunch.frontend.ui.screen.search.GameSearchWindow
+import com.gamelaunch.frontend.ui.screen.search.Move
+import com.gamelaunch.frontend.ui.screen.search.SearchKey
+import com.gamelaunch.frontend.ui.screen.search.searchIsStacked
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeViewModel
 
@@ -359,11 +370,73 @@ fun HomeRoute(
         }
         var popupConfirmFocused by remember(popup?.title) { mutableStateOf(true) }
 
+        val search: GameSearchViewModel = hiltViewModel()
+        val searchState by search.uiState.collectAsStateWithLifecycle()
+        val searchStacked = LocalConfiguration.current.let { searchIsStacked(it.screenWidthDp, it.screenHeightDp) }
+        var searchTyping by remember { mutableStateOf(false) }
+        BackHandler(enabled = searchState.open) { search.close() }
+        fun openSearch() {
+            stopRepeat()
+            searchTyping = false
+            search.open()
+        }
+
+        /** Handles one press while the search window is open. False leaves it to the text field. */
+        fun pressSearch(event: KeyEvent): Boolean {
+            val key = event.key
+            val move = when (key) {
+                Key.DirectionLeft -> Move.LEFT
+                Key.DirectionRight -> Move.RIGHT
+                Key.DirectionUp -> Move.UP
+                Key.DirectionDown -> Move.DOWN
+                else -> null
+            }
+            if (event.type != KeyEventType.KeyDown) {
+                if (move != null && key == heldDirection) stopRepeat()
+                return !searchTyping
+            }
+            if (move != null) {
+                if (key == heldDirection) return true
+                // Moving on the pad puts the touch keyboard away.
+                if (searchTyping) focusRequester.requestFocus()
+                search.update { it.move(move, searchStacked) }
+                ui.startHold(scope, key) { search.update { it.move(move, searchStacked) }; true }
+                return true
+            }
+            val repeated = event.nativeKeyEvent.repeatCount > 0
+            when (key) {
+                GamepadA, Key.DirectionCenter, Key.Enter -> if (!repeated) {
+                    if (key == Key.Enter && searchTyping) return false
+                    if (searchState.inResults) {
+                        stopRepeat()
+                        searchState.results.getOrNull(searchState.resultIndex)?.let { onGameClick(it.id) }
+                    } else searchState.focusedKey(searchStacked)?.let(search::press)
+                }
+                GamepadB -> when {
+                    searchState.inResults -> if (!repeated) search.update { it.copy(inResults = false) }
+                    searchState.query.isNotEmpty() -> search.press(SearchKey.Delete)
+                    // Holding B clears the text, but only a new press closes the window.
+                    !repeated -> search.close()
+                }
+                GamepadY -> if (!repeated && !searchState.inResults) search.press(SearchKey.Space)
+                GamepadX, Key.Back, Key.Escape -> if (!repeated) search.close()
+                else -> {
+                    if (searchTyping || isControllerKey(event.nativeKeyEvent.keyCode)) return !searchTyping
+                    // A plugged-in keyboard can type straight away.
+                    val char = event.utf16CodePoint.toChar()
+                    if (key == Key.Backspace) search.press(SearchKey.Delete)
+                    else if (char.isLetterOrDigit() || char == ' ') search.update { it.type(char) }
+                    else return false
+                }
+            }
+            return true
+        }
+
         val controllerModifier = Modifier
             .fillMaxSize()
             // An open popup gets every press, before anything behind it can react.
             .onPreviewKeyEvent { event ->
-                if (popup == null) return@onPreviewKeyEvent false
+                if (popup == null) return@onPreviewKeyEvent searchState.open && pressSearch(event)
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     stopRepeat()
                     popupConfirmFocused = popup.press(event.key, popupConfirmFocused)
@@ -432,6 +505,10 @@ fun HomeRoute(
                 when (key) {
                     GamepadL1 -> if (!inGameView) { cycleTab(-1); return@onKeyEvent true }
                     GamepadR1 -> if (!inGameView) { cycleTab(+1); return@onKeyEvent true }
+                    GamepadX -> {
+                        if (event.nativeKeyEvent.repeatCount == 0) openSearch()
+                        return@onKeyEvent true
+                    }
                     GamepadStart -> {
                         if (isLocked) {
                             openUnlockDialog()
@@ -552,6 +629,20 @@ fun HomeRoute(
             onUnlock = ::openUnlockDialog,
             emptyPage = emptyPage,
             popup = popup,
+            searchState = searchState,
+            onOpenSearch = ::openSearch,
+            searchWindow = {
+                GameSearchWindow(
+                    state = searchState,
+                    stacked = searchStacked,
+                    media = state.mediaForGames,
+                    onPress = search::press,
+                    onQuery = { text -> search.update { it.withQuery(text) } },
+                    onTyping = { searchTyping = it },
+                    onGame = onGameClick,
+                    onClose = search::close,
+                )
+            },
             popupConfirmFocused = popupConfirmFocused,
             modifier = controllerModifier,
         )

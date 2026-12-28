@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowRightAlt
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.gamelaunch.frontend.R
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 import com.gamelaunch.frontend.ui.component.platformDisplayName
+import com.gamelaunch.frontend.ui.screen.search.SearchUiState
 import com.gamelaunch.frontend.ui.theme.AmbientBackground
 import com.gamelaunch.frontend.ui.theme.BrandBlue
 import com.gamelaunch.frontend.ui.theme.IceWhite
@@ -75,13 +77,18 @@ internal fun HomeScreen(
     emptyPage: HomeEmptyPage? = null,
     popup: PagePopup? = null,
     popupConfirmFocused: Boolean = true,
+    searchState: SearchUiState = SearchUiState(),
+    onOpenSearch: () -> Unit = {},
+    searchWindow: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) = with(ui) {
     val isLocked = lockedModeState == LockedModeState.LOCKED
+    val inSystem = state.topTab == TopTab.GAMES && state.gameViewActive
     val showAppsTab = appsState.isLoading || appsState.apps.isNotEmpty()
     val gameGridColumns = sizing.gameGridColumns
     // Square handhelds: the in-system header can't fit the game's name and the status icons too.
     val narrow = LocalConfiguration.current.screenWidthDp < 600
+    val tight = LocalConfiguration.current.screenWidthDp < 420 && state.showStatusIcons && !inSystem
     val minGameCols = sizing.minGameCols
     val maxGameCols = sizing.maxGameCols
     val darkMode      = LocalDarkMode.current
@@ -89,7 +96,6 @@ internal fun HomeScreen(
     val textSecondary = if (darkMode) SteelGray else TileSub
     val bgColor       = if (darkMode) NavyBg else LightBg
 
-    val inSystem      = state.topTab == TopTab.GAMES && state.gameViewActive
     val patternSubdued = state.topTab != TopTab.GAMES || state.gameViewActive
 
     Scaffold(containerColor = bgColor) { _ ->
@@ -140,8 +146,11 @@ internal fun HomeScreen(
                                     tint = BrandBlue,
                                     modifier = Modifier.size(26.dp).padding(end = 6.dp)
                                 )
-                                Text("e",  fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = BrandBlue, letterSpacing = 2.sp)
-                                Text("Or", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = textPrimary, letterSpacing = 2.sp)
+                                // The smallest screens need this room for the status icons and buttons.
+                                if (!tight) {
+                                    Text("e",  fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = BrandBlue, letterSpacing = 2.sp)
+                                    Text("Or", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = textPrimary, letterSpacing = 2.sp)
+                                }
                             }
 
                             // Launch auto-scan found new ROMs and is adding them — small live indicator.
@@ -154,8 +163,8 @@ internal fun HomeScreen(
                                     strokeWidth = 2.dp,
                                     color = BrandBlue
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
+                                if (!narrow) Spacer(Modifier.width(6.dp))
+                                if (!narrow) Text(
                                     "Scanning for new games…",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = textSecondary,
@@ -207,7 +216,7 @@ internal fun HomeScreen(
                             }
 
                             if (state.showStatusIcons && !dualScreen && !(narrow && state.topTab == TopTab.GAMES && state.gameViewActive)) {
-                                DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = 20.dp))
+                                DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = if (tight) 10.dp else 20.dp))
                             }
                             if (dualScreen && !isLocked) {
                                 IconButton(
@@ -219,6 +228,13 @@ internal fun HomeScreen(
                                 // Same gap as the round buttons on the game detail screen.
                                 Spacer(Modifier.size(12.dp))
                             }
+                            IconButton(
+                                onClick = onOpenSearch,
+                                modifier = Modifier.size(40.dp).glassChip(CircleShape)
+                            ) {
+                                Icon(Icons.Default.Search, contentDescription = "Search", tint = textPrimary, modifier = Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.size(if (dualScreen) 12.dp else 8.dp))
                             if (lockedModeState == LockedModeState.READY) {
                                 IconButton(
                                     onClick = onEnterLockedMode,
@@ -277,7 +293,7 @@ internal fun HomeScreen(
                     }
 
                     ButtonHintRow(
-                        if (popup != null) PopupButtonHints else homeButtonHints(
+                        if (popup != null) PopupButtonHints else if (searchState.open) emptyList() else homeButtonHints(
                             state = state,
                             dualScreen = dualScreen,
                             isLocked = isLocked,
@@ -291,6 +307,8 @@ internal fun HomeScreen(
                     )
                 }
             }
+
+            if (searchState.open) searchWindow()
 
             popup?.let { PagePopupCard(it, popupConfirmFocused) }
 

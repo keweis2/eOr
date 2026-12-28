@@ -18,30 +18,30 @@ class ButtonHintsTest {
     ) = homeButtonHints(state, dualScreen, isLocked, hasApps, pageAction).map { "${it.button} ${it.label}" }
 
     @Test fun `home shows open, tabs and settings`() =
-        assertEquals(listOf("A Open", "L1 R1 Tabs", "Start Settings"), hints(HomeUiState(platforms = listOf("gb"))))
+        assertEquals(listOf("A Open", "L1 R1 Tabs", "X Search", "Start Settings"), hints(HomeUiState(platforms = listOf("gb"))))
 
     @Test fun `locked mode offers unlock instead of settings`() =
         assertTrue("Start Unlock" in hints(HomeUiState(platforms = listOf("gb")), isLocked = true))
 
     @Test fun `inside a system every working button is named`() = assertEquals(
-        listOf("A Details", "B Back", "Select Options", "L1 R1 Page", "L2 R2 System", "Start Settings"),
+        listOf("A Details", "B Back", "Select Options", "L1 R1 Page", "L2 R2 System", "X Search", "Start Settings"),
         hints(HomeUiState(gameViewActive = true, platforms = listOf("gb", "nes"), games = listOf(game))),
     )
 
     @Test fun `buttons that would do nothing are left out`() = assertEquals(
-        listOf("B Back", "Select Options", "Start Settings"),
+        listOf("B Back", "Select Options", "X Search", "Start Settings"),
         hints(HomeUiState(gameViewActive = true, platforms = listOf("gb"))),
     )
 
     @Test fun `the fan plays with A only on two screens`() {
         val state = HomeUiState(platforms = listOf("gb"), fanActive = true, fanGames = listOf(game))
-        assertEquals(listOf("A Play", "B Back", "L1 R1 Tabs", "Start Settings"), hints(state, dualScreen = true))
+        assertEquals(listOf("A Play", "B Back", "L1 R1 Tabs", "X Search", "Start Settings"), hints(state, dualScreen = true))
         assertEquals("A Open", hints(state).first())
     }
 
     @Test fun `empty tabs do not promise A`() {
         for (tab in listOf(TopTab.RECENTLY_PLAYED, TopTab.FAVORITES, TopTab.APPS, TopTab.FRIENDS)) {
-            assertEquals(listOf("L1 R1 Tabs", "Start Settings"), hints(HomeUiState(topTab = tab), hasApps = false))
+            assertEquals(listOf("L1 R1 Tabs", "X Search", "Start Settings"), hints(HomeUiState(topTab = tab), hasApps = false))
         }
         assertEquals("A Refresh", hints(HomeUiState(topTab = TopTab.RETROACHIEVEMENTS), pageAction = "Refresh").first())
     }
