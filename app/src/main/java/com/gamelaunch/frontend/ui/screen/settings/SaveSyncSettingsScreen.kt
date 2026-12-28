@@ -222,14 +222,18 @@ private fun SyncEngineCard(
             Spacer(Modifier.height(4.dp))
             CardSwitchRow("Only sync on Wi-Fi", ui.wifiOnly, onWifiOnly)
             CardSwitchRow("Only sync while charging", ui.chargingOnly, onChargingOnly)
-            if (ui.backupCount >= 0) {
+            ui.backup?.let { backup ->
+                fun folders(n: Int) = "$n save folder${if (n != 1) "s" else ""}"
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (ui.backupCount > 0)
-                        "Backed up ${ui.backupCount} save folder${if (ui.backupCount != 1) "s" else ""} before first sync."
-                    else "No existing saves needed backing up.",
+                    when {
+                        backup.failed > 0 -> "Couldn't back up ${folders(backup.failed)}. eOr will try again next time."
+                        backup.backedUp > 0 -> "Backed up ${folders(backup.backedUp)}."
+                        else -> "No existing saves needed backing up."
+                    },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (backup.failed > 0) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
