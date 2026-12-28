@@ -194,6 +194,17 @@ internal fun fanCenterIndex(cursor: Int, size: Int): Int {
 }
 
 /**
+ * How far forward each of [shown] covers sits: the middle one in front and the rest further back
+ * the further out they are. [picked] is the cover the user is on while they browse the fan, which
+ * comes forward wherever it is; null when they aren't in the fan.
+ */
+internal fun fanLayer(index: Int, shown: Int, picked: Int?): Float = when (index) {
+    picked -> shown + 2f
+    (shown - 1) / 2 -> shown + 1f
+    else -> shown - kotlin.math.abs(index - (shown - 1) / 2f)
+}
+
+/**
  * The signature fanned box-art preview for the focused system — covers rise from the bottom and fan
  * out, centre largest. Fills whatever box it's given: the preview band on single-screen, or the
  * whole top panel on dual-screen devices (via ArtworkPresentation).
@@ -276,7 +287,7 @@ fun SystemPreviewFan(
                     val perspective = if (active && selected) 1.06f else 1f - absRel * 0.08f   // centre card biggest -> depth
                     Box(
                         modifier = Modifier
-                            .zIndex(if (selected) n + 1f else n - absRel)
+                            .zIndex(fanLayer(i, n, picked = (cursor - start).takeIf { active }))
                             .graphicsLayer {
                                 transformOrigin = TransformOrigin(0.5f, 1.3f)
                                 // fan opens out (rotation + horizontal spread) as the card rises
