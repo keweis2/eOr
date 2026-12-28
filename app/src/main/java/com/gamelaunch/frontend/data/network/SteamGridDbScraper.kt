@@ -85,8 +85,12 @@ class SteamGridDbScraper @Inject constructor(
             }
         }
 
-        /** Steam app id from a Steam-library rom path ("steam:<appid>"); other stores have none. */
+        /**
+         * Steam app id from a Steam-library rom path ("steam:<appid>"); other stores have none.
+         * DroidDeck lists added games the same way with a 64-bit id, which isn't a Steam app id.
+         */
         fun steamAppId(romPath: String): String? =
             Regex("^steam:(\\d+)$").find(romPath)?.groupValues?.get(1)
+                ?.takeIf { it.toIntOrNull() != null }
     }
 }
