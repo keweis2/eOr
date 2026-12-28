@@ -535,8 +535,8 @@ private fun GamesStep(
 
             else -> {
                 Text(
-                    "Already have games somewhere? Point me at the folder. Otherwise I can make you a games " +
-                        "folder with a spot for every console — just drop your games in later.",
+                    "Already have games somewhere? Point me at the folder. Otherwise I can make you an " +
+                        "empty ROMs folder. Inside it, add a folder for each console you play, like SNES or PS1.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(14.dp))
@@ -982,8 +982,8 @@ private fun SetupTips(noGames: Boolean, noEmulators: Boolean) {
             TipRow(
                 icon = Icons.Default.VideogameAsset,
                 title = "Add some games",
-                body = "Your games folder is empty. Copy ROM files into it, then rescan from " +
-                    "Settings — eOr sorts them into the right systems automatically."
+                body = "Your games folder is empty. Inside it, make a folder for each console you play, " +
+                    "like SNES or PS1. Copy your games into those, then rescan from Settings."
             )
         }
         if (noEmulators) {
