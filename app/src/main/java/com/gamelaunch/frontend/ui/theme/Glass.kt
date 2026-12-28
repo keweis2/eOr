@@ -212,11 +212,7 @@ fun AmbientBackground(
         dark -> theme.darkGlows
         else -> theme.lightGlows
     }
-    // Dim = how much plain background is laid over the photo; busier screens get a bit more.
-    val dim = if (photo == null) 0f else {
-        val base = if (dark) wallpaper!!.dimDark else wallpaper!!.dimLight
-        if (patternSubdued) base + (1f - base) * 0.4f else base
-    }
+    val dim = if (photo == null) 0f else wallpaper!!.dimOver(dark, patternSubdued)
     Box(
         modifier
             .fillMaxSize()
@@ -243,6 +239,12 @@ fun AmbientBackground(
     ) {
         content()
     }
+}
+
+/** How much plain background is laid over the photo; busier screens ([subdued]) get a bit more. */
+internal fun EorTheme.Wallpaper.dimOver(dark: Boolean, subdued: Boolean): Float {
+    val base = if (dark) dimDark else dimLight
+    return if (subdued) base + (1f - base) * 0.4f else base
 }
 
 /** Draws [image] centre-cropped to fill the whole area (like ContentScale.Crop). */

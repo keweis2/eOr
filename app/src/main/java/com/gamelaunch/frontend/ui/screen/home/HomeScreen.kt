@@ -51,6 +51,7 @@ import com.gamelaunch.frontend.ui.theme.NavyBg
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.TileText
+import com.gamelaunch.frontend.ui.theme.bottomSoftColors
 import com.gamelaunch.frontend.ui.theme.glassChip
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 
@@ -88,17 +89,20 @@ internal fun HomeScreen(
     val textSecondary = if (darkMode) SteelGray else TileSub
     val bgColor       = if (darkMode) NavyBg else LightBg
 
+    val inSystem      = state.topTab == TopTab.GAMES && state.gameViewActive
+    val patternSubdued = state.topTab != TopTab.GAMES || state.gameViewActive
+
     Scaffold(containerColor = bgColor) { _ ->
         Box(modifier = modifier) {
             AmbientBackground(
                 Modifier.fillMaxSize(),
                 // Keep the background crisp only on the main Games tab (console selection); blur &
                 // fade it on every other view — game selection, Recent, Apps, RetroAchievements.
-                patternSubdued = !(state.topTab == TopTab.GAMES && !state.gameViewActive)
+                patternSubdued = patternSubdued
             ) {
                 Column(Modifier.fillMaxSize()) {
 
-                    // ── Header + mode tabs ─────────────────────────────────
+                    // ── Header ────────────────────────────────────────────
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
@@ -240,22 +244,6 @@ internal fun HomeScreen(
                                 }
                             }
                         }
-
-                        // Tabs sit above the content on single- and dual-screen alike.
-                        if (!(state.topTab == TopTab.GAMES && state.gameViewActive)) {
-                            ModeTabBar(
-                                selected = state.topTab,
-                                showFavorites = state.showFavorites,
-                                showRecentlyPlayed = state.showRecentlyPlayed,
-                                showRetroAchievements = state.showRetroAchievements,
-                                showFriends = state.showFriends,
-                                showApps = showAppsTab,
-                                onSelect = { tab ->
-                                    actions.selectTopTab(tab)
-                                    if (tab == TopTab.APPS) actions.refreshApps()
-                                }
-                            )
-                        }
                     }
 
                     // ── Content ────────────────────────────────────────────
@@ -272,6 +260,19 @@ internal fun HomeScreen(
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
                             emptyPage = emptyPage,
+                        )
+                    }
+
+                    // Inside a system the list takes the whole height, on one screen and on two.
+                    if (!inSystem) {
+                        HomeTabBar(
+                            tabs = visibleHomeTabs(state, showAppsTab),
+                            selected = state.topTab,
+                            colors = bottomSoftColors(patternSubdued),
+                            onSelect = { tab ->
+                                actions.selectTopTab(tab)
+                                if (tab == TopTab.APPS) actions.refreshApps()
+                            }
                         )
                     }
 

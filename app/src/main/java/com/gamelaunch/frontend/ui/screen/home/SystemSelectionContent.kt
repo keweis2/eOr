@@ -136,6 +136,9 @@ private fun SystemCarousel(
             if (showPreviewArt) (minOf(maxW, maxH) * 0.34f).coerceIn(108.dp, 150.dp)
             else (minOf(maxW, maxH) * 0.62f).coerceIn(150.dp, 320.dp)
 
+        // Room between the cards and the tabs below. It lifts the cards and the covers together.
+        val gapBelow = if (showPreviewArt) (maxH * 0.13f).coerceIn(22.dp, 56.dp) else 24.dp
+
         Column(Modifier.fillMaxSize()) {
 
             // ── Preview (top): the fanned box art. On dual-screen it's rendered on the top panel
@@ -152,10 +155,11 @@ private fun SystemCarousel(
             // dual-screen so it fills the space the fan used to take.
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = if (isWide) 40.dp else 24.dp),
+                // The gap is inside the row, so the selected card's shadow isn't cut off.
+                contentPadding = (if (isWide) 40.dp else 24.dp).let { PaddingValues(start = it, end = it, bottom = gapBelow) },
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = if (showPreviewArt) Modifier.fillMaxWidth().padding(bottom = 22.dp)
+                modifier = if (showPreviewArt) Modifier.fillMaxWidth()
                            else Modifier.weight(1f).fillMaxWidth()
             ) {
                 itemsIndexed(platforms, key = { _, id -> id }) { index, platformId ->

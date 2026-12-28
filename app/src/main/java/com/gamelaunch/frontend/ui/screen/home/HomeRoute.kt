@@ -204,16 +204,8 @@ fun HomeRoute(
             }
         }
 
-        // Recently Played, RetroAchievements and Friends tabs each appear only when enabled in settings.
-        // This list also drives L1/R1 tab cycling, so an omitted filter here lets a disabled tab still be
-        // reached with the bumpers (the Friends bug).
-        val visibleTabs = TopTab.entries.filter {
-            (it != TopTab.FAVORITES         || state.showFavorites) &&
-            (it != TopTab.RECENTLY_PLAYED   || state.showRecentlyPlayed) &&
-            (it != TopTab.RETROACHIEVEMENTS || state.showRetroAchievements) &&
-            (it != TopTab.FRIENDS           || state.showFriends)
-                && (it != TopTab.APPS || showAppsTab)
-        }
+        // The same list the tab bar draws, so L1/R1 can never reach a hidden tab.
+        val visibleTabs = visibleHomeTabs(state, showAppsTab)
 
         fun cycleTab(delta: Int) {
             val cur  = visibleTabs.indexOf(state.topTab).coerceAtLeast(0)
