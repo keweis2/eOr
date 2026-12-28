@@ -105,6 +105,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: AndroidKeyEvent): Boolean {
         if (event.action == AndroidKeyEvent.ACTION_DOWN && isControllerKey(event.keyCode)) usingController.value = true
         backUnused = false
+        // A game is starting: a second press must not start it twice or leave the page.
+        if (launchAnimation.cover != null && event.action == AndroidKeyEvent.ACTION_DOWN) return true
         val handled = settingsPanels.dispatch(event) || super.dispatchKeyEvent(event)
         if (handled && !backUnused) uiSounds.onKey(event)
         return handled
@@ -138,6 +140,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var uiSounds: com.gamelaunch.frontend.data.audio.UiSounds
     @Inject lateinit var playtimeRepository: com.gamelaunch.frontend.domain.repository.PlaytimeRepository
     @Inject lateinit var customThemeRepository: CustomThemeRepository
+    @Inject lateinit var launchAnimation: com.gamelaunch.frontend.ui.launch.LaunchAnimation
 
     // Drives the second (artwork) screen on dual-screen handhelds; a no-op on single-screen devices.
     private lateinit var dualScreenManager: DualScreenManager
@@ -273,6 +276,9 @@ class MainActivity : ComponentActivity() {
                         onEmulatorUpdatesShown = ::markEmulatorUpdatesSeen,
                         onDismissEmulatorUpdates = { emulatorUpdatesState.value = emptyList() },
                         onWentBack = { uiSounds.play(com.gamelaunch.frontend.data.audio.UiSound.BACK) },
+                    )
+                    com.gamelaunch.frontend.ui.launch.LaunchAnimationOverlay(
+                        launchAnimation, allowed = !reduceMotion && !dualScreenActive,
                     )
                 }
             }
