@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -212,11 +213,7 @@ fun AmbientBackground(
         dark -> theme.darkGlows
         else -> theme.lightGlows
     }
-    // Dim = how much plain background is laid over the photo; busier screens get a bit more.
-    val dim = if (photo == null) 0f else {
-        val base = if (dark) wallpaper!!.dimDark else wallpaper!!.dimLight
-        if (patternSubdued) base + (1f - base) * 0.4f else base
-    }
+    val dim = if (photo == null) 0f else wallpaper!!.dimOver(dark, patternSubdued)
     Box(
         modifier
             .fillMaxSize()
@@ -243,6 +240,23 @@ fun AmbientBackground(
     ) {
         content()
     }
+}
+
+/** Colour of a page without a photo at mid-width and height [y] (0 to 1), as [AmbientBackground] draws it. */
+internal fun ambientColorAt(page: Color, glows: List<Color>, dark: Boolean, y: Float): Color {
+    val slots = if (dark) DarkGlowSlots else LightGlowSlots
+    // Measured on a square: on other shapes the glows reach a little less far.
+    return glows.take(slots.size).foldIndexed(page) { i, under, color ->
+        val (alpha, cx, cy, r) = slots[i]
+        val strength = (1f - kotlin.math.hypot(cx - 0.5f, cy - y) / r).coerceIn(0f, 1f)
+        color.copy(alpha = alpha * strength).compositeOver(under)
+    }
+}
+
+/** How much plain background is laid over the photo; busier screens ([subdued]) get a bit more. */
+internal fun EorTheme.Wallpaper.dimOver(dark: Boolean, subdued: Boolean): Float {
+    val base = if (dark) dimDark else dimLight
+    return if (subdued) base + (1f - base) * 0.4f else base
 }
 
 /** Draws [image] centre-cropped to fill the whole area (like ContentScale.Crop). */

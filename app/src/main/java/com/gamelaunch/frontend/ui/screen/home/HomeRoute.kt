@@ -25,7 +25,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -51,6 +57,10 @@ import com.gamelaunch.frontend.ui.input.GamepadR1
 import com.gamelaunch.frontend.ui.input.GamepadR2
 import com.gamelaunch.frontend.ui.input.GamepadSelect
 import com.gamelaunch.frontend.ui.input.GamepadStart
+import com.gamelaunch.frontend.ui.input.GamepadX
+import com.gamelaunch.frontend.ui.input.isControllerKey
+import com.gamelaunch.frontend.ui.screen.search.GameSearchViewModel
+import com.gamelaunch.frontend.ui.screen.search.GameSearchWindow
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeViewModel
 
@@ -204,16 +214,8 @@ fun HomeRoute(
             }
         }
 
-        // Recently Played, RetroAchievements and Friends tabs each appear only when enabled in settings.
-        // This list also drives L1/R1 tab cycling, so an omitted filter here lets a disabled tab still be
-        // reached with the bumpers (the Friends bug).
-        val visibleTabs = TopTab.entries.filter {
-            (it != TopTab.FAVORITES         || state.showFavorites) &&
-            (it != TopTab.RECENTLY_PLAYED   || state.showRecentlyPlayed) &&
-            (it != TopTab.RETROACHIEVEMENTS || state.showRetroAchievements) &&
-            (it != TopTab.FRIENDS           || state.showFriends)
-                && (it != TopTab.APPS || showAppsTab)
-        }
+        // The same list the tab bar draws, so L1/R1 can never reach a hidden tab.
+        val visibleTabs = visibleHomeTabs(state, showAppsTab)
 
         fun cycleTab(delta: Int) {
             val cur  = visibleTabs.indexOf(state.topTab).coerceAtLeast(0)
@@ -367,11 +369,71 @@ fun HomeRoute(
         }
         var popupConfirmFocused by remember(popup?.title) { mutableStateOf(true) }
 
+        val search: GameSearchViewModel = hiltViewModel()
+        val searchState by search.uiState.collectAsStateWithLifecycle()
+        val keyboard = LocalSoftwareKeyboardController.current
+        val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        BackHandler(enabled = searchState.open) { search.close() }
+        fun openSearch() {
+            stopRepeat()
+            search.open()
+        }
+        /** Goes from the text to the results. Taking the focus back closes the keyboard. */
+        fun showSearchResults() {
+            if (searchState.results.isEmpty()) return
+            search.update { it.move(+1) }
+        }
+        LaunchedEffect(searchState.open, searchState.inResults) {
+            if (searchState.inResults) focusRequester.requestFocus()
+        }
+
+        /** Handles one press while the search window is open. False leaves it to the text field. */
+        fun pressSearch(event: KeyEvent): Boolean {
+            val key = event.key
+            val step = when (key) {
+                Key.DirectionUp -> -1
+                Key.DirectionDown -> +1
+                else -> null
+            }
+            // Letters, Enter and so on from a plugged-in keyboard belong to the text field.
+            val forText = !searchState.inResults && step == null && !isControllerKey(event.nativeKeyEvent.keyCode)
+            if (event.type != KeyEventType.KeyDown) {
+                if (step != null && key == heldDirection) stopRepeat()
+                return !forText
+            }
+            if (step != null) {
+                if (key == heldDirection) return true
+                search.update { it.move(step) }
+                // Holding up stops at the first result instead of opening the keyboard.
+                if (searchState.inResults) ui.startHold(scope, key) {
+                    search.update { if (step < 0 && it.resultIndex == 0) it else it.move(step) }; true
+                }
+                return true
+            }
+            val repeated = event.nativeKeyEvent.repeatCount > 0
+            when (key) {
+                GamepadA, Key.DirectionCenter -> if (!repeated) when {
+                    searchState.inResults -> {
+                        stopRepeat()
+                        searchState.results.getOrNull(searchState.resultIndex)?.let { onGameClick(it.id) }
+                    }
+                    keyboardShown || searchState.results.isNotEmpty() -> showSearchResults()
+                    else -> keyboard?.show()
+                }
+                GamepadB -> if (!repeated) {
+                    if (searchState.inResults) search.update { it.typing() } else search.close()
+                }
+                GamepadX, Key.Back, Key.Escape -> if (!repeated) search.close()
+                else -> return !forText
+            }
+            return true
+        }
+
         val controllerModifier = Modifier
             .fillMaxSize()
             // An open popup gets every press, before anything behind it can react.
             .onPreviewKeyEvent { event ->
-                if (popup == null) return@onPreviewKeyEvent false
+                if (popup == null) return@onPreviewKeyEvent searchState.open && pressSearch(event)
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     stopRepeat()
                     popupConfirmFocused = popup.press(event.key, popupConfirmFocused)
@@ -440,6 +502,10 @@ fun HomeRoute(
                 when (key) {
                     GamepadL1 -> if (!inGameView) { cycleTab(-1); return@onKeyEvent true }
                     GamepadR1 -> if (!inGameView) { cycleTab(+1); return@onKeyEvent true }
+                    GamepadX -> {
+                        if (event.nativeKeyEvent.repeatCount == 0) openSearch()
+                        return@onKeyEvent true
+                    }
                     GamepadStart -> {
                         if (isLocked) {
                             openUnlockDialog()
@@ -560,6 +626,19 @@ fun HomeRoute(
             onUnlock = ::openUnlockDialog,
             emptyPage = emptyPage,
             popup = popup,
+            searchState = searchState,
+            onOpenSearch = ::openSearch,
+            searchWindow = {
+                GameSearchWindow(
+                    state = searchState,
+                    media = state.mediaForGames,
+                    onQuery = { text -> search.update { it.withQuery(text) } },
+                    onTyping = { search.update { it.typing() } },
+                    onResults = ::showSearchResults,
+                    onGame = { id -> search.update { it.at(id) }; onGameClick(id) },
+                    onClose = search::close,
+                )
+            },
             popupConfirmFocused = popupConfirmFocused,
             modifier = controllerModifier,
         )

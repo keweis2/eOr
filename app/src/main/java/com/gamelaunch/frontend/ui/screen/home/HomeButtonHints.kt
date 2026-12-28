@@ -37,6 +37,7 @@ internal fun homeButtonHints(
         TopTab.RETROACHIEVEMENTS, TopTab.FRIENDS -> Unit
     }
     if (!inSystem) add(ButtonHint("L1 R1", "Tabs"))
+    add(ButtonHint("X", "Search"))
     add(ButtonHint("Start", if (isLocked) "Unlock" else "Settings"))
 }
 

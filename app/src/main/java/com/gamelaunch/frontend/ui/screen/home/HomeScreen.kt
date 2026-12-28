@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowRightAlt
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -37,11 +38,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamelaunch.frontend.R
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 import com.gamelaunch.frontend.ui.component.platformDisplayName
+import com.gamelaunch.frontend.ui.screen.search.SearchUiState
 import com.gamelaunch.frontend.ui.theme.AmbientBackground
 import com.gamelaunch.frontend.ui.theme.BrandBlue
 import com.gamelaunch.frontend.ui.theme.IceWhite
@@ -51,6 +55,7 @@ import com.gamelaunch.frontend.ui.theme.NavyBg
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.TileText
+import com.gamelaunch.frontend.ui.theme.tabSoftColors
 import com.gamelaunch.frontend.ui.theme.glassChip
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 
@@ -74,13 +79,18 @@ internal fun HomeScreen(
     emptyPage: HomeEmptyPage? = null,
     popup: PagePopup? = null,
     popupConfirmFocused: Boolean = true,
+    searchState: SearchUiState = SearchUiState(),
+    onOpenSearch: () -> Unit = {},
+    searchWindow: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) = with(ui) {
     val isLocked = lockedModeState == LockedModeState.LOCKED
+    val inSystem = state.topTab == TopTab.GAMES && state.gameViewActive
     val showAppsTab = appsState.isLoading || appsState.apps.isNotEmpty()
     val gameGridColumns = sizing.gameGridColumns
     // Square handhelds: the in-system header can't fit the game's name and the status icons too.
     val narrow = LocalConfiguration.current.screenWidthDp < 600
+    val tight = LocalConfiguration.current.screenWidthDp < 420 && state.showStatusIcons && !inSystem
     val minGameCols = sizing.minGameCols
     val maxGameCols = sizing.maxGameCols
     val darkMode      = LocalDarkMode.current
@@ -88,13 +98,15 @@ internal fun HomeScreen(
     val textSecondary = if (darkMode) SteelGray else TileSub
     val bgColor       = if (darkMode) NavyBg else LightBg
 
+    val patternSubdued = state.topTab != TopTab.GAMES || state.gameViewActive
+
     Scaffold(containerColor = bgColor) { _ ->
         Box(modifier = modifier) {
             AmbientBackground(
                 Modifier.fillMaxSize(),
                 // Keep the background crisp only on the main Games tab (console selection); blur &
                 // fade it on every other view — game selection, Recent, Apps, RetroAchievements.
-                patternSubdued = !(state.topTab == TopTab.GAMES && !state.gameViewActive)
+                patternSubdued = patternSubdued
             ) {
                 Column(Modifier.fillMaxSize()) {
 
@@ -136,8 +148,11 @@ internal fun HomeScreen(
                                     tint = BrandBlue,
                                     modifier = Modifier.size(26.dp).padding(end = 6.dp)
                                 )
-                                Text("e",  fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = BrandBlue, letterSpacing = 2.sp)
-                                Text("Or", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = textPrimary, letterSpacing = 2.sp)
+                                // The smallest screens need this room for the status icons and buttons.
+                                if (!tight) {
+                                    Text("e",  fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = BrandBlue, letterSpacing = 2.sp)
+                                    Text("Or", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = textPrimary, letterSpacing = 2.sp)
+                                }
                             }
 
                             // Launch auto-scan found new ROMs and is adding them — small live indicator.
@@ -150,8 +165,8 @@ internal fun HomeScreen(
                                     strokeWidth = 2.dp,
                                     color = BrandBlue
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
+                                if (!narrow) Spacer(Modifier.width(6.dp))
+                                if (!narrow) Text(
                                     "Scanning for new games…",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = textSecondary,
@@ -203,53 +218,32 @@ internal fun HomeScreen(
                             }
 
                             if (state.showStatusIcons && !dualScreen && !(narrow && state.topTab == TopTab.GAMES && state.gameViewActive)) {
-                                DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = 20.dp))
+                                DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = if (tight) 10.dp else 20.dp))
                             }
                             if (dualScreen && !isLocked) {
-                                IconButton(
-                                    onClick = actions.swapScreens,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.SwapVert, contentDescription = "Swap screens", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
+                                HeaderButton(Icons.Default.SwapVert, "Swap screens", textPrimary, actions.swapScreens)
                                 // Same gap as the round buttons on the game detail screen.
                                 Spacer(Modifier.size(12.dp))
                             }
+                            HeaderButton(Icons.Default.Search, "Search", textPrimary, onOpenSearch)
+                            Spacer(Modifier.size(12.dp))
                             if (lockedModeState == LockedModeState.READY) {
-                                IconButton(
-                                    onClick = onEnterLockedMode,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.LockOpen, contentDescription = "Lock eOr", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
-                                Spacer(Modifier.size(8.dp))
+                                HeaderButton(Icons.Default.LockOpen, "Lock eOr", textPrimary, onEnterLockedMode)
+                                Spacer(Modifier.size(12.dp))
                             }
                             if (isLocked) {
-                                IconButton(
-                                    onClick = onUnlock,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.Lock, contentDescription = "Unlock eOr", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
+                                HeaderButton(Icons.Default.Lock, "Unlock eOr", textPrimary, onUnlock)
                             } else if (lockedModeState != null) {
-                                IconButton(
-                                    onClick  = onSettingsClick,
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = textPrimary, modifier = Modifier.size(20.dp))
-                                }
+                                HeaderButton(Icons.Default.Settings, "Settings", textPrimary, onSettingsClick)
                             }
                         }
 
-                        // Tabs sit above the content on single- and dual-screen alike.
-                        if (!(state.topTab == TopTab.GAMES && state.gameViewActive)) {
-                            ModeTabBar(
+                        // Tabs sit above the content on single- and dual-screen alike, and hide inside a system.
+                        if (!inSystem) {
+                            HomeTabBar(
+                                tabs = visibleHomeTabs(state, showAppsTab),
                                 selected = state.topTab,
-                                showFavorites = state.showFavorites,
-                                showRecentlyPlayed = state.showRecentlyPlayed,
-                                showRetroAchievements = state.showRetroAchievements,
-                                showFriends = state.showFriends,
-                                showApps = showAppsTab,
+                                colors = tabSoftColors(patternSubdued),
                                 onSelect = { tab ->
                                     actions.selectTopTab(tab)
                                     if (tab == TopTab.APPS) actions.refreshApps()
@@ -276,7 +270,7 @@ internal fun HomeScreen(
                     }
 
                     ButtonHintRow(
-                        if (popup != null) PopupButtonHints else homeButtonHints(
+                        if (popup != null) PopupButtonHints else if (searchState.open) emptyList() else homeButtonHints(
                             state = state,
                             dualScreen = dualScreen,
                             isLocked = isLocked,
@@ -290,6 +284,8 @@ internal fun HomeScreen(
                     )
                 }
             }
+
+            if (searchState.open) searchWindow()
 
             popup?.let { PagePopupCard(it, popupConfirmFocused) }
 
@@ -309,6 +305,16 @@ internal fun HomeScreen(
                     onClose      = { showGameOptions = false }
                 )
             }
+        }
+    }
+}
+
+/** The glass is on a box of its own, because an [IconButton] draws its background larger than its size. */
+@Composable
+private fun HeaderButton(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).glassChip(CircleShape)) {
+        IconButton(onClick = onClick) {
+            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp))
         }
     }
 }

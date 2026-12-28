@@ -47,6 +47,9 @@ class GameRepositoryImpl @Inject constructor(
             if (needVideo) 1 else 0
         ).map(GameEntity::toDomain)
 
+    override fun getSearchableGames(locked: Boolean): Flow<List<Game>> =
+        gameDao.getSearchableGames(locked).map { it.map(GameEntity::toDomain) }
+
     override fun getFavorites(locked: Boolean): Flow<List<Game>> =
         gameDao.getFavorites(locked).map { it.map(GameEntity::toDomain) }
 

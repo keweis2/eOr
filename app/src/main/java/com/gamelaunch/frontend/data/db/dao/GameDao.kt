@@ -28,6 +28,16 @@ interface GameDao {
     )
     fun getGamesByPlatform(platformId: String, locked: Boolean): Flow<List<GameEntity>>
 
+    /** Every game a player can open, for search. */
+    @Query(
+        """
+        SELECT * FROM games
+        WHERE rom_filename NOT LIKE '.%'
+          AND (:locked = 0 OR available_in_locked_mode = 1)
+        """
+    )
+    fun getSearchableGames(locked: Boolean): Flow<List<GameEntity>>
+
     @Query("SELECT * FROM games WHERE id = :id")
     suspend fun getGameById(id: Long): GameEntity?
 

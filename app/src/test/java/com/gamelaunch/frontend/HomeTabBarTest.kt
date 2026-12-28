@@ -1,0 +1,65 @@
+package com.gamelaunch.frontend
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.gamelaunch.frontend.ui.screen.home.HomeUiState
+import com.gamelaunch.frontend.ui.screen.home.TabBarFit
+import com.gamelaunch.frontend.ui.screen.home.TopTab
+import com.gamelaunch.frontend.ui.screen.home.fitTabs
+import com.gamelaunch.frontend.ui.screen.home.visibleHomeTabs
+import com.gamelaunch.frontend.ui.theme.brighter
+import com.gamelaunch.frontend.ui.theme.softColors
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HomeTabBarTest {
+
+    // Roughly Games, Favorites, Recent, Apps, Achievements, Friends in bold label type.
+    private val names = listOf(46f, 66f, 48f, 34f, 96f, 52f)
+    private fun used(fit: TabBarFit) = fit.widths.sum() + fit.gap * (fit.widths.size - 1)
+
+    @Test
+    fun `every tab fits on every width, whichever is selected`() {
+        for (screen in 300..1400 step 10) for (selected in names.indices) {
+            val fit = fitTabs(screen - 20f, names, selected)
+            assertEquals(6, fit.widths.size)
+            assertTrue("$screen dp, tab $selected uses ${used(fit)}", used(fit) <= screen - 20f + 0.01f)
+            assertTrue("$screen dp, tab $selected: ${fit.widths}", fit.widths.all { it >= 26f })
+            assertTrue(selected in fit.named)
+        }
+    }
+
+    @Test
+    fun `a wide screen names every tab and a narrow one only the selected tab`() {
+        assertEquals(names.indices.toSet(), fitTabs(900f, names, 0).named)
+        assertEquals(setOf(4), fitTabs(460f, names, 4).named)
+    }
+
+    @Test
+    fun `only tabs hidden in Settings are left out`() {
+        val all = HomeUiState(showFavorites = true, showRecentlyPlayed = true, showRetroAchievements = true, showFriends = true)
+        assertEquals(TopTab.entries.toList(), visibleHomeTabs(all, showApps = true))
+        assertEquals(
+            listOf(TopTab.GAMES, TopTab.RECENTLY_PLAYED, TopTab.APPS, TopTab.RETROACHIEVEMENTS),
+            visibleHomeTabs(all.copy(showFavorites = false, showFriends = false), showApps = true),
+        )
+    }
+
+    @Test
+    fun `text stays readable on any background`() {
+        for (r in 0..255 step 51) for (g in 0..255 step 51) for (b in 0..255 step 51) {
+            val page = Color(r, g, b)
+            val lum = listOf(page.luminance(), softColors(page).text.luminance()).sorted()
+            val contrast = (lum[1] + 0.05f) / (lum[0] + 0.05f)
+            assertTrue("$r,$g,$b has contrast $contrast", contrast >= 4.5f)
+        }
+    }
+
+    @Test
+    fun `the selected card's edge is brighter than the card`() {
+        for (page in listOf(Color.Black, Color(0xFF111827), Color(0xFF5B9A6F), Color(0xFFEEF2F8))) {
+            assertTrue("$page", brighter(page).luminance() > page.luminance())
+        }
+    }
+}

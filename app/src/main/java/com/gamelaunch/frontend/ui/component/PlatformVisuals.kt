@@ -1,5 +1,18 @@
 package com.gamelaunch.frontend.ui.component
 
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.annotation.DrawableRes
 import com.gamelaunch.frontend.R
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
@@ -237,4 +250,37 @@ private fun builtInPadIcon(platformId: String): Int = when (platformId) {
     "arcade", "mame", "neogeo", "cps", "cps1", "cps2", "cps3", "fbneo" ->
         R.drawable.ic_pad_arcade
     else -> R.drawable.ic_pad_gamepad   // snes, n64, genesis, sms, ps*, dc, saturn, switch, …
+}
+
+/** Where the drawing is in each icon file. Most have wide, uneven empty edges. */
+private val iconBounds = HashMap<Int, Rect>()
+
+/** The icon [id] without its empty edges, so it fills the space it is given. */
+@Composable
+fun rememberTrimmedIcon(@DrawableRes id: Int): Painter {
+    val context = LocalContext.current
+    return remember(id) {
+        val drawable = requireNotNull(ContextCompat.getDrawable(context, id))
+        val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: drawable.toBitmap(400, 400 * drawable.intrinsicHeight / drawable.intrinsicWidth)
+        val bounds = iconBounds.getOrPut(id) { drawnBounds(bitmap) }
+        BitmapPainter(bitmap.asImageBitmap(), IntOffset(bounds.left, bounds.top), IntSize(bounds.width(), bounds.height()))
+    }
+}
+
+/** The smallest rectangle around everything visible in [bitmap], or all of it when it is empty. */
+private fun drawnBounds(bitmap: Bitmap): Rect {
+    val w = bitmap.width
+    val h = bitmap.height
+    val pixels = IntArray(w * h)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+    val found = Rect(w, h, 0, 0)
+    for (y in 0 until h) for (x in 0 until w) {
+        if (pixels[y * w + x] ushr 24 > 24) {
+            if (x < found.left) found.left = x
+            if (x >= found.right) found.right = x + 1
+            if (y < found.top) found.top = y
+            if (y >= found.bottom) found.bottom = y + 1
+        }
+    }
+    return if (found.isEmpty) Rect(0, 0, w, h) else found
 }
