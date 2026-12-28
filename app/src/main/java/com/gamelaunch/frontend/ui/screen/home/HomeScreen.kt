@@ -80,7 +80,7 @@ internal fun HomeScreen(
     val showAppsTab = appsState.isLoading || appsState.apps.isNotEmpty()
     val gameGridColumns = sizing.gameGridColumns
     // Square handhelds: the in-system header can't fit the game's name and the status icons too.
-    val narrow = LocalConfiguration.current.screenWidthDp < 480
+    val narrow = LocalConfiguration.current.screenWidthDp < 600
     val minGameCols = sizing.minGameCols
     val maxGameCols = sizing.maxGameCols
     val darkMode      = LocalDarkMode.current

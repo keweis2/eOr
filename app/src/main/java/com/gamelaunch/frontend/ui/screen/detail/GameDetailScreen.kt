@@ -26,6 +26,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -129,6 +131,7 @@ import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 private val playGradient: Brush @Composable @ReadOnlyComposable get() = Brush.horizontalGradient(listOf(ElectricBlue, NeonPurple))
 private val favoritePink  = Color(0xFFFF6B9D)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameDetailScreen(
     onBack: () -> Unit,
@@ -311,7 +314,7 @@ fun GameDetailScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { // wraps on square screens
                         MetaChip(game.platformId.uppercase())
                         game.releaseYear?.let { MetaChip("$it") }
                         game.genre?.let { MetaChip(it) }
