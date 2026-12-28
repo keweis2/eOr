@@ -28,7 +28,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -55,13 +58,9 @@ import com.gamelaunch.frontend.ui.input.GamepadR2
 import com.gamelaunch.frontend.ui.input.GamepadSelect
 import com.gamelaunch.frontend.ui.input.GamepadStart
 import com.gamelaunch.frontend.ui.input.GamepadX
-import com.gamelaunch.frontend.ui.input.GamepadY
 import com.gamelaunch.frontend.ui.input.isControllerKey
 import com.gamelaunch.frontend.ui.screen.search.GameSearchViewModel
 import com.gamelaunch.frontend.ui.screen.search.GameSearchWindow
-import com.gamelaunch.frontend.ui.screen.search.Move
-import com.gamelaunch.frontend.ui.screen.search.SearchKey
-import com.gamelaunch.frontend.ui.screen.search.searchIsStacked
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeViewModel
 
@@ -372,62 +371,60 @@ fun HomeRoute(
 
         val search: GameSearchViewModel = hiltViewModel()
         val searchState by search.uiState.collectAsStateWithLifecycle()
-        val searchStacked = LocalConfiguration.current.let { searchIsStacked(it.screenWidthDp, it.screenHeightDp) }
-        var searchTyping by remember { mutableStateOf(false) }
+        val keyboard = LocalSoftwareKeyboardController.current
+        val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         BackHandler(enabled = searchState.open) { search.close() }
         fun openSearch() {
             stopRepeat()
-            searchTyping = false
             search.open()
+        }
+        /** Goes from the text to the results. Taking the focus back closes the keyboard. */
+        fun showSearchResults() {
+            if (searchState.results.isEmpty()) return
+            search.update { it.move(+1) }
+        }
+        LaunchedEffect(searchState.open, searchState.inResults) {
+            if (searchState.inResults) focusRequester.requestFocus()
         }
 
         /** Handles one press while the search window is open. False leaves it to the text field. */
         fun pressSearch(event: KeyEvent): Boolean {
             val key = event.key
-            val move = when (key) {
-                Key.DirectionLeft -> Move.LEFT
-                Key.DirectionRight -> Move.RIGHT
-                Key.DirectionUp -> Move.UP
-                Key.DirectionDown -> Move.DOWN
+            val step = when (key) {
+                Key.DirectionUp -> -1
+                Key.DirectionDown -> +1
                 else -> null
             }
+            // Letters, Enter and so on from a plugged-in keyboard belong to the text field.
+            val forText = !searchState.inResults && step == null && !isControllerKey(event.nativeKeyEvent.keyCode)
             if (event.type != KeyEventType.KeyDown) {
-                if (move != null && key == heldDirection) stopRepeat()
-                return !searchTyping
+                if (step != null && key == heldDirection) stopRepeat()
+                return !forText
             }
-            if (move != null) {
+            if (step != null) {
                 if (key == heldDirection) return true
-                // Moving on the pad puts the touch keyboard away.
-                if (searchTyping) focusRequester.requestFocus()
-                search.update { it.move(move, searchStacked) }
-                ui.startHold(scope, key) { search.update { it.move(move, searchStacked) }; true }
+                search.update { it.move(step) }
+                // Holding up stops at the first result instead of opening the keyboard.
+                if (searchState.inResults) ui.startHold(scope, key) {
+                    search.update { if (step < 0 && it.resultIndex == 0) it else it.move(step) }; true
+                }
                 return true
             }
             val repeated = event.nativeKeyEvent.repeatCount > 0
             when (key) {
-                GamepadA, Key.DirectionCenter, Key.Enter -> if (!repeated) {
-                    if (key == Key.Enter && searchTyping) return false
-                    if (searchState.inResults) {
+                GamepadA, Key.DirectionCenter -> if (!repeated) when {
+                    searchState.inResults -> {
                         stopRepeat()
                         searchState.results.getOrNull(searchState.resultIndex)?.let { onGameClick(it.id) }
-                    } else searchState.focusedKey(searchStacked)?.let(search::press)
+                    }
+                    keyboardShown || searchState.results.isNotEmpty() -> showSearchResults()
+                    else -> keyboard?.show()
                 }
-                GamepadB -> when {
-                    searchState.inResults -> if (!repeated) search.update { it.copy(inResults = false) }
-                    searchState.query.isNotEmpty() -> search.press(SearchKey.Delete)
-                    // Holding B clears the text, but only a new press closes the window.
-                    !repeated -> search.close()
+                GamepadB -> if (!repeated) {
+                    if (searchState.inResults) search.update { it.typing() } else search.close()
                 }
-                GamepadY -> if (!repeated && !searchState.inResults) search.press(SearchKey.Space)
                 GamepadX, Key.Back, Key.Escape -> if (!repeated) search.close()
-                else -> {
-                    if (searchTyping || isControllerKey(event.nativeKeyEvent.keyCode)) return !searchTyping
-                    // A plugged-in keyboard can type straight away.
-                    val char = event.utf16CodePoint.toChar()
-                    if (key == Key.Backspace) search.press(SearchKey.Delete)
-                    else if (char.isLetterOrDigit() || char == ' ') search.update { it.type(char) }
-                    else return false
-                }
+                else -> return !forText
             }
             return true
         }
@@ -634,12 +631,11 @@ fun HomeRoute(
             searchWindow = {
                 GameSearchWindow(
                     state = searchState,
-                    stacked = searchStacked,
                     media = state.mediaForGames,
-                    onPress = search::press,
                     onQuery = { text -> search.update { it.withQuery(text) } },
-                    onTyping = { searchTyping = it },
-                    onGame = onGameClick,
+                    onTyping = { search.update { it.typing() } },
+                    onResults = ::showSearchResults,
+                    onGame = { id -> search.update { it.at(id) }; onGameClick(id) },
                     onClose = search::close,
                 )
             },

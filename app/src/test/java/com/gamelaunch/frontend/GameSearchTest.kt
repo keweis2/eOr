@@ -6,11 +6,8 @@ import com.gamelaunch.frontend.domain.repository.GameRepository
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeRepository
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
 import com.gamelaunch.frontend.ui.screen.search.GameSearchViewModel
-import com.gamelaunch.frontend.ui.screen.search.Move
 import com.gamelaunch.frontend.ui.screen.search.SearchEntry
-import com.gamelaunch.frontend.ui.screen.search.SearchKey
 import com.gamelaunch.frontend.ui.screen.search.SearchUiState
-import com.gamelaunch.frontend.ui.screen.search.letterPad
 import com.gamelaunch.frontend.ui.screen.search.searchGames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,44 +69,32 @@ class GameSearchTest {
     // ── Controller ──
 
     private val found = SearchUiState(open = true, query = "m").withResults((1L..5L).map { game(it, "M$it") })
-    private fun SearchUiState.go(stacked: Boolean, vararg moves: Move) = moves.fold(this) { s, m -> s.move(m, stacked) }
 
     @Test
-    fun `the controller is always on a key or a result`() {
-        for (stacked in listOf(true, false)) for (start in listOf(found, SearchUiState(open = true))) {
-            var states = setOf(start)
-            repeat(14) { states = states.flatMap { s -> Move.entries.map { s.move(it, stacked) } }.toSet() + states }
-            states.forEach {
-                if (it.inResults) assertTrue(it.resultIndex in it.results.indices)
-                else assertTrue(it.focusedKey(stacked) != null)
-            }
-            // Every key can be reached.
-            assertEquals(letterPad(stacked).flatten().toSet(), states.mapNotNull { it.focusedKey(stacked) }.toSet())
-        }
+    fun `down enters the results, and up from the first one returns to the text`() {
+        val first = found.move(+1)
+        assertTrue(first.inResults)
+        assertEquals(0, first.resultIndex)
+        assertEquals(1, first.move(+1).resultIndex)
+        assertFalse(first.move(-1).inResults)
     }
 
     @Test
-    fun `beside the letters, right enters the results and left returns to the same key`() {
-        val there = found.go(false, Move.DOWN, *Array(6) { Move.RIGHT })
-        assertTrue(there.inResults)
-        val back = there.go(false, Move.DOWN, Move.LEFT)
-        assertEquals(SearchKey.Letter('L'), back.focusedKey(false))
-        assertEquals(1, back.move(Move.RIGHT, false).resultIndex)
+    fun `the controller never leaves the list, or enters an empty one`() {
+        val end = (1..20).fold(found) { s, _ -> s.move(+1) }
+        assertEquals(end.results.lastIndex, end.resultIndex)
+        assertFalse(SearchUiState(open = true).move(+1).inResults)
     }
 
     @Test
-    fun `above the letters, up enters the results and down returns`() {
-        val there = found.go(true, Move.UP, Move.RIGHT)
-        assertTrue(there.inResults)
-        assertEquals(1, there.resultIndex)
-        assertFalse(there.move(Move.DOWN, true).inResults)
-    }
+    fun `results that disappear send the controller back to the text`() =
+        assertFalse(found.move(+1).withResults(emptyList()).inResults)
 
     @Test
-    fun `results that disappear send the controller back to the letters`() {
-        val gone = found.go(true, Move.UP).withResults(emptyList())
-        assertFalse(gone.inResults)
-        assertEquals(SearchKey.Letter('A'), gone.focusedKey(true))
+    fun `a tapped game is the one selected on return`() {
+        val at = found.at(3)
+        assertTrue(at.inResults)
+        assertEquals(3L, at.results[at.resultIndex].id)
     }
 
     // ── What may be found ──
@@ -137,7 +122,7 @@ class GameSearchTest {
     fun `games in hidden systems are not found`() {
         val vm = viewModel(MutableStateFlow(LockedModeState.READY), hidden = setOf("gba"))
         vm.open()
-        "mario".forEach { vm.press(SearchKey.Letter(it)) }
+        vm.update { it.withQuery("mario") }
         assertEquals(listOf("Mario Kart", "Mario Party"), vm.titles(2))
     }
 

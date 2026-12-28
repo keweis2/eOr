@@ -61,12 +61,4 @@ internal class GameSearchViewModel @Inject constructor(
     }
 
     fun update(change: (SearchUiState) -> SearchUiState) = _uiState.update(change)
-
-    fun press(key: SearchKey) = update {
-        when (key) {
-            is SearchKey.Letter -> it.type(key.char.lowercaseChar())
-            SearchKey.Space -> it.type(' ')
-            SearchKey.Delete -> it.delete()
-        }
-    }
 }

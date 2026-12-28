@@ -2,28 +2,23 @@ package com.gamelaunch.frontend.ui.screen.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,10 +27,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -51,12 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -76,40 +71,46 @@ import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
 import com.gamelaunch.frontend.ui.component.ButtonHint
 import com.gamelaunch.frontend.ui.component.ButtonHintRow
-import com.gamelaunch.frontend.ui.component.LocalUsingController
 import com.gamelaunch.frontend.ui.component.platformDisplayName
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
 import com.gamelaunch.frontend.ui.theme.FocusRing
 
-/** Results go above the letters on square and tall screens, and beside them on wide ones. */
-internal fun searchIsStacked(screenWidthDp: Int, screenHeightDp: Int): Boolean =
-    screenWidthDp < screenHeightDp * 1.2f
-
 /** What the controller buttons do in the search window. Keep in step with HomeRoute. */
-internal fun searchButtonHints(state: SearchUiState): List<ButtonHint> =
-    if (state.inResults) listOf(ButtonHint("A", "Details"), ButtonHint("B", "Letters"), ButtonHint("X", "Close"))
-    else if (state.query.isEmpty()) listOf(ButtonHint("A", "Type"), ButtonHint("B", "Close"))
-    else listOf(ButtonHint("A", "Type"), ButtonHint("B", "Delete"), ButtonHint("Y", "Space"), ButtonHint("X", "Close"))
+internal fun searchButtonHints(state: SearchUiState, keyboardShown: Boolean): List<ButtonHint> = when {
+    state.inResults -> listOf(ButtonHint("A", "Details"), ButtonHint("B", "Keyboard"), ButtonHint("X", "Close"))
+    state.results.isNotEmpty() -> listOf(ButtonHint("A", "Results"), ButtonHint("B", "Close"))
+    keyboardShown -> listOf(ButtonHint("B", "Close"))
+    else -> listOf(ButtonHint("A", "Keyboard"), ButtonHint("B", "Close"))
+}
 
 /**
- * The search window, drawn over Home. Home's key handler drives it, so its keys and results use tap
- * gestures and never take focus. The one exception is the text field, for a touch keyboard.
+ * The search window, drawn over Home. Home's key handler drives it, so the results use tap gestures
+ * and never take focus. Only the text field does, which is what brings up the Android keyboard.
  */
 @Composable
 internal fun GameSearchWindow(
     state: SearchUiState,
-    stacked: Boolean,
     media: Map<Long, GameMedia>,
-    onPress: (SearchKey) -> Unit,
     onQuery: (String) -> Unit,
-    onTyping: (Boolean) -> Unit,
+    onTyping: () -> Unit,
+    onResults: () -> Unit,
     onGame: (Long) -> Unit,
     onClose: () -> Unit,
 ) {
     val close by rememberUpdatedState(onClose)
-    val usingController = LocalUsingController.current
-    // The letter pad would only take room from the results while the normal keyboard is up.
-    val touchKeyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val keyboard = LocalSoftwareKeyboardController.current
+    val field = remember { FocusRequester() }
+    val list = rememberLazyListState()
+    // Taking the focus away from the field, which Home does for the results, also closes the keyboard.
+    LaunchedEffect(state.inResults) {
+        if (!state.inResults) {
+            field.requestFocus()
+            keyboard?.show()
+        }
+    }
+    // Scrolling by touch means the player is done typing for now, so make room.
+    val dragging by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging) { if (dragging) keyboard?.hide() }
     Box(
         Modifier
             .fillMaxSize()
@@ -117,44 +118,39 @@ internal fun GameSearchWindow(
             .background(Color.Black.copy(alpha = 0.55f))
             .pointerInput(Unit) { detectTapGestures { close() } }
             .imePadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.TopCenter,
     ) {
         ElevatedCard(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             elevation = CardDefaults.elevatedCardElevation(defaultElevation = 16.dp),
             modifier = Modifier
-                .widthIn(max = if (stacked) 560.dp else 860.dp)
-                .heightIn(max = if (stacked) 620.dp else 460.dp)
+                .widthIn(max = 640.dp)
                 .fillMaxSize()
                 .semantics { paneTitle = "Search" }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SearchField(state.query, onQuery, onTyping, onClose)
-                if (touchKeyboard) {
-                    SearchResults(state, false, media, onGame, Modifier.weight(1f).fillMaxWidth())
-                } else if (stacked) {
-                    SearchResults(state, true, media, onGame, Modifier.weight(1f).fillMaxWidth())
-                    LetterPad(state, true, usingController, onPress, Modifier.fillMaxWidth().heightIn(max = 230.dp).weight(1.35f, fill = false))
-                } else {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        LetterPad(state, false, usingController, onPress, Modifier.weight(0.44f).fillMaxHeight())
-                        SearchResults(state, false, media, onGame, Modifier.weight(0.56f).fillMaxHeight())
-                    }
-                }
-                if (!touchKeyboard) ButtonHintRow(searchButtonHints(state))
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp)) {
+                SearchField(state.query, field, onQuery, onTyping, onResults, onClose)
+                SearchResults(state, list, media, onGame, Modifier.padding(vertical = 6.dp).weight(1f).fillMaxWidth())
+                ButtonHintRow(searchButtonHints(state, WindowInsets.ime.getBottom(LocalDensity.current) > 0))
             }
         }
     }
 }
 
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, onTyping: (Boolean) -> Unit, onClose: () -> Unit) {
+private fun SearchField(
+    query: String,
+    focus: FocusRequester,
+    onQuery: (String) -> Unit,
+    onTyping: () -> Unit,
+    onResults: () -> Unit,
+    onClose: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    val focusManager = LocalFocusManager.current
-    // The letter pad changes the text from outside, so keep the cursor at its end.
+    // Coming back from a game page starts with the text that was typed, and the cursor at its end.
     var value by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     if (value.text != query) value = TextFieldValue(query, TextRange(query.length))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,12 +176,13 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onTyping: (Boo
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface, fontWeight = FontWeight.Bold),
                     cursorBrush = SolidColor(ElectricBlue),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    keyboardOptions = KeyboardOptions(autoCorrect = false, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onResults() }),
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics { contentDescription = "Search all your games" }
-                        .onFocusChanged { onTyping(it.isFocused) },
+                        .focusRequester(focus)
+                        .onFocusChanged { if (it.isFocused) onTyping() },
                 )
             }
         }
@@ -197,54 +194,9 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onTyping: (Boo
 }
 
 @Composable
-private fun LetterPad(
-    state: SearchUiState,
-    stacked: Boolean,
-    usingController: Boolean,
-    onPress: (SearchKey) -> Unit,
-    modifier: Modifier,
-) {
-    val pad = remember(stacked) { letterPad(stacked) }
-    val focused = state.focusedKey(stacked).takeIf { usingController }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        pad.forEach { keys ->
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                keys.forEach { key -> PadKey(key, key == focused, onPress, Modifier.weight(1f).fillMaxHeight()) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PadKey(key: SearchKey, focused: Boolean, onPress: (SearchKey) -> Unit, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(12.dp)
-    val content = if (focused) scheme.onPrimary else scheme.onSurface
-    val name = when (key) {
-        is SearchKey.Letter -> key.char.toString()
-        SearchKey.Space -> "Space"
-        SearchKey.Delete -> "Delete"
-    }
-    Box(
-        modifier
-            .clip(shape)
-            .background(if (focused) scheme.primary else scheme.surfaceContainerHighest)
-            .then(if (focused) Modifier.border(2.5.dp, FocusRing, shape) else Modifier)
-            .tapButton(name) { onPress(key) },
-        contentAlignment = Alignment.Center,
-    ) {
-        when (key) {
-            is SearchKey.Letter -> Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = content, maxLines = 1)
-            SearchKey.Space -> Icon(Icons.Default.SpaceBar, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-            SearchKey.Delete -> Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
 private fun SearchResults(
     state: SearchUiState,
-    stacked: Boolean,
+    list: LazyListState,
     media: Map<Long, GameMedia>,
     onGame: (Long) -> Unit,
     modifier: Modifier,
@@ -260,20 +212,11 @@ private fun SearchResults(
         }
         return
     }
-    val list = rememberLazyListState()
     LaunchedEffect(state.resultIndex, state.results) { list.keepVisible(state.resultIndex) }
     val highlighted = if (state.inResults) state.resultIndex else -1
-    if (stacked) {
-        LazyRow(modifier, list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(state.results, key = { _, game -> game.id }) { index, game ->
-                ResultCard(game, media[game.id], index == highlighted, true, onGame, Modifier.width(132.dp).fillMaxHeight())
-            }
-        }
-    } else {
-        LazyColumn(modifier, list, contentPadding = PaddingValues(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            itemsIndexed(state.results, key = { _, game -> game.id }) { index, game ->
-                ResultCard(game, media[game.id], index == highlighted, false, onGame, Modifier.fillMaxWidth().height(60.dp))
-            }
+    LazyColumn(modifier.clip(RoundedCornerShape(14.dp)), list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        itemsIndexed(state.results, key = { _, game -> game.id }) { index, game ->
+            ResultCard(game, media[game.id], index == highlighted, onGame, Modifier.fillMaxWidth().height(60.dp))
         }
     }
 }
@@ -287,8 +230,7 @@ private suspend fun LazyListState.keepVisible(index: Int) {
     val size = item?.size ?: layout.visibleItemsInfo.firstOrNull()?.size ?: 0
     // Coming from above, bring it in at the far edge so the list moves by one, not by a screen.
     val below = layout.visibleItemsInfo.firstOrNull()?.let { index > it.index } ?: false
-    val span = if (layout.orientation == Orientation.Horizontal) layout.viewportSize.width else layout.viewportSize.height
-    animateScrollToItem(index, if (below) -(span - size).coerceAtLeast(0) else 0)
+    animateScrollToItem(index, if (below) -(layout.viewportSize.height - size).coerceAtLeast(0) else 0)
 }
 
 @Composable
@@ -296,7 +238,6 @@ private fun ResultCard(
     game: Game,
     media: GameMedia?,
     focused: Boolean,
-    stacked: Boolean,
     onGame: (Long) -> Unit,
     modifier: Modifier,
 ) {
@@ -310,25 +251,18 @@ private fun ResultCard(
         .tapButton("${game.title}, $system") { onGame(game.id) }
         .padding(6.dp)
     val art = media?.effectiveBoxArt
-    val cover = @Composable { coverModifier: Modifier ->
+    Row(frame, verticalAlignment = Alignment.CenterVertically) {
         AsyncGameArtwork(
             localPath = art,
             remoteUrl = art,
             contentDescription = null,
             packageName = game.romFilename.takeIf { game.platformId == "android" },
-            modifier = coverModifier.clip(RoundedCornerShape(9.dp)),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(9.dp)),
         )
-    }
-    val text = @Composable { lines: Int ->
-        Text(game.title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = lines, overflow = TextOverflow.Ellipsis)
-        Text(system, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    if (stacked) Column(frame) {
-        cover(Modifier.weight(1f).fillMaxWidth())
-        Column(Modifier.padding(start = 2.dp, end = 2.dp, top = 4.dp)) { text(1) }
-    } else Row(frame, verticalAlignment = Alignment.CenterVertically) {
-        cover(Modifier.size(48.dp))
-        Column(Modifier.padding(start = 10.dp).weight(1f)) { text(1) }
+        Column(Modifier.padding(start = 10.dp).weight(1f)) {
+            Text(game.title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(system, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
