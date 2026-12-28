@@ -261,9 +261,10 @@ private fun SteamLibrarySection(state: SettingsUiState, viewModel: SettingsViewM
     SettingsSectionHeader("Steam / PC Games")
     SettingsCard {
         Text(
-            "Add PC games run through GameNative, GameHub or Winlator. In GameNative, turn on " +
-                    "\"Export for ES-DE\" and point it at a folder on shared storage, then choose that same " +
-                    "folder here — eOr reads the exported games and launches them back through GameNative. " +
+            "Add PC games from DroidDeck, GameNative, GameHub or Winlator. In DroidDeck, tap the sync " +
+                    "button at the top of the Games page (\"Frontend files\"). In GameNative, turn on " +
+                    "\"Export for ES-DE\". Pick a folder on shared storage there, then choose that same " +
+                    "folder here. Games start in the app you picked for PC / Steam under Emulators. " +
                     "A raw Steam \"steamapps\" folder works too.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

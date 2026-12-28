@@ -116,29 +116,18 @@ class EmulatorLauncher @Inject constructor(
     }
 
     /**
-     * Steam / PC games (romPath "steam:<appid>") are booted by their configured frontend. GameNative
-     * accepts a direct-launch intent (verified against app.gamenative): action LAUNCH_GAME with the
-     * numeric app_id and a game_source. Other frontends (GameHub, Winlator, Steam Link) have no known
-     * per-game intent, so we open the app and let the user pick — better than a hard failure.
+     * PC games (romPath "steam:<id>") are booted by their configured frontend. GameNative and
+     * DroidDeck start the game directly (see [pcGameLaunchIntent]). Others (GameHub, Winlator, Steam
+     * Link) have no known per-game intent, so we open the app and let the user pick — better than a
+     * hard failure.
      */
     private fun launchSteamGame(game: Game, mapping: EmulatorMapping, options: Bundle?): Result<Unit> {
         val pkg = mapping.packageName
-        // romPath is "steam:<appid>" (STEAM) or "steam:<SOURCE>:<appid>" (Epic/GOG/Amazon/custom).
-        val parts = game.romPath.removePrefix("steam:").split(":")
-        val appId = parts.last().toIntOrNull()
-        val source = if (parts.size >= 2) parts.first() else "STEAM"
-        if (pkg == GAMENATIVE_PACKAGE && appId != null) {
-            val intent = Intent(GAMENATIVE_LAUNCH_ACTION).apply {
-                setPackage(pkg)
-                putExtra(GAMENATIVE_EXTRA_APP_ID, appId)
-                putExtra(GAMENATIVE_EXTRA_GAME_SOURCE, source)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            // If GameNative can't handle the direct launch, fall back to opening its library.
+        pcGameLaunchIntent(pkg, game.romPath)?.let { intent ->
+            // If the direct launch isn't possible, fall back to opening the app's library.
             return tryStartActivity(intent, options)
                 .recoverCatching { context.startActivity(openAppIntent(pkg) ?: throw it, options) }
         }
-        // No direct-launch recipe for this frontend — open it so the user can start the game.
         return tryStartActivity(
             openAppIntent(pkg) ?: return Result.failure(LaunchException.EmulatorMissing(null)),
             options
@@ -220,13 +209,4 @@ class EmulatorLauncher @Inject constructor(
     private fun tryStartActivity(intent: Intent, options: Bundle? = null): Result<Unit> = runCatching {
         context.startActivity(intent, options)
     }
-
-    private companion object {
-        const val GAMENATIVE_PACKAGE = "app.gamenative"
-        const val GAMENATIVE_LAUNCH_ACTION = "app.gamenative.LAUNCH_GAME"
-        const val GAMENATIVE_EXTRA_APP_ID = "app_id"
-        const val GAMENATIVE_EXTRA_GAME_SOURCE = "game_source"
-    }
-
 }
-

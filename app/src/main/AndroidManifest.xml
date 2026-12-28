@@ -73,6 +73,8 @@
         <package android:name="com.explusalpha.Snes9xEmu" />
         <!-- Other -->
         <package android:name="ru.playsoftware.j2meloader" />
+        <!-- PC / Steam -->
+        <package android:name="com.droiddeck.launcher" />
         <!-- Xbox 360 -->
         <package android:name="org.adars.xeo" />
         <!-- The player's own Syncthing app, which eOr can ask to run (Save Sync settings). -->

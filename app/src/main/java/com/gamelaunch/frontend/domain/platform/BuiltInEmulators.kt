@@ -57,6 +57,7 @@ object BuiltInEmulators {
         // PC / Steam launchers
         KnownEmulator("com.valvesoftware.steamlink",         "Steam Link"),
         KnownEmulator("app.gamenative",                     "GameNative"),
+        KnownEmulator("com.droiddeck.launcher",             "DroidDeck"),
         KnownEmulator("com.saber.gamehub",                  "GameHub"),
         // Other
         KnownEmulator("ru.playsoftware.j2meloader",         "J2ME Loader"),
@@ -108,7 +109,7 @@ object BuiltInEmulators {
         "wii"       to listOf("org.dolphinemu.dolphinemu", "com.retroarch.aarch64", "org.libretro.retroarch"),
         "wiiu"      to listOf("info.cemu.cemu", "com.retroarch.aarch64", "org.libretro.retroarch"),
         "psvita"    to listOf("org.vita3k.emulator"),
-        "steam"     to listOf("app.gamenative", "com.saber.gamehub", "com.valvesoftware.steamlink"),
+        "steam"     to listOf("app.gamenative", "com.droiddeck.launcher", "com.saber.gamehub", "com.valvesoftware.steamlink"),
         "xbox360"   to listOf("org.adars.xeo")
     )
 

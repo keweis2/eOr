@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 7,
+  "revision": 8,
   "minAppVersionCode": 48,
   "platforms": [
     {
@@ -806,6 +806,7 @@
       "defaultEmulator": "app.gamenative",
       "emulators": [
         "app.gamenative",
+        "com.droiddeck.launcher",
         "com.saber.gamehub",
         "com.valvesoftware.steamlink"
       ]
@@ -3381,6 +3382,10 @@
     {
       "packageName": "app.gamenative",
       "displayName": "GameNative"
+    },
+    {
+      "packageName": "com.droiddeck.launcher",
+      "displayName": "DroidDeck"
     },
     {
       "packageName": "com.saber.gamehub",

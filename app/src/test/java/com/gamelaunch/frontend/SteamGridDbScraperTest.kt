@@ -96,6 +96,7 @@ class SteamGridDbScraperTest {
     @Test fun `only plain Steam-library paths carry a Steam app id`() {
         assertEquals("440", SteamGridDbScraper.steamAppId("steam:440"))
         assertNull(SteamGridDbScraper.steamAppId("steam:EPIC:fn"))
+        assertNull(SteamGridDbScraper.steamAppId("steam:18446744073709551615"))
         assertNull(SteamGridDbScraper.steamAppId("/storage/ROMs/nes/a.nes"))
     }
 }
