@@ -42,7 +42,16 @@ data class SoftColors(
     val text: Color,
     val highlight: Color,
     val shade: Color,
+    /** Fainter text, for what is not selected. */
+    val quietText: Color = text,
+    /** Laid over a pushed-in control, which sets it apart where shadows hardly show, as on black. */
+    val pressedTint: Color = Color.Transparent,
 )
+
+private fun contrast(a: Color, b: Color): Float {
+    val levels = listOf(a.luminance(), b.luminance()).sorted()
+    return (levels[1] + 0.05f) / (levels[0] + 0.05f)
+}
 
 /**
  * Text for any [background]: the app's usual dark or light, whichever reads better. On a mid-tone,
@@ -51,8 +60,7 @@ data class SoftColors(
 internal fun readableTextOn(background: Color): Color {
     val dark = prefersDarkText(background)
     val usual = if (dark) TileText else IceWhite
-    val levels = listOf(usual.luminance(), background.luminance()).sorted()
-    if ((levels[1] + 0.05f) / (levels[0] + 0.05f) >= 4.5f) return usual
+    if (contrast(usual, background) >= 4.5f) return usual
     return if (background.luminance() > 0.179f) Color.Black else Color.White
 }
 
@@ -60,9 +68,17 @@ internal fun readableTextOn(background: Color): Color {
 fun softColors(background: Color, fill: Color? = null): SoftColors {
     // Perceived lightness: a light page needs a strong highlight, a dark one a strong shade.
     val light = background.luminance().pow(1f / 2.2f)
+    val text = readableTextOn(background)
+    // Both only as far as the text stays readable.
+    val quiet = listOf(0.72f, 0.85f).map { text.copy(alpha = it) }
+        .firstOrNull { contrast(it.compositeOver(background), background) >= 4.5f } ?: text
+    val tint = listOf(0.14f, 0.08f).map { text.copy(alpha = it) }
+        .firstOrNull { contrast(text, it.compositeOver(background)) >= 4.5f } ?: Color.Transparent
     return SoftColors(
         fill = fill,
-        text = readableTextOn(background),
+        text = text,
+        quietText = quiet,
+        pressedTint = tint,
         highlight = Color.White.copy(alpha = 0.20f + 0.75f * light * light),
         shade = lerp(Color.Black, Color(0xFF2B4272), light).copy(alpha = 0.60f - 0.32f * light),
     )
@@ -181,7 +197,10 @@ fun Modifier.softPill(colors: SoftColors, depth: Dp, pressed: () -> Float): Modi
         val p = pressed().coerceIn(0f, 1f)
         colors.fill?.let { drawRoundRect(it, cornerRadius = CornerRadius(size.minDimension / 2f)) }
         if (p < 1f) drawImage(raised, topLeft, alpha = 1f - p)
-        if (p > 0f) drawImage(sunken, topLeft, alpha = p)
+        if (p > 0f) {
+            drawRoundRect(colors.pressedTint, cornerRadius = CornerRadius(size.minDimension / 2f), alpha = p)
+            drawImage(sunken, topLeft, alpha = p)
+        }
     }
 }
 

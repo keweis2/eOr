@@ -3,7 +3,6 @@ package com.gamelaunch.frontend.ui.screen.home
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,13 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -47,7 +44,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gamelaunch.frontend.ui.perf.LocalReduceMotion
-import com.gamelaunch.frontend.ui.theme.ElectricBlue
 import com.gamelaunch.frontend.ui.theme.SoftColors
 import com.gamelaunch.frontend.ui.theme.softPill
 import kotlin.math.ceil
@@ -133,7 +129,7 @@ internal fun fitTabs(available: Float, nameWidths: List<Float>, selected: Int): 
 
 /**
  * Home's tabs, centred above the page's content: a raised pill for each tab, with the selected one
- * pushed in. They have the page's own colour; bold text and an accent dot mark the selected tab too,
+ * pushed in. They have the page's own colour; a light tint and bold text mark the selected tab too,
  * because soft shadows alone are hard to see on a small screen.
  */
 @Composable
@@ -195,6 +191,7 @@ private fun SoftTab(
         if (LocalReduceMotion.current) snap() else tween(180),
         label = "tab",
     )
+    val textColor = if (selected) colors.text else colors.quietText
     // The touch area is the bar's full height; the pill inside it is a little shorter.
     Box(
         modifier
@@ -218,20 +215,17 @@ private fun SoftTab(
             contentAlignment = Alignment.Center,
         ) {
             Row(Modifier.clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
-                if (showIcon) Icon(tab.icon, contentDescription = null, tint = colors.text, modifier = Modifier.size(TAB_ICON.dp))
+                if (showIcon) Icon(tab.icon, contentDescription = null, tint = textColor, modifier = Modifier.size(TAB_ICON.dp))
                 if (showIcon && showName) Spacer(Modifier.width(ICON_GAP.dp))
                 if (showName) Text(
                     tab.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = colors.text,
+                    color = textColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (selected) Box(
-                Modifier.align(Alignment.BottomCenter).offset(y = (-3).dp).size(4.dp).background(ElectricBlue, CircleShape)
-            )
         }
     }
 }

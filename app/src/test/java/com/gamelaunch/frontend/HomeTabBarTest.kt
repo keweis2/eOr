@@ -1,6 +1,7 @@
 package com.gamelaunch.frontend
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.gamelaunch.frontend.ui.screen.home.HomeUiState
 import com.gamelaunch.frontend.ui.screen.home.TabBarFit
@@ -53,6 +54,17 @@ class HomeTabBarTest {
             val lum = listOf(page.luminance(), softColors(page).text.luminance()).sorted()
             val contrast = (lum[1] + 0.05f) / (lum[0] + 0.05f)
             assertTrue("$r,$g,$b has contrast $contrast", contrast >= 4.5f)
+        }
+    }
+
+    @Test
+    fun `selected and other tabs stay readable on any background`() {
+        fun contrast(a: Color, b: Color) = listOf(a.luminance(), b.luminance()).sorted().let { (it[1] + 0.05f) / (it[0] + 0.05f) }
+        for (r in 0..255 step 51) for (g in 0..255 step 51) for (b in 0..255 step 51) {
+            val page = Color(r, g, b)
+            val colors = softColors(page)
+            assertTrue("other $page", contrast(colors.quietText.compositeOver(page), page) >= 4.5f)
+            assertTrue("selected $page", contrast(colors.text, colors.pressedTint.compositeOver(page)) >= 4.5f)
         }
     }
 
