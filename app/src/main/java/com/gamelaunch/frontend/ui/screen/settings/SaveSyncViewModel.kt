@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.data.sync.BackupResult
 import com.gamelaunch.frontend.data.sync.ConflictFile
+import com.gamelaunch.frontend.data.sync.OwnSyncthingApp
 import com.gamelaunch.frontend.data.sync.RunConditions
 import com.gamelaunch.frontend.data.sync.SaveFilesManager
 import com.gamelaunch.frontend.data.sync.SyncEngineManager
@@ -19,6 +20,9 @@ import com.gamelaunch.frontend.launcher.PackageManagerHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -30,7 +34,8 @@ import javax.inject.Inject
 /**
  * Save Sync: master on/off toggle, emulator sync-readiness detection, the embedded Syncthing engine
  * (device ID + pairing), auto-registration of Ready save folders, a one-time pre-sync backup,
- * conflict resolution, and run conditions (Wi-Fi only / while charging).
+ * conflict resolution, and run conditions (Wi-Fi only / while charging). Or, for players who already
+ * use Syncthing, handing all of that to their own app.
  */
 @HiltViewModel
 class SaveSyncViewModel @Inject constructor(
@@ -40,7 +45,8 @@ class SaveSyncViewModel @Inject constructor(
     private val syncthingController: SyncthingController,
     private val saveFilesManager: SaveFilesManager,
     private val syncEngineManager: SyncEngineManager,
-    private val runConditions: RunConditions
+    private val runConditions: RunConditions,
+    private val ownSyncthing: OwnSyncthingApp
 ) : ViewModel() {
 
     data class UiState(
@@ -56,8 +62,16 @@ class SaveSyncViewModel @Inject constructor(
         val backup: BackupResult? = null,
         val conflicts: List<ConflictFile> = emptyList(),
         val wifiOnly: Boolean = false,
-        val chargingOnly: Boolean = false
+        val chargingOnly: Boolean = false,
+        val usesOwnSyncthing: Boolean = false,
+        val ownSyncthingInstalled: Boolean = false,
+        val ownSyncthingCanBeAsked: Boolean = true,
+        val ownSyncthingCheck: OwnSyncthingCheck? = null
     )
+
+    enum class OwnSyncthingCheck { CHECKING, RUNNING, NOT_SEEN }
+
+    private var engineJob: Job? = null
 
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState
@@ -67,10 +81,12 @@ class SaveSyncViewModel @Inject constructor(
             val enabled = settingsRepository.saveSyncEnabled.first()
             val wifi = settingsRepository.syncWifiOnly.first()
             val charging = settingsRepository.syncChargingOnly.first()
+            val own = settingsRepository.usesOwnSyncthing.first()
             val statuses = computeStatuses()
             _uiState.update {
                 it.copy(
                     loading = false,
+                    usesOwnSyncthing = own,
                     engineSupported = syncthingController.isSupported(),
                     enabled = enabled,
                     wifiOnly = wifi,
@@ -78,7 +94,7 @@ class SaveSyncViewModel @Inject constructor(
                     statuses = statuses
                 )
             }
-            if (enabled && syncthingController.isSupported()) startEngine()
+            if (enabled && !own && syncthingController.isSupported()) startEngine()
         }
     }
 
@@ -102,8 +118,41 @@ class SaveSyncViewModel @Inject constructor(
     /** Master toggle: persist, then start or stop the engine accordingly. */
     fun setEnabled(on: Boolean) {
         _uiState.update { it.copy(enabled = on, engineError = null) }
-        viewModelScope.launch { settingsRepository.setSaveSyncEnabled(on) }
-        if (on) startEngine() else stopEngine()
+        if (!on) return stopEngine { settingsRepository.setSaveSyncEnabled(false) }
+        viewModelScope.launch {
+            settingsRepository.setSaveSyncEnabled(true) // first: the engine manager reads it back
+            startEngine()
+        }
+    }
+
+    /** "I already use Syncthing": eOr's own save syncing stops before the player's app takes over. */
+    fun setUsesOwnSyncthing(on: Boolean) {
+        _uiState.update {
+            it.copy(usesOwnSyncthing = on, enabled = false, engineError = null, conflicts = emptyList(), ownSyncthingCheck = null)
+        }
+        stopEngine { settingsRepository.setUsesOwnSyncthing(on) }
+    }
+
+    /** The player may have just installed the app or changed its battery setting, and come back. */
+    fun refreshOwnSyncthing() {
+        _uiState.update {
+            it.copy(ownSyncthingInstalled = ownSyncthing.isInstalled(), ownSyncthingCanBeAsked = ownSyncthing.canBeAsked())
+        }
+    }
+
+    fun openOwnSyncthing() = ownSyncthing.open()
+
+    fun openBatterySettings() = ownSyncthing.openBatterySettings()
+
+    fun checkOwnSyncthing() {
+        if (_uiState.value.ownSyncthingCheck == OwnSyncthingCheck.CHECKING) return
+        _uiState.update { it.copy(ownSyncthingCheck = OwnSyncthingCheck.CHECKING) }
+        viewModelScope.launch {
+            val running = ownSyncthing.askAndWaitUntilRunning()
+            _uiState.update {
+                it.copy(ownSyncthingCheck = if (running) OwnSyncthingCheck.RUNNING else OwnSyncthingCheck.NOT_SEEN)
+            }
+        }
     }
 
     fun setWifiOnly(on: Boolean) {
@@ -143,8 +192,8 @@ class SaveSyncViewModel @Inject constructor(
             return
         }
         _uiState.update { it.copy(engineStarting = true, engineError = null) }
-        syncEngineManager.ensureRunning()
-        viewModelScope.launch {
+        engineJob = viewModelScope.launch {
+            syncEngineManager.ensureRunning()
             val id = syncthingController.awaitDeviceId()
             if (id == null) {
                 _uiState.update { it.copy(engineStarting = false, engineError = "Engine didn't respond in time.") }
@@ -171,9 +220,17 @@ class SaveSyncViewModel @Inject constructor(
         }
     }
 
-    private fun stopEngine() {
+    /** [saveChoice] runs first, because the engine manager decides from the saved settings. */
+    private fun stopEngine(saveChoice: suspend () -> Unit = {}) {
         // Only actually stops the daemon if Friends isn't using it too.
-        viewModelScope.launch { syncEngineManager.refresh() }
+        viewModelScope.launch {
+            // Finish even if the player leaves this page: a half-stopped engine could keep syncing.
+            withContext(NonCancellable) {
+                saveChoice()
+                engineJob?.cancelAndJoin()
+                syncEngineManager.refresh()
+            }
+        }
         _uiState.update { it.copy(engineRunning = false, engineStarting = false, deviceId = null) }
     }
 

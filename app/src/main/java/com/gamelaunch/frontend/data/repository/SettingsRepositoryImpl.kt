@@ -58,6 +58,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override val videoMuted: Flow<Boolean> = dataStore.videoMuted
     override val isFirstLaunch: Flow<Boolean> = dataStore.isFirstLaunch
     override val showRecentlyPlayed: Flow<Boolean> = dataStore.showRecentlyPlayed
+    override val showAllTitles: Flow<Boolean> = dataStore.showAllTitles
     override val showFavorites: Flow<Boolean> = dataStore.showFavorites
     override val showRetroAchievements: Flow<Boolean> = dataStore.showRetroAchievements
     override val showStatusIcons: Flow<Boolean> = dataStore.showStatusIcons
@@ -77,6 +78,7 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.cardColorScheme.map { CardColorScheme.fromName(it) }
     override val cardMonoColor: Flow<Int> = dataStore.cardMonoColor
     override val saveSyncEnabled: Flow<Boolean> = dataStore.saveSyncEnabled
+    override val usesOwnSyncthing: Flow<Boolean> = dataStore.usesOwnSyncthing
     override val syncWifiOnly: Flow<Boolean> = dataStore.syncWifiOnly
     override val syncChargingOnly: Flow<Boolean> = dataStore.syncChargingOnly
     override val webTransferEnabled: Flow<Boolean> = dataStore.webTransferEnabled
@@ -135,6 +137,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setVideoMuted(muted: Boolean) { dataStore.setVideoMuted(muted) }
     override suspend fun setFirstLaunchComplete() { dataStore.setFirstLaunchComplete() }
     override suspend fun setShowRecentlyPlayed(enabled: Boolean) { dataStore.setShowRecentlyPlayed(enabled) }
+    override suspend fun setShowAllTitles(enabled: Boolean) { dataStore.setShowAllTitles(enabled) }
     override suspend fun setShowFavorites(enabled: Boolean) { dataStore.setShowFavorites(enabled) }
     override suspend fun setShowRetroAchievements(enabled: Boolean) { dataStore.setShowRetroAchievements(enabled) }
     override suspend fun setShowStatusIcons(enabled: Boolean) { dataStore.setShowStatusIcons(enabled) }
@@ -155,6 +158,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setCardColorScheme(scheme: CardColorScheme) { dataStore.setCardColorScheme(scheme.name) }
     override suspend fun setCardMonoColor(argb: Int) { dataStore.setCardMonoColor(argb) }
     override suspend fun setSaveSyncEnabled(enabled: Boolean) { dataStore.setSaveSyncEnabled(enabled) }
+    override suspend fun setUsesOwnSyncthing(v: Boolean) { dataStore.setUsesOwnSyncthing(v) }
     override suspend fun setSyncWifiOnly(v: Boolean) { dataStore.setSyncWifiOnly(v) }
     override suspend fun setSyncChargingOnly(v: Boolean) { dataStore.setSyncChargingOnly(v) }
     override suspend fun setWebTransferEnabled(enabled: Boolean) { dataStore.setWebTransferEnabled(enabled) }

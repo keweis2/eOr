@@ -128,12 +128,10 @@ class GameLauncherApp : Application(), ImageLoaderFactory {
         // Android 6/7.0: Coil's own OkHttp client must also trust Let's Encrypt (ScreenScraper art).
         if (LegacyTls.needed) builder.okHttpClient { LegacyTls.builder().build() }
 
-        if (!BuildConfig.LOW_POWER) {
-            // Serve box-art tiles from tiny on-disk thumbnails instead of the 0.5–1.3 MB source PNGs.
-            // This is the fix for the real bottleneck: reading/decoding a full ~1 MB cover off the SD
-            // card for every tile. See BoxArtThumbnails. Lite stays on the plain decode path.
-            builder.components { add(BoxArtThumbnailInterceptor(BoxArtThumbnailStore(this@GameLauncherApp))) }
-        }
+        // Serve box-art tiles from tiny on-disk thumbnails instead of the 0.5–1.3 MB source PNGs.
+        // This is the fix for the real bottleneck: reading/decoding a full ~1 MB cover off the SD
+        // card for every tile. See BoxArtThumbnails.
+        builder.components { add(BoxArtThumbnailInterceptor(BoxArtThumbnailStore(this@GameLauncherApp))) }
 
         return builder.build()
     }

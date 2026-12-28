@@ -4,7 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 
 /**
  * The focused/selected card's pop-scale — reduce-aware. In full mode it animates with
@@ -24,12 +24,21 @@ fun rememberSelectionScale(
     restScale: Float = 1f,
     fullSpec: FiniteAnimationSpec<Float>,
     label: String = "selectionScale"
-): Float {
+): Float = rememberSelectionScaleState(active, activeScale, restScale, fullSpec, label).value
+
+/** The same scale as a [State], for callers that read it while drawing so the pop never recomposes. */
+@Composable
+fun rememberSelectionScaleState(
+    active: Boolean,
+    activeScale: Float,
+    restScale: Float = 1f,
+    fullSpec: FiniteAnimationSpec<Float>,
+    label: String = "selectionScale"
+): State<Float> {
     val reduce = LocalReduceMotion.current
-    val scale by animateFloatAsState(
+    return animateFloatAsState(
         targetValue = if (active) activeScale else restScale,
         animationSpec = if (reduce) snap() else fullSpec,
         label = label
     )
-    return scale
 }

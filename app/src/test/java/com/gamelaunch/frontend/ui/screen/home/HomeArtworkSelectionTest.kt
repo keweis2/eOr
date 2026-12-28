@@ -29,4 +29,15 @@ class HomeArtworkSelectionTest {
         assertNull(state.artworkGame())
         assertEquals(2L, state.copy(focusedGameId = 2L).artworkGame()?.id)
     }
+
+    @Test fun onlyMovingBetweenGamesInOneListWaits() {
+        val inSystem = HomeUiState(topTab = TopTab.GAMES, gameViewActive = true, selectedPlatform = "nes")
+        val shown = inSystem.shownSelection(1L)
+        assertTrue(shown.isStepTo(inSystem.shownSelection(2L)))
+        assertFalse(shown.isStepTo(shown))
+        assertFalse(null.isStepTo(shown))
+        assertFalse(shown.isStepTo(inSystem.shownSelection(null)))
+        assertFalse(shown.isStepTo(inSystem.copy(selectedPlatform = "snes").shownSelection(2L)))
+        assertFalse(shown.isStepTo(inSystem.copy(topTab = TopTab.FAVORITES).shownSelection(2L)))
+    }
 }

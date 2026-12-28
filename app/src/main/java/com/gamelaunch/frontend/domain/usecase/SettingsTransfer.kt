@@ -26,6 +26,7 @@ object SettingsTransfer {
     const val VIDEO_AUTOPLAY_DELAY_MS = "video_autoplay_delay_ms"
     const val VIDEO_MUTED = "video_muted"
     const val SHOW_RECENTLY_PLAYED = "show_recently_played"
+    const val SHOW_ALL_TITLES = "show_all_titles"
     const val SHOW_FAVORITES = "show_favorites"
     const val SHOW_RETRO_ACHIEVEMENTS = "show_retro_achievements"
     const val DUAL_SCREEN_ENABLED = "dual_screen_enabled"
@@ -52,7 +53,7 @@ object SettingsTransfer {
         DUAL_SCREEN_ENABLED, DUAL_SCREEN_SWAP, GAME_LAUNCH_ON_TOP, PERFORMANCE_MODE,
         PREFERRED_REGION, SCRAPE_METADATA, SCRAPE_BOX_ART, SCRAPE_SCREENSHOTS,
         SCRAPE_WHEEL_LOGOS, SCRAPE_VIDEOS,
-        GAME_SORT, SYSTEM_SORT, MASTER_GAME_GRID_COLUMNS, HIDDEN_PLATFORMS,
+        GAME_SORT, SYSTEM_SORT, SHOW_ALL_TITLES, MASTER_GAME_GRID_COLUMNS, HIDDEN_PLATFORMS,
         EMULATOR_UPDATE_NOTIFICATIONS,
     )
 
@@ -66,7 +67,7 @@ object SettingsTransfer {
         "locked_mode_pin", "locked_mode_enabled", "locked_mode_active",
         "locked_mode_allowed_app_packages",
         "background_image_path",
-        "save_sync_enabled", "friends_enabled", "friend_display_name",
+        "save_sync_enabled", "uses_own_syncthing", "friends_enabled", "friend_display_name",
         "web_transfer_enabled", "web_transfer_port",
     )
 }

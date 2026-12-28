@@ -23,7 +23,7 @@ import javax.inject.Singleton
  * and talks to it over its local REST API. The daemon never shows its own web UI — eOr drives it.
  *
  * On first launch the daemon generates `config.xml` (with its own random API key) and binds its GUI
- * to `127.0.0.1:8384`. We read that generated API key from config.xml rather than trying to inject
+ * to [guiAddress]. We read that generated API key from config.xml rather than trying to inject
  * one — Syncthing 1.x ignores STGUIAPIKEY when a config already exists.
  */
 @Singleton
@@ -100,17 +100,54 @@ class SyncthingController @Inject constructor(
     data class SyncFolder(val id: String, val label: String, val path: String)
 
     /**
+     * Before the daemon starts: use eOr's own ports, and set the save folders' paused state so there's
+     * no window where they sync. The very first start has no config yet and gets the ports next time.
+     */
+    fun prepareConfig(pauseSaveFolders: Boolean) {
+        if (!configFile.exists()) return
+        val old = configFile.readText()
+        val new = withOwnListenPort(withSaveFoldersPaused(old, pauseSaveFolders))
+        if (new == old) return
+        val tmp = File(home, "config.xml.eor")
+        tmp.writeText(new)
+        check(tmp.renameTo(configFile)) { "Couldn't update the Syncthing config" }
+    }
+
+    /** Pause or resume the save folders on the running daemon. Pausing keeps the files and the links. */
+    suspend fun setSaveFoldersPaused(paused: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val key = readApiKey() ?: return@withContext false
+        val folders = getBody("/rest/config/folders", key)?.let { org.json.JSONArray(it) }
+            ?: return@withContext false
+        (0 until folders.length()).map { folders.getJSONObject(it) }
+            .filter { it.optString("id").startsWith(EOR_FOLDER_PREFIX) && it.optBoolean("paused") != paused }
+            .all { putJson("/rest/config/folders/${it.getString("id")}", key, it.put("paused", paused)) }
+    }
+
+    /** IDs of the player's own linked devices, which share the save folders (friends don't). */
+    private fun saveDeviceIds(key: String): List<String>? = runCatching {
+        val devices = org.json.JSONArray(getBody("/rest/config/devices", key)!!)
+        (0 until devices.length()).map { devices.getJSONObject(it) }
+            .filter { it.optString("name") == SAVE_DEVICE_NAME }
+            .map { it.getString("deviceID") }
+    }.getOrNull()
+
+    /**
      * Register the given save folders with the daemon (idempotent upsert). Each is a sendreceive
-     * folder; the local device is added automatically, peers are attached in [addPeer].
+     * folder shared with every linked device: the PUT replaces the whole folder, so leaving the
+     * devices out would unshare it.
      */
     suspend fun configureFolders(folders: List<SyncFolder>): Boolean = withContext(Dispatchers.IO) {
         val key = readApiKey() ?: return@withContext false
+        val peers = saveDeviceIds(key) ?: return@withContext false
         folders.all { folder ->
             val body = JSONObject().apply {
+                put("devices", org.json.JSONArray(peers.map { JSONObject().put("deviceID", it) }))
                 put("id", folder.id)
                 put("label", folder.label)
                 put("path", folder.path)
                 put("type", "sendreceive")
+                // Shared storage can refuse chmod (Android 7 does), and then incoming saves never arrive.
+                put("ignorePerms", true)
                 put("fsWatcherEnabled", true)
                 put("rescanIntervalS", 3600)
             }
@@ -125,7 +162,7 @@ class SyncthingController @Inject constructor(
         if (id.isBlank()) return@withContext false
         val device = JSONObject().apply {
             put("deviceID", id)
-            put("name", "eOr device")
+            put("name", SAVE_DEVICE_NAME)
             // introducer:false — each of your devices is linked explicitly (QR/ID), so we never want a
             // linked device to silently add *its* other peers to your sync. That transitive trust was
             // the main escalation risk if someone were tricked into linking a device that isn't theirs.
@@ -314,7 +351,25 @@ class SyncthingController @Inject constructor(
         // broadcast (shareEorFoldersWith) never shares friend folders and vice-versa.
         val FRIEND_PREFIX = FriendFolders.PREFIX
         private const val TAG = "SyncthingController"
-        private const val GUI_PORT = 8384
+        // Not Syncthing's default 8384: the player's own Syncthing app may be using that one.
+        private const val GUI_PORT = 28384
+        // Likewise for connections between devices (default 22000). Linked devices find it by discovery.
+        private const val LISTEN_PORT = 22384
+        private const val SAVE_DEVICE_NAME = "eOr device"
+        private val SAVE_FOLDER_RE = Regex("<folder id=\"$EOR_FOLDER_PREFIX.*?</folder>", RegexOption.DOT_MATCHES_ALL)
+
+        /** Syncthing's "default" listeners, with only the port changed. */
+        internal fun withOwnListenPort(configXml: String): String = configXml.replace(
+            "<listenAddress>default</listenAddress>",
+            listOf("tcp://0.0.0.0:$LISTEN_PORT", "quic://0.0.0.0:$LISTEN_PORT", "dynamic+https://relays.syncthing.net/endpoint")
+                .joinToString("\n        ") { "<listenAddress>$it</listenAddress>" }
+        )
+
+        /** Pause or resume every save folder in a Syncthing config.xml, leaving Friends folders alone. */
+        internal fun withSaveFoldersPaused(configXml: String, paused: Boolean): String =
+            SAVE_FOLDER_RE.replace(configXml) {
+                it.value.replace("<paused>${!paused}</paused>", "<paused>$paused</paused>")
+            }
         private val APIKEY_RE = Regex("<apikey>(.*?)</apikey>")
         private val JSON = "application/json".toMediaType()
     }

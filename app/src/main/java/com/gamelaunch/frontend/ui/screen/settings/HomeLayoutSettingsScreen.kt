@@ -307,6 +307,11 @@ private fun LibraryLayoutSection(state: SettingsUiState, viewModel: SettingsView
                 columns = state.masterGridColumns,
                 onSet = viewModel::setMasterGridColumns
             )
+            CardSwitchRow(
+                label = "Titles on every cover",
+                checked = state.showAllTitles,
+                onCheckedChange = viewModel::setShowAllTitles
+            )
         }
     }
 }

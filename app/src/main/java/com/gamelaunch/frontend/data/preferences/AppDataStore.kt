@@ -60,6 +60,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         val VIDEO_MUTED = booleanPreferencesKey("video_muted")
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
         val SHOW_RECENTLY_PLAYED = booleanPreferencesKey("show_recently_played")
+        val SHOW_ALL_TITLES = booleanPreferencesKey("show_all_titles")
         val SHOW_FAVORITES = booleanPreferencesKey("show_favorites")
         val SHOW_RETRO_ACHIEVEMENTS = booleanPreferencesKey("show_retro_achievements")
         val SHOW_STATUS_ICONS = booleanPreferencesKey("show_status_icons")
@@ -85,6 +86,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         val CARD_COLOR_SCHEME = stringPreferencesKey("card_color_scheme")
         val CARD_MONO_COLOR = intPreferencesKey("card_mono_color")
         val SAVE_SYNC_ENABLED = booleanPreferencesKey("save_sync_enabled")
+        val USES_OWN_SYNCTHING = booleanPreferencesKey("uses_own_syncthing")
         val SYNC_WIFI_ONLY = booleanPreferencesKey("sync_wifi_only")
         val SYNC_CHARGING_ONLY = booleanPreferencesKey("sync_charging_only")
         // Web Transfer — a device-hosted LAN web server for pushing files (ROMs, BIOS, media,
@@ -163,6 +165,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     val videoMuted: Flow<Boolean> = context.dataStore.data.map { it[Keys.VIDEO_MUTED] ?: true }
     val isFirstLaunch: Flow<Boolean> = context.dataStore.data.map { it[Keys.FIRST_LAUNCH] ?: true }
     val showRecentlyPlayed: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_RECENTLY_PLAYED] ?: true }
+    val showAllTitles: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_ALL_TITLES] ?: false }
     val showFavorites: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_FAVORITES] ?: true }
     val showRetroAchievements: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_RETRO_ACHIEVEMENTS] ?: true }
     val showStatusIcons: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_STATUS_ICONS] ?: true }
@@ -186,6 +189,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     val cardColorScheme: Flow<String> = context.dataStore.data.map { it[Keys.CARD_COLOR_SCHEME] ?: "RAINBOW" }
     val cardMonoColor: Flow<Int> = context.dataStore.data.map { it[Keys.CARD_MONO_COLOR] ?: 0xFF3E7BFF.toInt() }
     val saveSyncEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.SAVE_SYNC_ENABLED] ?: false }
+    val usesOwnSyncthing: Flow<Boolean> = context.dataStore.data.map { it[Keys.USES_OWN_SYNCTHING] ?: false }
     val syncWifiOnly: Flow<Boolean> = context.dataStore.data.map { it[Keys.SYNC_WIFI_ONLY] ?: false }
     val syncChargingOnly: Flow<Boolean> = context.dataStore.data.map { it[Keys.SYNC_CHARGING_ONLY] ?: false }
     val webTransferEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.WEB_TRANSFER_ENABLED] ?: false }
@@ -277,6 +281,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         if (it[Keys.LAYOUT_MODE] == null) it[Keys.LAYOUT_MODE] = "GRID"
     }
     suspend fun setShowRecentlyPlayed(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_RECENTLY_PLAYED] = enabled }
+    suspend fun setShowAllTitles(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_ALL_TITLES] = enabled }
     suspend fun setShowFavorites(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_FAVORITES] = enabled }
     suspend fun setShowRetroAchievements(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_RETRO_ACHIEVEMENTS] = enabled }
     suspend fun setShowStatusIcons(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_STATUS_ICONS] = enabled }
@@ -304,6 +309,11 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     suspend fun setCardColorScheme(scheme: String) = context.dataStore.edit { it[Keys.CARD_COLOR_SCHEME] = scheme }
     suspend fun setCardMonoColor(argb: Int) = context.dataStore.edit { it[Keys.CARD_MONO_COLOR] = argb }
     suspend fun setSaveSyncEnabled(enabled: Boolean) = context.dataStore.edit { it[Keys.SAVE_SYNC_ENABLED] = enabled }
+    /** Two sync apps on the same saves cause conflicts, so turning this on turns Save Sync off with it. */
+    suspend fun setUsesOwnSyncthing(v: Boolean) = context.dataStore.edit {
+        it[Keys.USES_OWN_SYNCTHING] = v
+        if (v) it[Keys.SAVE_SYNC_ENABLED] = false
+    }
     suspend fun setSyncWifiOnly(v: Boolean) = context.dataStore.edit { it[Keys.SYNC_WIFI_ONLY] = v }
     suspend fun setSyncChargingOnly(v: Boolean) = context.dataStore.edit { it[Keys.SYNC_CHARGING_ONLY] = v }
     suspend fun setWebTransferEnabled(enabled: Boolean) = context.dataStore.edit { it[Keys.WEB_TRANSFER_ENABLED] = enabled }
