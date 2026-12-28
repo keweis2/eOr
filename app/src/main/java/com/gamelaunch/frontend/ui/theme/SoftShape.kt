@@ -64,19 +64,19 @@ fun softColors(background: Color, fill: Color? = null): SoftColors {
 }
 
 /**
- * Soft colours for a control near the bottom of an [AmbientBackground] page. Without a photo the
+ * Soft colours for the Home tabs, which lie near the top of an [AmbientBackground] page. Without a photo the
  * control is see-through, so it matches the page exactly. A photo is too busy for that, so there it
  * gets the photo's average colour in that area.
  */
 @Composable
-fun bottomSoftColors(patternSubdued: Boolean): SoftColors {
+fun tabSoftColors(patternSubdued: Boolean): SoftColors {
     val dark = LocalDarkMode.current
     val page = if (dark) NavyBg else LightBg
     val wallpaper = LocalEorTheme.current.wallpaper
     val photo = LocalThemeWallpaper.current.takeIf { wallpaper != null }
     val config = LocalConfiguration.current
     val aspect = config.screenWidthDp / config.screenHeightDp.coerceAtLeast(1).toFloat()
-    val photoColor = remember(photo, aspect) { photo?.let { averageBottomColor(it, aspect) } }
+    val photoColor = remember(photo, aspect) { photo?.let { averageTabColor(it, aspect) } }
     return remember(page, photoColor, wallpaper, patternSubdued, dark) {
         if (photoColor == null) softColors(page)
         else {
@@ -86,19 +86,19 @@ fun bottomSoftColors(patternSubdued: Boolean): SoftColors {
     }
 }
 
-/** Average colour of the lowest fifth of [image], as cropped by the page background to [aspect]. */
-internal fun averageBottomColor(image: ImageBitmap, aspect: Float): Color {
+/** Average colour of [image] around the Home tabs, under the header, as cropped by the page background to [aspect]. */
+internal fun averageTabColor(image: ImageBitmap, aspect: Float): Color {
     val bitmap = image.asAndroidBitmap()
     val shownW = minOf(bitmap.width.toFloat(), bitmap.height * aspect)
     val shownH = minOf(bitmap.height.toFloat(), bitmap.width / aspect)
     val left = (bitmap.width - shownW) / 2f
-    val bottom = (bitmap.height + shownH) / 2f
+    val top = (bitmap.height - shownH) / 2f
     var r = 0f; var g = 0f; var b = 0f
     val columns = 24
     val rows = 6
     for (row in 0 until rows) for (column in 0 until columns) {
         val x = left + shownW * (column + 0.5f) / columns
-        val y = bottom - shownH * 0.2f * (row + 0.5f) / rows
+        val y = top + shownH * (0.08f + 0.2f * (row + 0.5f) / rows)
         val pixel = Color(bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1)))
         r += pixel.red; g += pixel.green; b += pixel.blue
     }

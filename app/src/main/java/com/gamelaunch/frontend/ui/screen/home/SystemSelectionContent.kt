@@ -136,8 +136,9 @@ private fun SystemCarousel(
             if (showPreviewArt) (minOf(maxW, maxH) * 0.34f).coerceIn(108.dp, 150.dp)
             else (minOf(maxW, maxH) * 0.62f).coerceIn(150.dp, 320.dp)
 
-        // Room between the cards and the tabs below. It lifts the cards and the covers together.
-        val gapBelow = if (showPreviewArt) (maxH * 0.13f).coerceIn(22.dp, 56.dp) else 24.dp
+        // The smallest screens: shorter cards and tighter gaps, so the covers above keep a usable size.
+        val short = showPreviewArt && maxH < 220.dp
+        val cardHeight = if (short) (maxH * 0.52f).coerceIn(98.dp, cardSize) else cardSize
 
         Column(Modifier.fillMaxSize()) {
 
@@ -147,7 +148,8 @@ private fun SystemCarousel(
                 SystemPreviewFan(
                     previewArt        = previewArt,
                     focusedPlatformId = focused,
-                    modifier          = Modifier.weight(1f).fillMaxWidth()
+                    // On square screens the center cover would otherwise touch the tabs above it.
+                    modifier          = Modifier.weight(1f).fillMaxWidth().padding(top = if (short) 6.dp else 12.dp)
                 )
             }
 
@@ -155,11 +157,10 @@ private fun SystemCarousel(
             // dual-screen so it fills the space the fan used to take.
             LazyRow(
                 state = listState,
-                // The gap is inside the row, so the selected card's shadow isn't cut off.
-                contentPadding = (if (isWide) 40.dp else 24.dp).let { PaddingValues(start = it, end = it, bottom = gapBelow) },
+                contentPadding = PaddingValues(horizontal = if (isWide) 40.dp else 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = if (showPreviewArt) Modifier.fillMaxWidth()
+                modifier = if (showPreviewArt) Modifier.fillMaxWidth().padding(bottom = if (short) 10.dp else 22.dp)
                            else Modifier.weight(1f).fillMaxWidth()
             ) {
                 itemsIndexed(platforms, key = { _, id -> id }) { index, platformId ->
@@ -169,7 +170,7 @@ private fun SystemCarousel(
                         playtimeMs = playtime[platformId] ?: 0L,
                         isFocused = index == focusedIndex,
                         color = tileColor(index),
-                        modifier = Modifier.width(cardSize).height(cardSize),
+                        modifier = Modifier.width(cardSize).height(cardHeight),
                         iconSize = 38,
                         onClick = { onSystemClick(platformId) }
                     )

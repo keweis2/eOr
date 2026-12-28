@@ -132,7 +132,7 @@ internal fun fitTabs(available: Float, nameWidths: List<Float>, selected: Int): 
 }
 
 /**
- * Home's tabs, centred at the bottom of the page: a raised pill for each tab, with the selected one
+ * Home's tabs, centred above the page's content: a raised pill for each tab, with the selected one
  * pushed in. They have the page's own colour; bold text and an accent dot mark the selected tab too,
  * because soft shadows alone are hard to see on a small screen.
  */

@@ -53,7 +53,7 @@ import com.gamelaunch.frontend.ui.theme.NavyBg
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.TileText
-import com.gamelaunch.frontend.ui.theme.bottomSoftColors
+import com.gamelaunch.frontend.ui.theme.tabSoftColors
 import com.gamelaunch.frontend.ui.theme.glassChip
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 
@@ -108,7 +108,7 @@ internal fun HomeScreen(
             ) {
                 Column(Modifier.fillMaxSize()) {
 
-                    // ── Header ────────────────────────────────────────────
+                    // ── Header + mode tabs ─────────────────────────────────
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
@@ -260,6 +260,19 @@ internal fun HomeScreen(
                                 }
                             }
                         }
+
+                        // Tabs sit above the content on single- and dual-screen alike, and hide inside a system.
+                        if (!inSystem) {
+                            HomeTabBar(
+                                tabs = visibleHomeTabs(state, showAppsTab),
+                                selected = state.topTab,
+                                colors = tabSoftColors(patternSubdued),
+                                onSelect = { tab ->
+                                    actions.selectTopTab(tab)
+                                    if (tab == TopTab.APPS) actions.refreshApps()
+                                }
+                            )
+                        }
                     }
 
                     // ── Content ────────────────────────────────────────────
@@ -276,19 +289,6 @@ internal fun HomeScreen(
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
                             emptyPage = emptyPage,
-                        )
-                    }
-
-                    // Inside a system the list takes the whole height, on one screen and on two.
-                    if (!inSystem) {
-                        HomeTabBar(
-                            tabs = visibleHomeTabs(state, showAppsTab),
-                            selected = state.topTab,
-                            colors = bottomSoftColors(patternSubdued),
-                            onSelect = { tab ->
-                                actions.selectTopTab(tab)
-                                if (tab == TopTab.APPS) actions.refreshApps()
-                            }
                         )
                     }
 
