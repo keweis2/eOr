@@ -1,6 +1,7 @@
 package com.gamelaunch.frontend.ui.screen.friends
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,9 @@ import coil.compose.AsyncImage
 import com.gamelaunch.frontend.domain.friends.Friend
 import com.gamelaunch.frontend.domain.model.raAvatarUrl
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
+import com.gamelaunch.frontend.ui.screen.home.ScrollTabControls
 import com.gamelaunch.frontend.ui.theme.BrandBlue
+import com.gamelaunch.frontend.ui.theme.FocusRing
 import com.gamelaunch.frontend.ui.theme.IceWhite
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
 import com.gamelaunch.frontend.ui.theme.SteelGray
@@ -60,6 +63,7 @@ private val Gold = Color(0xFFFFC04D)
 @Composable
 fun FriendsScreen(
     onGoToSettings: () -> Unit,
+    controls: ScrollTabControls,
     modifier: Modifier = Modifier,
     viewModel: FriendsViewModel = hiltViewModel()
 ) {
@@ -67,12 +71,16 @@ fun FriendsScreen(
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
+    // The only button here is the way into Settings; it exists when empty or when requests wait.
+    if (ui.active.isEmpty() || ui.incoming.isNotEmpty()) controls.PrimaryAction(onGoToSettings)
+
     if (ui.active.isEmpty() && ui.incoming.isEmpty()) {
         EmptyFriends(onGoToSettings, modifier)
         return
     }
 
     LazyColumn(
+        state = controls.listState,
         modifier = modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 12.dp)
@@ -85,7 +93,7 @@ fun FriendsScreen(
                     colors = CardDefaults.elevatedCardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().border(2.5.dp, FocusRing, RoundedCornerShape(14.dp))
                 ) {
                     Text(
                         "${ui.incoming.size} friend request${if (ui.incoming.size == 1) "" else "s"} — open Settings ▸ Friends to accept",
@@ -191,7 +199,7 @@ private fun EmptyFriends(onGoToSettings: () -> Unit, modifier: Modifier) {
                 color = textSecondary
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onGoToSettings) {
+            Button(onClick = onGoToSettings, modifier = Modifier.border(2.5.dp, FocusRing, CircleShape)) {
                 Text("Open Settings", fontWeight = FontWeight.SemiBold)
             }
         }

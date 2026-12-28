@@ -31,6 +31,9 @@ internal class HomeScreenState {
     var unlockError by mutableStateOf<String?>(null)
     var isFocused by mutableStateOf(false)
 
+    val friendsControls = ScrollTabControls()
+    val achievementsControls = ScrollTabControls()
+
     val focusRequester = FocusRequester()
     var heldDirection by mutableStateOf<Key?>(null)
         private set

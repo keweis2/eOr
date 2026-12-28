@@ -189,11 +189,13 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
         state.topTab == TopTab.FRIENDS ->
             com.gamelaunch.frontend.ui.screen.friends.FriendsScreen(
                 onGoToSettings = onSettingsClick,
+                controls       = friendsControls,
                 modifier       = Modifier.fillMaxSize()
             )
 
         else -> RetroAchievementsScreen(
             onGoToSettings = onSettingsClick,
+            controls       = achievementsControls,
             modifier       = Modifier.fillMaxSize()
         )
     }

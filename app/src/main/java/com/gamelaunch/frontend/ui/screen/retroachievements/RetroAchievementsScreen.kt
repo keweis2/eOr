@@ -1,6 +1,7 @@
 package com.gamelaunch.frontend.ui.screen.retroachievements
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.gamelaunch.frontend.domain.model.RaProfile
 import com.gamelaunch.frontend.domain.model.RaRecentGame
+import com.gamelaunch.frontend.ui.screen.home.ScrollTabControls
 import com.gamelaunch.frontend.ui.theme.BrandBlue
+import com.gamelaunch.frontend.ui.theme.FocusRing
 import com.gamelaunch.frontend.ui.theme.IceWhite
 import com.gamelaunch.frontend.ui.theme.tileColor
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
@@ -61,6 +65,7 @@ private val Green = Color(0xFF4CAF50)
 @Composable
 fun RetroAchievementsScreen(
     onGoToSettings: () -> Unit,
+    controls: ScrollTabControls,
     modifier: Modifier = Modifier,
     viewModel: RetroAchievementsViewModel = hiltViewModel()
 ) {
@@ -69,13 +74,20 @@ fun RetroAchievementsScreen(
     val textPrimary   = if (darkMode) IceWhite  else TileText
     val textSecondary = if (darkMode) SteelGray else TileSub
 
+    // What A does, matching the button that carries the focus ring in each state.
+    when (state) {
+        is RaScreenState.NotConfigured, is RaScreenState.LoadedBasic -> controls.PrimaryAction(onGoToSettings)
+        is RaScreenState.Error, is RaScreenState.Loaded -> controls.PrimaryAction(viewModel::refresh)
+        is RaScreenState.Loading -> Unit
+    }
+
     Box(modifier.fillMaxSize()) {
         when (val s = state) {
             is RaScreenState.NotConfigured -> NotConfiguredContent(textPrimary, textSecondary, onGoToSettings)
             is RaScreenState.Loading       -> LoadingContent()
             is RaScreenState.Error         -> ErrorContent(s.message, textPrimary, textSecondary, viewModel::refresh)
-            is RaScreenState.LoadedBasic   -> LoadedContent(s.profile, emptyList(), textPrimary, textSecondary, darkMode, viewModel::refresh, basicMode = true, onGoToSettings = onGoToSettings)
-            is RaScreenState.Loaded        -> LoadedContent(s.profile, s.recentGames, textPrimary, textSecondary, darkMode, viewModel::refresh, basicMode = false, onGoToSettings = onGoToSettings)
+            is RaScreenState.LoadedBasic   -> LoadedContent(s.profile, emptyList(), textPrimary, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = true, onGoToSettings = onGoToSettings)
+            is RaScreenState.Loaded        -> LoadedContent(s.profile, s.recentGames, textPrimary, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = false, onGoToSettings = onGoToSettings)
         }
     }
 }
@@ -102,6 +114,7 @@ private fun NotConfiguredContent(textPrimary: Color, textSecondary: Color, onGoT
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .background(BrandBlue)
+                .border(2.5.dp, FocusRing, RoundedCornerShape(50))
                 .clickable { onGoToSettings() }
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
@@ -129,7 +142,7 @@ private fun ErrorContent(message: String, textPrimary: Color, textSecondary: Col
         Spacer(Modifier.height(8.dp))
         Text(message, style = MaterialTheme.typography.bodySmall, color = textSecondary)
         Spacer(Modifier.height(16.dp))
-        IconButton(onClick = onRetry) {
+        IconButton(onClick = onRetry, modifier = Modifier.border(2.5.dp, FocusRing, CircleShape)) {
             Icon(Icons.Default.Refresh, contentDescription = "Retry", tint = BrandBlue, modifier = Modifier.size(32.dp))
         }
     }
@@ -143,15 +156,17 @@ private fun LoadedContent(
     textSecondary: Color,
     darkMode: Boolean,
     onRefresh: () -> Unit,
+    listState: LazyListState,
     basicMode: Boolean,
     onGoToSettings: () -> Unit
 ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item { ProfileHeader(profile, textPrimary, textSecondary, onRefresh) }
+        item { ProfileHeader(profile, textPrimary, textSecondary, onRefresh, refreshHighlighted = !basicMode) }
         item { Spacer(Modifier.height(4.dp)) }
 
         if (basicMode) {
@@ -179,6 +194,7 @@ private fun AddKeyHint(textPrimary: Color, textSecondary: Color, onGoToSettings:
         modifier = Modifier
             .fillMaxWidth()
             .glassTile(RoundedCornerShape(16.dp), color = BrandBlue)
+            .border(2.5.dp, FocusRing, RoundedCornerShape(16.dp))
             .clickable { onGoToSettings() }
             .padding(16.dp)
     ) {
@@ -197,7 +213,7 @@ private fun AddKeyHint(textPrimary: Color, textSecondary: Color, onGoToSettings:
 }
 
 @Composable
-private fun ProfileHeader(profile: RaProfile, textPrimary: Color, textSecondary: Color, onRefresh: () -> Unit) {
+private fun ProfileHeader(profile: RaProfile, textPrimary: Color, textSecondary: Color, onRefresh: () -> Unit, refreshHighlighted: Boolean) {
     val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
@@ -233,7 +249,10 @@ private fun ProfileHeader(profile: RaProfile, textPrimary: Color, textSecondary:
                 Text(status, style = MaterialTheme.typography.labelSmall, color = textSecondary)
             }
         }
-        IconButton(onClick = onRefresh) {
+        IconButton(
+            onClick = onRefresh,
+            modifier = if (refreshHighlighted) Modifier.border(2.5.dp, FocusRing, CircleShape) else Modifier
+        ) {
             Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = textSecondary, modifier = Modifier.size(20.dp))
         }
     }

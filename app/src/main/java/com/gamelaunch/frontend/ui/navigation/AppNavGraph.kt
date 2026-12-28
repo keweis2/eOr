@@ -101,7 +101,7 @@ fun AppNavGraph(
         composable(Screen.Home.route) {
             HomeRoute(
                 onGameClick = { gameId ->
-                    navController.navigate(Screen.GameDetail.route(gameId))
+                    navController.navigate(Screen.GameDetail.route(gameId)) { launchSingleTop = true }
                 },
                 onSettingsClick = {
                     if (canAccessProtectedRoutes) navController.navigate(Screen.Settings.route)
@@ -147,7 +147,9 @@ fun AppNavGraph(
                     // No entry beneath the index means first-launch setup: show the "Library"
                     // finish button instead of a back arrow (mirrors the old SettingsScreen).
                     val hasPreviousScreen = navController.previousBackStackEntry != null
-                    val settingsEntry = navController.getBackStackEntry(Screen.Settings.route)
+                    // Remembered: this page still recomposes while it animates out after Back, when the
+                    // entry has already left the stack and looking it up again would crash.
+                    val settingsEntry = remember { navController.getBackStackEntry(Screen.Settings.route) }
                     val setup = remember(settingsEntry) {
                         settingsEntry.savedStateHandle.get<Boolean>(SETTINGS_SETUP_KEY)
                             ?: (!hasPreviousScreen).also {

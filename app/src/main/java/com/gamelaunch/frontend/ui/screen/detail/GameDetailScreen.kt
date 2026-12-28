@@ -20,6 +20,7 @@ import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,6 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -63,7 +63,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -76,6 +75,15 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.animateScrollBy
+import kotlinx.coroutines.launch
 import androidx.compose.ui.input.key.type
 import com.gamelaunch.frontend.ui.component.PlaytimeWeekChart
 import com.gamelaunch.frontend.ui.component.formatPlaytime
@@ -100,6 +108,7 @@ import com.gamelaunch.frontend.ui.component.VideoPlayer
 import com.gamelaunch.frontend.ui.dualscreen.LocalExternalAppSessionActive
 import com.gamelaunch.frontend.ui.theme.AmbientBackground
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
+import com.gamelaunch.frontend.ui.theme.FocusRing
 import com.gamelaunch.frontend.ui.theme.NeonPurple
 import com.gamelaunch.frontend.ui.theme.ThemedScreen
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
@@ -120,6 +129,13 @@ fun GameDetailScreen(
     var showLaunchMenu by remember { mutableStateOf(false) }
     var launchMenuIndex by remember { mutableStateOf(0) }
     val dualScreen = LocalDualScreenActive.current
+    // The page itself holds focus until the d-pad is used; the first press then picks a button, and
+    // Compose's own focus search takes over from there.
+    val scope = rememberCoroutineScope()
+    var pageFocused by remember { mutableStateOf(false) }
+    val backFocus = remember { FocusRequester() }
+    val favoriteFocus = remember { FocusRequester() }
+    val playFocus = remember { FocusRequester() }
     val focusModifier = rememberDetailFocusModifier(!state.isLoading && state.game != null)
 
     // Once the game has been removed, leave the detail screen — it no longer exists.
@@ -144,15 +160,58 @@ fun GameDetailScreen(
         val game  = state.game  ?: return@Scaffold
         val media = state.media
 
+        val launchError = state.launchError
+        val coreHint = state.coreHint
+        val popup = when {
+            showRemoveConfirm && !isLocked -> DetailPopup(
+                title = "Remove from library?",
+                text = "\"${game.title}\" will be removed from your library and won't come back " +
+                    "on the next scan. This doesn't delete any files on your device.",
+                confirmLabel = "Remove",
+                onConfirm = {
+                    showRemoveConfirm = false
+                    viewModel.removeFromLibrary()
+                },
+                dismissLabel = "Cancel",
+                onDismiss = { showRemoveConfirm = false },
+                confirmFirst = false,
+            )
+            launchError != null -> DetailPopup(
+                title = "Cannot Launch Game",
+                text = launchError,
+                confirmLabel = "OK",
+                onConfirm = viewModel::dismissError,
+                onDismiss = viewModel::dismissError,
+            )
+            coreHint != null -> DetailPopup(
+                title = "Needs a RetroArch core",
+                text = "${coreHint.systemName} games run in RetroArch with the \"${coreHint.coreName}\" core, " +
+                    "which some RetroArch builds don't include. If the game opens to a black " +
+                    "screen, install it in RetroArch: Main Menu → Online Updater → Core Downloader.",
+                confirmLabel = "Launch",
+                onConfirm = viewModel::confirmCoreHint,
+                dismissLabel = "Cancel",
+                onDismiss = viewModel::dismissCoreHint,
+            )
+            else -> null
+        }
+        var popupConfirmFocused by remember(popup?.title) { mutableStateOf(popup?.confirmFirst ?: true) }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .onFocusChanged { pageFocused = it.isFocused }
                 .then(focusModifier)
-                .onKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                    // The Launch on menu is drawn in this screen (not a dialog window, which doesn't
-                    // take controller focus on a secondary display), so it is driven from here.
-                    if (showLaunchMenu) {
+                // Popups are drawn in this screen (not in a dialog window, which doesn't take controller
+                // focus on a secondary display). Preview runs before a focused button sees the key, so
+                // an open popup gets every press and nothing behind it can react.
+                .onPreviewKeyEvent { event ->
+                    if (popup == null && !showLaunchMenu) return@onPreviewKeyEvent false
+                    // Ignore auto-repeat so holding the button that opened a popup can't also answer it.
+                    if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
+                    if (popup != null) {
+                        popupConfirmFocused = popup.press(event.key, popupConfirmFocused)
+                    } else {
                         when (event.key) {
                             Key.DirectionUp -> launchMenuIndex = (launchMenuIndex - 1).coerceAtLeast(0)
                             Key.DirectionDown -> launchMenuIndex = (launchMenuIndex + 1).coerceAtMost(LaunchMenuOptions.lastIndex)
@@ -163,10 +222,20 @@ fun GameDetailScreen(
                             GamepadB, Key.Back, Key.ButtonSelect -> showLaunchMenu = false
                             else -> Unit
                         }
-                        return@onKeyEvent true
                     }
+                    true
+                }
+                .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (event.key) {
-                        GamepadA, Key.DirectionCenter -> { viewModel.launchGame(); true }
+                        Key.DirectionUp, Key.DirectionRight -> pageFocused.also { if (it) favoriteFocus.requestFocus() }
+                        Key.DirectionLeft -> pageFocused.also { if (it) backFocus.requestFocus() }
+                        Key.DirectionDown -> pageFocused.also { if (it) playFocus.requestFocus() }
+                        GamepadA, Key.DirectionCenter -> {
+                            // Holding A must not launch again and again.
+                            if (event.nativeKeyEvent.repeatCount == 0) viewModel.launchGame()
+                            true
+                        }
                         GamepadB, Key.Back            -> { onBack(); true }
                         GamepadY                      -> { viewModel.toggleFavorite(); true }
                         // Dual-screen: Select opens the per-game "Launch on" menu.
@@ -193,7 +262,8 @@ fun GameDetailScreen(
                     RoundIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        onClick = onBack
+                        onClick = onBack,
+                        modifier = Modifier.focusRequester(backFocus)
                     )
                     Spacer(Modifier.height(14.dp))
                     AsyncGameArtwork(
@@ -235,10 +305,27 @@ fun GameDetailScreen(
                     Spacer(Modifier.height(14.dp))
 
                     // Scrollable description + info so long synopses don't push the layout.
+                    // Focusable so the d-pad can scroll it; at either end the press moves on as usual.
+                    val infoScroll = rememberScrollState()
+                    var infoFocused by remember { mutableStateOf(false) }
+                    val infoStepPx = with(LocalDensity.current) { 56.dp.toPx() }
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .verticalScroll(rememberScrollState())
+                            .onFocusChanged { infoFocused = it.isFocused }
+                            .then(if (infoFocused) Modifier.border(2.dp, FocusRing, RoundedCornerShape(10.dp)) else Modifier)
+                            .onKeyEvent { event ->
+                                val step = when (event.key) {
+                                    Key.DirectionDown -> if (infoScroll.canScrollForward) infoStepPx else 0f
+                                    Key.DirectionUp -> if (infoScroll.canScrollBackward) -infoStepPx else 0f
+                                    else -> 0f
+                                }
+                                if (!infoFocused || step == 0f || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                                scope.launch { infoScroll.animateScrollBy(step) }
+                                true
+                            }
+                            .focusable()
+                            .verticalScroll(infoScroll)
                     ) {
                         game.description?.let { desc ->
                             Text(
@@ -313,7 +400,8 @@ fun GameDetailScreen(
                             icon = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = if (state.isFavorite) "Remove favorite" else "Add favorite",
                             tint = if (state.isFavorite) favoritePink else null,
-                            onClick = viewModel::toggleFavorite
+                            onClick = viewModel::toggleFavorite,
+                            modifier = Modifier.focusRequester(favoriteFocus)
                         )
                         if (!isLocked) {
                             RoundIconButton(
@@ -357,6 +445,7 @@ fun GameDetailScreen(
                     Spacer(Modifier.height(14.dp))
 
                     // Material 3 PLAY button
+                    var playFocused by remember { mutableStateOf(false) }
                     Button(
                         onClick = viewModel::launchGame,
                         shape = RoundedCornerShape(27.dp),
@@ -367,6 +456,9 @@ fun GameDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp)
+                            .focusRequester(playFocus)
+                            .onFocusChanged { playFocused = it.isFocused }
+                            .then(if (playFocused) Modifier.border(3.dp, FocusRing, RoundedCornerShape(27.dp)) else Modifier)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -395,58 +487,7 @@ fun GameDetailScreen(
             )
         }
 
-        state.coreHint?.let { hint ->
-            AlertDialog(
-                onDismissRequest = viewModel::dismissCoreHint,
-                title = { Text("Needs a RetroArch core") },
-                text = {
-                    Text(
-                        "${hint.systemName} games run in RetroArch with the \"${hint.coreName}\" core, " +
-                        "which some RetroArch builds don't include. If the game opens to a black " +
-                        "screen, install it in RetroArch: Main Menu → Online Updater → Core Downloader."
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = viewModel::confirmCoreHint) { Text("Launch") }
-                },
-                dismissButton = {
-                    TextButton(onClick = viewModel::dismissCoreHint) { Text("Cancel") }
-                }
-            )
-        }
-
-        state.launchError?.let { error ->
-            AlertDialog(
-                onDismissRequest = viewModel::dismissError,
-                title = { Text("Cannot Launch Game") },
-                text  = { Text(error) },
-                confirmButton = {
-                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
-                }
-            )
-        }
-
-        if (showRemoveConfirm && !isLocked) {
-            AlertDialog(
-                onDismissRequest = { showRemoveConfirm = false },
-                title = { Text("Remove from library?") },
-                text  = {
-                    Text(
-                        "\"${game.title}\" will be removed from your library and won't come back " +
-                        "on the next scan. This doesn't delete any files on your device."
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showRemoveConfirm = false
-                        viewModel.removeFromLibrary()
-                    }) { Text("Remove") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showRemoveConfirm = false }) { Text("Cancel") }
-                }
-            )
-        }
+        popup?.let { DetailPopupCard(it, confirmFocused = popupConfirmFocused) }
     }
     }
     }
@@ -575,13 +616,25 @@ private fun RoundIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     tint: Color? = null
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(40.dp)
+        // Clickable surfaces ignore the gamepad A button, so without this A would fall through to
+        // the page and launch the game while this button is highlighted.
+        modifier = modifier
+            .size(40.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .then(if (focused) Modifier.border(2.5.dp, FocusRing, CircleShape) else Modifier)
+            .onKeyEvent { event ->
+                if (event.key != GamepadA) return@onKeyEvent false
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) onClick()
+                true
+            }
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Icon(
@@ -598,6 +651,8 @@ private fun RoundIconButton(
 private fun MetaChip(label: String) {
     AssistChip(
         onClick = {},
+        // A label, not a button: keep the d-pad from stopping on it.
+        modifier = Modifier.focusProperties { canFocus = false },
         label = {
             Text(
                 text = label,

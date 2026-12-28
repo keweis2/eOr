@@ -1,5 +1,7 @@
 package com.gamelaunch.frontend.ui.screen.home
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import com.gamelaunch.frontend.platform.display.DualScreenDevices
 
 import androidx.compose.foundation.focusable
@@ -204,6 +206,16 @@ fun HomeRoute(
         val towardArtwork = if (artworkOnTop) Key.DirectionUp else Key.DirectionDown
         val towardMenu = if (artworkOnTop) Key.DirectionDown else Key.DirectionUp
 
+        val scrollStepPx = with(LocalDensity.current) { 72.dp.toPx() }
+        // Left/Right are consumed too, so focus never wanders onto a button that A can't press.
+        fun scrollTab(controls: ScrollTabControls, key: Key): Boolean {
+            when (key) {
+                Key.DirectionUp   -> scope.launch { controls.scroll(-1, scrollStepPx) }
+                Key.DirectionDown -> scope.launch { controls.scroll(+1, scrollStepPx) }
+            }
+            return true
+        }
+
         fun moveDirection(key: Key): Boolean = when (state.topTab) {
             TopTab.GAMES -> if (!state.gameViewActive) {
                 when {
@@ -260,8 +272,8 @@ fun HomeRoute(
                 when (key) {
                     Key.DirectionLeft  -> { recentFocusIndex = (recentFocusIndex - 1).coerceAtLeast(0); true }
                     Key.DirectionRight -> { recentFocusIndex = (recentFocusIndex + 1).coerceAtMost(n - 1); true }
-                    Key.DirectionUp    -> { (recentFocusIndex - gameGridColumns).let { if (it >= 0) recentFocusIndex = it }; true }
-                    Key.DirectionDown  -> { (recentFocusIndex + gameGridColumns).let { if (it < n) recentFocusIndex = it }; true }
+                    Key.DirectionUp    -> { (recentFocusIndex - recentGridColumns).let { if (it >= 0) recentFocusIndex = it }; true }
+                    Key.DirectionDown  -> { (recentFocusIndex + recentGridColumns).let { if (it < n) recentFocusIndex = it }; true }
                     else -> false
                 }
             }
@@ -285,8 +297,8 @@ fun HomeRoute(
                     else -> false
                 }
             }
-            TopTab.RETROACHIEVEMENTS -> false
-            TopTab.FRIENDS -> false
+            TopTab.RETROACHIEVEMENTS -> scrollTab(achievementsControls, key)
+            TopTab.FRIENDS -> scrollTab(friendsControls, key)
         }
 
         // Hold a direction to keep moving: first press fires immediately, then after a short delay
@@ -329,6 +341,9 @@ fun HomeRoute(
                     return@onKeyEvent false
                 }
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                // Holding a button is one press: repeats would stack several copies of the game page.
+                if (event.nativeKeyEvent.repeatCount > 0 && (key == GamepadA || key == Key.DirectionCenter ||
+                        key == Key.Enter || key == GamepadStart)) return@onKeyEvent true
 
                 // ── Game-grid quick menu (opened with Select): it captures all input ──
                 if (showGameOptions) {
@@ -446,9 +461,15 @@ fun HomeRoute(
                         else -> false
                     }
 
-                    // ══ RETROACHIEVEMENTS ════════════════════════════
-                    TopTab.RETROACHIEVEMENTS -> false
-                    TopTab.FRIENDS -> false
+                    // ══ RETROACHIEVEMENTS / FRIENDS ══════════════════
+                    TopTab.RETROACHIEVEMENTS, TopTab.FRIENDS -> when (key) {
+                        GamepadA, Key.DirectionCenter, Key.Enter -> {
+                            val controls = if (state.topTab == TopTab.FRIENDS) friendsControls else achievementsControls
+                            controls.primaryAction?.invoke()
+                            true
+                        }
+                        else -> false
+                    }
                 }
             }
         HomeScreen(
