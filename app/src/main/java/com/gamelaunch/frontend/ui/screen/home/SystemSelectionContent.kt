@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.graphics.ColorFilter
 import com.gamelaunch.frontend.ui.component.rememberTrimmedIcon
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
@@ -160,6 +161,8 @@ private fun SystemCarousel(
                         isFocused = index == focusedIndex,
                         colors = cardColors,
                         modifier = Modifier.width(cardSize).height(cardHeight),
+                        // Room for the widest and the tallest icons; each keeps its own shape within it.
+                        iconSize = DpSize(cardSize * 0.58f, cardHeight * 0.48f),
                         nameSize = if (showPreviewArt) 12.sp else 14.sp,
                         onClick = { onSystemClick(platformId) }
                     )
@@ -332,6 +335,7 @@ private fun SystemCard(
     colors: SoftColors,
     modifier: Modifier,
     onClick: () -> Unit,
+    iconSize: DpSize,
     nameSize: TextUnit
 ) {
     val scale = rememberSelectionScale(
@@ -365,15 +369,16 @@ private fun SystemCard(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
-            // The icon is what people look for, so it gets all the room the name leaves.
             val illustration = platformIcon(platformId)
-            Image(
-                painter = rememberTrimmedIcon(illustration ?: platformPadIcon(platformId)),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = if (illustration == null) ColorFilter.tint(colors.text) else null,
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Image(
+                    painter = rememberTrimmedIcon(illustration ?: platformPadIcon(platformId)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = if (illustration == null) ColorFilter.tint(colors.text) else null,
+                    modifier = Modifier.size(iconSize)
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 text = platformDisplayName(platformId),
