@@ -22,6 +22,8 @@ interface SettingsRepository {
     val showFavorites: Flow<Boolean>
     val showRetroAchievements: Flow<Boolean>
     val showStatusIcons: Flow<Boolean>
+    /** The card with your play time after a game. */
+    val showWelcomeBack: Flow<Boolean>
     /** Use ES-DE's 3D box renders (`3dboxes`) as box art before 2D covers. */
     val prefer3dBoxes: Flow<Boolean>
     val topScreenImage: Flow<TopScreenImage>
@@ -90,6 +92,7 @@ interface SettingsRepository {
     suspend fun setShowFavorites(enabled: Boolean)
     suspend fun setShowRetroAchievements(enabled: Boolean)
     suspend fun setShowStatusIcons(enabled: Boolean)
+    suspend fun setShowWelcomeBack(enabled: Boolean)
     suspend fun setPrefer3dBoxes(enabled: Boolean)
     suspend fun setTopScreenImage(mode: TopScreenImage)
     suspend fun setTopScreenBlank(blank: Boolean)

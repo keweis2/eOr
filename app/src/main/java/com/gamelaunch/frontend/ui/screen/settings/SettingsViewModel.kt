@@ -85,6 +85,7 @@ data class SettingsUiState(
     val showFavorites: Boolean = true,
     val showRetroAchievements: Boolean = true,
     val showStatusIcons: Boolean = true,
+    val showWelcomeBack: Boolean = true,
     val prefer3dBoxes: Boolean = false,
     val topScreenImage: com.gamelaunch.frontend.ui.dualscreen.TopScreenImage =
         com.gamelaunch.frontend.ui.dualscreen.TopScreenImage.MARQUEE,
@@ -235,6 +236,9 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            settingsRepository.showWelcomeBack.collect { show -> _uiState.update { it.copy(showWelcomeBack = show) } }
+        }
+        viewModelScope.launch {
             settingsRepository.showStatusIcons.collect { show ->
                 _uiState.update { it.copy(showStatusIcons = show) }
             }
@@ -368,6 +372,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowFavorites(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowFavorites(enabled) }
+    }
+
+    fun setShowWelcomeBack(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowWelcomeBack(enabled) }
     }
 
     fun setShowStatusIcons(enabled: Boolean) {

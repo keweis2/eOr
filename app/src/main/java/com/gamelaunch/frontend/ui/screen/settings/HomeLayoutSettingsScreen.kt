@@ -251,6 +251,11 @@ private fun HomeScreenSectionsSection(state: SettingsUiState, viewModel: Setting
             checked = state.showStatusIcons,
             onCheckedChange = viewModel::setShowStatusIcons
         )
+        CardSwitchRow(
+            label = "Welcome-back card after a game",
+            checked = state.showWelcomeBack,
+            onCheckedChange = viewModel::setShowWelcomeBack
+        )
     }
 }
 

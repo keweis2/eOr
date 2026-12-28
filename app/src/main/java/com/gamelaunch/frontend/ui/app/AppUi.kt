@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -28,6 +31,8 @@ import com.gamelaunch.frontend.ui.navigation.Screen
 import com.gamelaunch.frontend.ui.navigation.backOrHome
 import com.gamelaunch.frontend.ui.singlescreen.SingleScreenUi
 import com.gamelaunch.frontend.ui.systemui.SystemNavigationLockHost
+import com.gamelaunch.frontend.ui.welcomeback.WelcomeBackCard
+import com.gamelaunch.frontend.ui.welcomeback.WelcomeBackViewModel
 
 /**
  * UI boundary between the existing single-screen experience and the dual-screen experience.
@@ -135,6 +140,15 @@ fun AppUi(
                     )
                 }
             }
+
+            val welcomeBack: WelcomeBackViewModel = hiltViewModel()
+            val welcomeBackCard by welcomeBack.card.collectAsStateWithLifecycle()
+            val bannerShown = update != null || emulatorUpdates.isNotEmpty()
+            WelcomeBackCard(
+                card = welcomeBackCard.takeIf { ready && !inOnboarding && !bannerShown },
+                onDone = welcomeBack::dismiss,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
 
             if (mode == AppUiMode.DUAL_SCREEN) {
                 DualScreenExternalAppOverlay(dimBottomScreen, nowPlaying)
