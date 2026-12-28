@@ -12,8 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.gamelaunch.frontend.R
 
 // ── Palette ─────────────────────────────────────────────────────────────────
 // Neutral text greys are fixed; the brand accents and dark surfaces come from the active
@@ -107,6 +110,27 @@ fun gameLightColorScheme(theme: EorTheme): ColorScheme {
     )
 }
 
+/**
+ * Nunito (SIL Open Font License, assets/licenses/Nunito-OFL.txt). Each weight is one step heavier
+ * than asked for, because its round strokes look light at small sizes. Letters it doesn't have, such
+ * as Japanese, come from the device's own font.
+ */
+private val Nunito = FontFamily(
+    Font(R.font.nunito_medium, FontWeight.Normal),
+    Font(R.font.nunito_bold, FontWeight.Medium),
+    Font(R.font.nunito_bold, FontWeight.SemiBold),
+    Font(R.font.nunito_extrabold, FontWeight.Bold),
+    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
+)
+
+private fun Typography.withFont(font: FontFamily) = Typography(
+    displayLarge.copy(fontFamily = font), displayMedium.copy(fontFamily = font), displaySmall.copy(fontFamily = font),
+    headlineLarge.copy(fontFamily = font), headlineMedium.copy(fontFamily = font), headlineSmall.copy(fontFamily = font),
+    titleLarge.copy(fontFamily = font), titleMedium.copy(fontFamily = font), titleSmall.copy(fontFamily = font),
+    bodyLarge.copy(fontFamily = font), bodyMedium.copy(fontFamily = font), bodySmall.copy(fontFamily = font),
+    labelLarge.copy(fontFamily = font), labelMedium.copy(fontFamily = font), labelSmall.copy(fontFamily = font),
+)
+
 private val GameTypography = Typography(
     headlineLarge  = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, letterSpacing = (-0.5).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.Bold,      fontSize = 28.sp, letterSpacing = (-0.3).sp),
@@ -120,7 +144,7 @@ private val GameTypography = Typography(
     bodyLarge      = TextStyle(fontWeight = FontWeight.Normal,    fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium     = TextStyle(fontWeight = FontWeight.Normal,    fontSize = 14.sp, lineHeight = 20.sp),
     bodySmall      = TextStyle(fontWeight = FontWeight.Normal,    fontSize = 12.sp, lineHeight = 16.sp)
-)
+).withFont(Nunito)
 
 @Composable
 fun AppTheme(
