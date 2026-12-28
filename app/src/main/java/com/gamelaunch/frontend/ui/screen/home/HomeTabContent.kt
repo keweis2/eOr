@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,13 +12,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.gamelaunch.frontend.ui.component.formatPlaytime
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.gamelaunch.frontend.domain.model.GameSort
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
+import com.gamelaunch.frontend.ui.component.EmptyPage
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.grid.GridHomeContent
@@ -43,7 +41,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
     actions: HomeActions,
     onGameClick: (Long) -> Unit,
     onGameLongClick: (Long) -> Unit,
-    onSettingsClick: () -> Unit,
+    emptyPage: HomeEmptyPage?,
 ) = with(ui) {
     val gameGridColumns = sizing.gameGridColumns
     val recentGridColumns = sizing.recentGridColumns
@@ -51,6 +49,13 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
     when {
         state.isLoading && state.topTab == TopTab.GAMES ->
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = ElectricBlue)
+
+        emptyPage != null -> EmptyPage(
+            message = emptyPage.message,
+            buttonLabel = emptyPage.buttonLabel,
+            onClick = { emptyPage.action?.let(actions.onEmptyPage) },
+            mood = emptyPage.mood,
+        )
 
         state.topTab == TopTab.GAMES && !state.gameViewActive ->
             SystemSelectionContent(
@@ -60,7 +65,6 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
                 focusedIndex    = systemFocusIndex,
                 previewArt      = state.systemPreviewArt,
                 onSystemFocused = actions.focusSystem,
-                isLocked         = isLocked,
                 onSystemClick   = { gridFocusIndex = 0; actions.enterSystem(it) },
                 modifier        = Modifier.fillMaxSize(),
                 showPreviewArt  = !dualScreen
@@ -110,14 +114,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
         }
 
         state.topTab == TopTab.RECENTLY_PLAYED ->
-            if (state.recentlyPlayed.isEmpty()) {
-                EmptyState(
-                    icon     = Icons.Default.History,
-                    title    = "No recent games",
-                    subtitle = "Games you launch will appear here",
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
+            if (state.recentlyPlayed.isNotEmpty()) {
                 val playtimeBadges = remember(state.playtimeByGame) {
                     state.playtimeByGame
                         .filterValues { it > 0 }
@@ -152,14 +149,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
             }
 
         state.topTab == TopTab.FAVORITES ->
-            if (state.favorites.isEmpty()) {
-                EmptyState(
-                    icon     = Icons.Default.Favorite,
-                    title    = "No favorites yet",
-                    subtitle = "Tap the heart on a game's detail screen to collect it here",
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
+            if (state.favorites.isNotEmpty()) {
                 GridHomeContent(
                     games              = state.favorites,
                     onGameClick        = onGameClick,
@@ -188,13 +178,15 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
 
         state.topTab == TopTab.FRIENDS ->
             com.gamelaunch.frontend.ui.screen.friends.FriendsScreen(
-                onGoToSettings = onSettingsClick,
+                onGoToSettings = { actions.openSettings(SettingsCategory.FRIENDS) },
+                isLocked       = isLocked,
                 controls       = friendsControls,
                 modifier       = Modifier.fillMaxSize()
             )
 
         else -> RetroAchievementsScreen(
-            onGoToSettings = onSettingsClick,
+            onGoToSettings = { actions.openSettings(SettingsCategory.RETRO_ACHIEVEMENTS) },
+            isLocked       = isLocked,
             controls       = achievementsControls,
             modifier       = Modifier.fillMaxSize()
         )

@@ -38,6 +38,7 @@ import com.gamelaunch.frontend.ui.screen.settings.LockedModeSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.MediaSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.RetroAchievementsSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.SaveSyncSettingsScreen
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 import com.gamelaunch.frontend.ui.screen.settings.SettingsIndexScreen
 import com.gamelaunch.frontend.ui.screen.settings.SettingsViewModel
 import com.gamelaunch.frontend.ui.screen.settings.ThemeEditorScreen
@@ -74,8 +75,11 @@ fun AppNavGraph(
     val canAccessProtectedRoutes = lockedModeState != null && !isLocked
 
     val dualScreen = LocalDualScreenActive.current
+    val settingsPanels = LocalSettingsPanels.current
     val chooseEmulator: (String) -> Unit = { platformId ->
         if (canAccessProtectedRoutes) {
+            // With two screens, start in the emulator list rather than on the settings menu.
+            settingsPanels?.selectCategory(SettingsCategory.GAMES, edit = true)
             navController.navigate(Screen.EmulatorConfig.route(platformId)) { launchSingleTop = true }
         }
     }
@@ -112,6 +116,12 @@ fun AppNavGraph(
                     if (canAccessProtectedRoutes) navController.navigate(Screen.Settings.route)
                 },
                 onChooseEmulator = chooseEmulator,
+                onOpenSettingsPage = { category ->
+                    if (canAccessProtectedRoutes) {
+                        settingsPanels?.selectCategory(category, edit = true)
+                        navController.navigate(category.route) { launchSingleTop = true }
+                    }
+                },
                 onScrapeSystem = { platformId ->
                     navController.navigate(Screen.ScrapeProgress.route(platformId))
                 },

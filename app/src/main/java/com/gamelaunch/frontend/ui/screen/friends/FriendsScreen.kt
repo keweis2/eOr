@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -44,6 +42,7 @@ import coil.compose.AsyncImage
 import com.gamelaunch.frontend.domain.friends.Friend
 import com.gamelaunch.frontend.domain.model.raAvatarUrl
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
+import com.gamelaunch.frontend.ui.component.EmptyPage
 import com.gamelaunch.frontend.ui.screen.home.ScrollTabControls
 import com.gamelaunch.frontend.ui.theme.BrandBlue
 import com.gamelaunch.frontend.ui.theme.FocusRing
@@ -64,6 +63,8 @@ private val Gold = Color(0xFFFFC04D)
 fun FriendsScreen(
     onGoToSettings: () -> Unit,
     controls: ScrollTabControls,
+    /** While locked, [onGoToSettings] asks to unlock first. */
+    isLocked: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: FriendsViewModel = hiltViewModel()
 ) {
@@ -71,11 +72,12 @@ fun FriendsScreen(
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
+    val addLabel = if (isLocked) "Unlock" else "Add a friend"
     // The only button here is the way into Settings; it exists when empty or when requests wait.
-    if (ui.active.isEmpty() || ui.incoming.isNotEmpty()) controls.PrimaryAction(if (ui.incoming.isNotEmpty()) "Requests" else "Set up", onGoToSettings)
+    if (ui.active.isEmpty() || ui.incoming.isNotEmpty()) controls.PrimaryAction(if (ui.incoming.isNotEmpty() && !isLocked) "Requests" else addLabel, onGoToSettings)
 
     if (ui.active.isEmpty() && ui.incoming.isEmpty()) {
-        EmptyFriends(onGoToSettings, modifier)
+        EmptyPage("Add a friend to see what they're playing", addLabel, onGoToSettings, modifier)
         return
     }
 
@@ -179,29 +181,6 @@ private fun FriendCard(friend: Friend, index: Int) {
                 Text("points", style = MaterialTheme.typography.labelSmall, color = textSecondary)
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun EmptyFriends(onGoToSettings: () -> Unit, modifier: Modifier) {
-    val textPrimary = MaterialTheme.colorScheme.onSurface
-    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(48.dp), tint = textSecondary)
-            Spacer(Modifier.height(12.dp))
-            Text("No friends yet", style = MaterialTheme.typography.titleMedium, color = textPrimary)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Add friends from Settings ▸ Friends to see their last-played game and Achievements score.",
-                style = MaterialTheme.typography.bodySmall,
-                color = textSecondary
-            )
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onGoToSettings, modifier = Modifier.border(2.5.dp, FocusRing, CircleShape)) {
-                Text("Open Settings", fontWeight = FontWeight.SemiBold)
-            }
         }
     }
 }

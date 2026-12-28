@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.gamelaunch.frontend.domain.model.RaProfile
 import com.gamelaunch.frontend.domain.model.RaRecentGame
+import com.gamelaunch.frontend.ui.component.EmptyPage
 import com.gamelaunch.frontend.ui.screen.home.ScrollTabControls
 import com.gamelaunch.frontend.ui.theme.BrandBlue
 import com.gamelaunch.frontend.ui.theme.FocusRing
@@ -66,6 +66,8 @@ private val Green = Color(0xFF4CAF50)
 fun RetroAchievementsScreen(
     onGoToSettings: () -> Unit,
     controls: ScrollTabControls,
+    /** While locked, [onGoToSettings] asks to unlock first. */
+    isLocked: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: RetroAchievementsViewModel = hiltViewModel()
 ) {
@@ -74,52 +76,22 @@ fun RetroAchievementsScreen(
     val textPrimary   = if (darkMode) IceWhite  else TileText
     val textSecondary = if (darkMode) SteelGray else TileSub
 
+    val signInLabel = if (isLocked) "Unlock" else "Sign in"
     // What A does, matching the button that carries the focus ring in each state.
     when (state) {
-        is RaScreenState.NotConfigured, is RaScreenState.LoadedBasic -> controls.PrimaryAction("Set up", onGoToSettings)
+        is RaScreenState.NotConfigured -> controls.PrimaryAction(signInLabel, onGoToSettings)
+        is RaScreenState.LoadedBasic -> controls.PrimaryAction(if (isLocked) "Unlock" else "Set up", onGoToSettings)
         is RaScreenState.Error, is RaScreenState.Loaded -> controls.PrimaryAction("Refresh", viewModel::refresh)
         is RaScreenState.Loading -> Unit
     }
 
     Box(modifier.fillMaxSize()) {
         when (val s = state) {
-            is RaScreenState.NotConfigured -> NotConfiguredContent(textPrimary, textSecondary, onGoToSettings)
+            is RaScreenState.NotConfigured -> EmptyPage("Sign in to RetroAchievements to see your points here", signInLabel, onGoToSettings)
             is RaScreenState.Loading       -> LoadingContent()
             is RaScreenState.Error         -> ErrorContent(s.message, textPrimary, textSecondary, viewModel::refresh)
             is RaScreenState.LoadedBasic   -> LoadedContent(s.profile, emptyList(), textPrimary, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = true, onGoToSettings = onGoToSettings)
             is RaScreenState.Loaded        -> LoadedContent(s.profile, s.recentGames, textPrimary, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = false, onGoToSettings = onGoToSettings)
-        }
-    }
-}
-
-@Composable
-private fun NotConfiguredContent(textPrimary: Color, textSecondary: Color, onGoToSettings: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Gold, modifier = Modifier.size(56.dp))
-        Spacer(Modifier.height(16.dp))
-        Text("Achievements", style = MaterialTheme.typography.headlineSmall, color = textPrimary, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Sign in with your RetroAchievements username and password in Settings to see your points and profile.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = textSecondary,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(24.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(BrandBlue)
-                .border(2.5.dp, FocusRing, RoundedCornerShape(50))
-                .clickable { onGoToSettings() }
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("Go to Settings", color = Color.White, fontWeight = FontWeight.SemiBold)
         }
     }
 }

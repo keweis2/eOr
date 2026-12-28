@@ -68,9 +68,6 @@ import com.gamelaunch.frontend.ui.perf.rememberSelectionScale
 import com.gamelaunch.frontend.ui.theme.BounceDurationMs
 import com.gamelaunch.frontend.ui.theme.BounceEasing
 import com.gamelaunch.frontend.ui.theme.FocusRing
-import com.gamelaunch.frontend.ui.theme.LocalDarkMode
-import com.gamelaunch.frontend.ui.theme.SteelGray
-import com.gamelaunch.frontend.ui.theme.TileSub
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
@@ -89,25 +86,11 @@ fun SystemSelectionContent(
     playtime: Map<String, Long> = emptyMap(),
     onSystemFocused: (String) -> Unit = {},
     onSystemClick: (String) -> Unit,
-    isLocked: Boolean = false,
     modifier: Modifier = Modifier,
     // When false (dual-screen: the focused system's art shows on the top panel), hide the preview
     // fan here so the system carousel is the whole bottom panel.
     showPreviewArt: Boolean = true
 ) {
-    if (platforms.isEmpty()) {
-        val darkMode = LocalDarkMode.current
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (isLocked) "No games available" else "No systems configured", color = if (darkMode) SteelGray else TileSub)
-                if (isLocked) {
-                    Spacer(Modifier.height(6.dp))
-                    Text("Unlock eOr to manage the Locked Mode library.", color = if (darkMode) SteelGray else TileSub)
-                }
-            }
-        }
-        return
-    }
     SystemCarousel(platforms, counts, playtime, focusedIndex, previewArt, onSystemFocused, onSystemClick, modifier, showPreviewArt)
 }
 

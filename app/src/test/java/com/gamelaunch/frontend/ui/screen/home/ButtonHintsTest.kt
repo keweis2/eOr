@@ -56,4 +56,8 @@ class ButtonHintsTest {
         assertFalse(isControllerKey(KeyEvent.KEYCODE_VOLUME_UP))
         assertFalse(isControllerKey(KeyEvent.KEYCODE_HOME))
     }
+
+    @Test fun `an empty page's button is what A does`() = assertEquals(
+        "A Find a game", hints(HomeUiState(topTab = TopTab.FAVORITES), pageAction = "Find a game").first(),
+    )
 }

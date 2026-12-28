@@ -5,7 +5,7 @@ import com.gamelaunch.frontend.ui.component.ButtonHint
 /**
  * What the controller buttons do on Home right now. Keep in step with the key handler in HomeRoute.
  *
- * @param pageAction label of the button A presses on Achievements or Friends, or null if there is none.
+ * @param pageAction label of the button A presses on Achievements, Friends or an empty page, or null.
  */
 internal fun homeButtonHints(
     state: HomeUiState,
@@ -15,6 +15,7 @@ internal fun homeButtonHints(
     pageAction: String?,
 ): List<ButtonHint> = buildList {
     val inSystem = state.topTab == TopTab.GAMES && state.gameViewActive
+    pageAction?.let { add(ButtonHint("A", it)) }
     when (state.topTab) {
         TopTab.GAMES -> when {
             inSystem -> {
@@ -33,7 +34,7 @@ internal fun homeButtonHints(
         TopTab.RECENTLY_PLAYED -> if (state.recentlyPlayed.isNotEmpty()) add(ButtonHint("A", "Details"))
         TopTab.FAVORITES -> if (state.favorites.isNotEmpty()) add(ButtonHint("A", "Details"))
         TopTab.APPS -> if (hasApps) add(ButtonHint("A", "Open"))
-        TopTab.RETROACHIEVEMENTS, TopTab.FRIENDS -> pageAction?.let { add(ButtonHint("A", it)) }
+        TopTab.RETROACHIEVEMENTS, TopTab.FRIENDS -> Unit
     }
     if (!inSystem) add(ButtonHint("L1 R1", "Tabs"))
     add(ButtonHint("Start", if (isLocked) "Unlock" else "Settings"))

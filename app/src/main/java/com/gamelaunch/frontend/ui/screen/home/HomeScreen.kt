@@ -1,6 +1,5 @@
 package com.gamelaunch.frontend.ui.screen.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +33,6 @@ import com.gamelaunch.frontend.ui.component.PopupButtonHints
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +71,7 @@ internal fun HomeScreen(
     onScrapeSystem: (String) -> Unit,
     onEnterLockedMode: () -> Unit,
     onUnlock: () -> Unit,
+    emptyPage: HomeEmptyPage? = null,
     popup: PagePopup? = null,
     popupConfirmFocused: Boolean = true,
     modifier: Modifier = Modifier,
@@ -272,7 +271,7 @@ internal fun HomeScreen(
                             actions = actions,
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
-                            onSettingsClick = onSettingsClick,
+                            emptyPage = emptyPage,
                         )
                     }
 
@@ -285,7 +284,7 @@ internal fun HomeScreen(
                             pageAction = when (state.topTab) {
                                 TopTab.FRIENDS -> friendsControls.primaryLabel
                                 TopTab.RETROACHIEVEMENTS -> achievementsControls.primaryLabel
-                                else -> null
+                                else -> emptyPage?.buttonLabel
                             },
                         )
                     )
@@ -311,26 +310,5 @@ internal fun HomeScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-internal fun EmptyState(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    val darkMode = LocalDarkMode.current
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.size(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = if (darkMode) IceWhite else TileText)
-        Spacer(Modifier.size(4.dp))
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (darkMode) SteelGray else TileSub)
     }
 }

@@ -89,7 +89,8 @@ data class HomeUiState(
         com.gamelaunch.frontend.ui.dualscreen.TopScreenImage.MARQUEE,
     val isLoading: Boolean = true,
     // True while the launch auto-scan is adding newly-found ROMs, for a small Home indicator.
-    val isScanningLibrary: Boolean = false
+    val isScanningLibrary: Boolean = false,
+    val hasGamesFolder: Boolean = true
 )
 
 @HiltViewModel
@@ -381,6 +382,9 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun observeSettings() {
+        viewModelScope.launch {
+            settingsRepository.romRootPath.collect { path -> _uiState.update { it.copy(hasGamesFolder = path.isNotBlank()) } }
+        }
         viewModelScope.launch {
             settingsRepository.showStatusIcons.collect { show -> _uiState.update { it.copy(showStatusIcons = show) } }
         }
