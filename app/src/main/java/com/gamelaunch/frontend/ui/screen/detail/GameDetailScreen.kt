@@ -117,6 +117,8 @@ import com.gamelaunch.frontend.ui.component.PagePopupCard
 import com.gamelaunch.frontend.ui.component.launchProblemPopup
 import com.gamelaunch.frontend.ui.component.AsyncGameArtwork
 import com.gamelaunch.frontend.ui.component.ButtonHintRow
+import com.gamelaunch.frontend.ui.component.HeartBurst
+import com.gamelaunch.frontend.ui.component.OttoPeek
 import com.gamelaunch.frontend.ui.component.boxArtAspectRatio
 import com.gamelaunch.frontend.ui.component.platformDisplayName
 import com.gamelaunch.frontend.ui.component.VideoPlayer
@@ -410,37 +412,43 @@ fun GameDetailScreen(
                         .fillMaxHeight()
                         .padding(start = 14.dp, top = 16.dp, end = 20.dp, bottom = 20.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
-                    ) {
-                        if (media?.effectiveVideo != null) {
-                            RoundIconButton(
-                                highlighted = highlightedButton,
-                                icon = if (state.videoMuted) Icons.AutoMirrored.Filled.VolumeOff
-                                       else Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = "Toggle mute",
-                                onClick = viewModel::toggleMute
-                            )
-                        }
-                        RoundIconButton(
-                            highlighted = highlightedButton,
-                            icon = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = if (state.isFavorite) "Remove favorite" else "Add favorite",
-                            tint = if (state.isFavorite) favoritePink else null,
-                            onClick = viewModel::toggleFavorite,
-                            modifier = Modifier.focusRequester(favoriteFocus)
-                        )
-                        if (!isLocked) {
-                            RoundIconButton(
-                                highlighted = highlightedButton,
-                                icon = Icons.Default.DeleteOutline,
-                                contentDescription = "Remove from library",
-                                onClick = { showRemoveConfirm = true }
-                            )
+                    // Reaches down to the preview's top edge, which Otto peeks over.
+                    Box(Modifier.fillMaxWidth()) {
+                        OttoPeek(state.favoriteCheers, state.isFavorite)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+                        ) {
+                            if (media?.effectiveVideo != null) {
+                                RoundIconButton(
+                                    highlighted = highlightedButton,
+                                    icon = if (state.videoMuted) Icons.AutoMirrored.Filled.VolumeOff
+                                           else Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = "Toggle mute",
+                                    onClick = viewModel::toggleMute
+                                )
+                            }
+                            Box {
+                                HeartBurst(state.favoriteCheers, favoritePink)
+                                RoundIconButton(
+                                    highlighted = highlightedButton,
+                                    icon = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = if (state.isFavorite) "Remove favorite" else "Add favorite",
+                                    tint = if (state.isFavorite) favoritePink else null,
+                                    onClick = viewModel::toggleFavorite,
+                                    modifier = Modifier.focusRequester(favoriteFocus)
+                                )
+                            }
+                            if (!isLocked) {
+                                RoundIconButton(
+                                    highlighted = highlightedButton,
+                                    icon = Icons.Default.DeleteOutline,
+                                    contentDescription = "Remove from library",
+                                    onClick = { showRemoveConfirm = true }
+                                )
+                            }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
 
                     // Video preview (or a screenshot/box-art fallback) fills the column.
                     Box(

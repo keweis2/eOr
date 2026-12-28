@@ -44,6 +44,8 @@ data class GameDetailUiState(
     val shouldPlayVideo: Boolean = false,
     val videoMuted: Boolean = true,
     val isFavorite: Boolean = false,
+    /** Goes up each time the game is made a favorite here, so Otto can cheer. */
+    val favoriteCheers: Int = 0,
     val launchProblem: LaunchProblem? = null,
     val coreHint: CoreHint? = null,
     /** Total recorded play time (ms) and the last 7 days, oldest first. */
@@ -212,7 +214,9 @@ class GameDetailViewModel @Inject constructor(
             haptics.favorite(added = newValue)
             sounds.play(if (newValue) UiSound.FAVORITE else UiSound.BACK)
             gameRepository.setFavorite(game.id, newValue)
-            _uiState.update { it.copy(isFavorite = newValue) }
+            _uiState.update {
+                it.copy(isFavorite = newValue, favoriteCheers = it.favoriteCheers + if (newValue) 1 else 0)
+            }
         }
     }
 

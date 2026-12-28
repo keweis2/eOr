@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Otto with a face: closed happy eyes and a smile. For moments he celebrates. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="49dp"
+    android:viewportWidth="48" android:viewportHeight="49">
+    <path android:fillColor="#5A92FF" android:pathData="M10,20 L6.5,4 Q10,0.5 13.5,4 L18,22 Z"/>
+    <path android:fillColor="#5A92FF" android:pathData="M38,20 L41.5,4 Q38,0.5 34.5,4 L30,22 Z"/>
+    <path android:fillColor="#5A92FF" android:pathData="M6,32 A18,16 0 1 0 42,32 A18,16 0 1 0 6,32 Z"/>
+    <path android:fillColor="#CFE0FF" android:pathData="M14,39 A10,5.5 0 1 0 34,39 A10,5.5 0 1 0 14,39 Z"/>
+    <path android:strokeColor="#14204A" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:pathData="M14,28 Q17,24 20,28 M28,28 Q31,24 34,28 M20,39 Q24,43 28,39"/>
+</vector>
