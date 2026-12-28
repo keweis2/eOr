@@ -6,9 +6,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,6 +67,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.gamelaunch.frontend.domain.model.Game
@@ -111,30 +115,33 @@ internal fun GameSearchWindow(
     // Scrolling by touch means the player is done typing for now, so make room.
     val dragging by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragging) { if (dragging) keyboard?.hide() }
-    Box(
+    val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .zIndex(10f)
             .background(Color.Black.copy(alpha = 0.55f))
             .pointerInput(Unit) { detectTapGestures { close() } }
-            .imePadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        // On a square screen the keyboard leaves little room. Save it for the results.
+        val tight = keyboardShown && maxHeight < 200.dp
         ElevatedCard(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             elevation = CardDefaults.elevatedCardElevation(defaultElevation = 16.dp),
             modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = if (tight) 2.dp else 8.dp)
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
                 .semantics { paneTitle = "Search" }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
-            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp)) {
-                SearchField(state.query, field, onQuery, onTyping, onResults, onClose)
-                SearchResults(state, list, media, onGame, Modifier.padding(vertical = 6.dp).weight(1f).fillMaxWidth())
-                ButtonHintRow(searchButtonHints(state, WindowInsets.ime.getBottom(LocalDensity.current) > 0))
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = if (tight) 4.dp else 10.dp, bottom = if (tight) 0.dp else 6.dp)) {
+                SearchField(state.query, field, if (tight) 38.dp else 44.dp, onQuery, onTyping, onResults, onClose)
+                SearchResults(state, list, media, if (tight) 46.dp else 60.dp, onGame, Modifier.padding(vertical = if (tight) 3.dp else 6.dp).weight(1f).fillMaxWidth())
+                if (!tight) ButtonHintRow(searchButtonHints(state, keyboardShown))
             }
         }
     }
@@ -144,6 +151,7 @@ internal fun GameSearchWindow(
 private fun SearchField(
     query: String,
     focus: FocusRequester,
+    height: Dp,
     onQuery: (String) -> Unit,
     onTyping: () -> Unit,
     onResults: () -> Unit,
@@ -157,7 +165,7 @@ private fun SearchField(
         Row(
             Modifier
                 .weight(1f)
-                .height(44.dp)
+                .height(height)
                 .clip(RoundedCornerShape(50))
                 .background(scheme.surfaceContainerLowest)
                 .border(1.dp, scheme.outlineVariant, RoundedCornerShape(50))
@@ -187,7 +195,7 @@ private fun SearchField(
             }
         }
         Box(
-            Modifier.padding(start = 8.dp).size(44.dp).clip(CircleShape).tapButton("Close search", onClose),
+            Modifier.padding(start = 8.dp).size(height).clip(CircleShape).tapButton("Close search", onClose),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Default.Close, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(22.dp)) }
     }
@@ -198,6 +206,7 @@ private fun SearchResults(
     state: SearchUiState,
     list: LazyListState,
     media: Map<Long, GameMedia>,
+    rowHeight: Dp,
     onGame: (Long) -> Unit,
     modifier: Modifier,
 ) {
@@ -216,7 +225,7 @@ private fun SearchResults(
     val highlighted = if (state.inResults) state.resultIndex else -1
     LazyColumn(modifier.clip(RoundedCornerShape(14.dp)), list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         itemsIndexed(state.results, key = { _, game -> game.id }) { index, game ->
-            ResultCard(game, media[game.id], index == highlighted, onGame, Modifier.fillMaxWidth().height(60.dp))
+            ResultCard(game, media[game.id], index == highlighted, onGame, Modifier.fillMaxWidth().height(rowHeight))
         }
     }
 }
@@ -257,7 +266,7 @@ private fun ResultCard(
             remoteUrl = art,
             contentDescription = null,
             packageName = game.romFilename.takeIf { game.platformId == "android" },
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(9.dp)),
+            modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(9.dp)),
         )
         Column(Modifier.padding(start = 10.dp).weight(1f)) {
             Text(game.title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -14,13 +14,16 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import com.gamelaunch.frontend.ui.dualscreen.FanAction
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.gamelaunch.frontend.ui.theme.SoftColors
+import com.gamelaunch.frontend.ui.theme.cardSoftColors
+import com.gamelaunch.frontend.ui.theme.quietTextOn
+import com.gamelaunch.frontend.ui.theme.softCard
+import com.gamelaunch.frontend.ui.theme.SoftCardCorner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,14 +70,8 @@ import com.gamelaunch.frontend.ui.perf.rememberIdleMotion
 import com.gamelaunch.frontend.ui.perf.rememberSelectionScale
 import com.gamelaunch.frontend.ui.theme.BounceDurationMs
 import com.gamelaunch.frontend.ui.theme.BounceEasing
-import com.gamelaunch.frontend.ui.theme.FocusRing
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import com.gamelaunch.frontend.ui.theme.ElectricBlue
-import com.gamelaunch.frontend.ui.theme.tileColor
-import com.gamelaunch.frontend.ui.theme.tileContainerColor
-import com.gamelaunch.frontend.ui.theme.tileTextPrimary
-import com.gamelaunch.frontend.ui.theme.tileTextSecondary
 
 @Composable
 fun SystemSelectionContent(
@@ -140,6 +137,8 @@ private fun SystemCarousel(
         val short = showPreviewArt && maxH < 220.dp
         val cardHeight = if (short) (maxH * 0.52f).coerceIn(98.dp, cardSize) else cardSize
 
+        val cardColors = cardSoftColors()
+
         Column(Modifier.fillMaxSize()) {
 
             // ── Preview (top): the fanned box art. On dual-screen it's rendered on the top panel
@@ -158,7 +157,7 @@ private fun SystemCarousel(
             LazyRow(
                 state = listState,
                 contentPadding = PaddingValues(horizontal = if (isWide) 40.dp else 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = if (showPreviewArt) Modifier.fillMaxWidth().padding(bottom = if (short) 10.dp else 22.dp)
                            else Modifier.weight(1f).fillMaxWidth()
@@ -169,7 +168,7 @@ private fun SystemCarousel(
                         count = counts[platformId] ?: 0,
                         playtimeMs = playtime[platformId] ?: 0L,
                         isFocused = index == focusedIndex,
-                        color = tileColor(index),
+                        colors = cardColors,
                         modifier = Modifier.width(cardSize).height(cardHeight),
                         iconSize = 38,
                         onClick = { onSystemClick(platformId) }
@@ -334,18 +333,19 @@ fun SystemPreviewFan(
     }
 }
 
+private val SoftCardShape = RoundedCornerShape(SoftCardCorner)
+
 @Composable
 private fun SystemCard(
     platformId: String,
     count: Int,
     playtimeMs: Long,
     isFocused: Boolean,
-    color: Color,
+    colors: SoftColors,
     modifier: Modifier,
     onClick: () -> Unit,
     iconSize: Int = 44
 ) {
-    val shape = RoundedCornerShape(24.dp)
     val scale = rememberSelectionScale(
         active = isFocused,
         activeScale = 1.16f,
@@ -354,20 +354,16 @@ private fun SystemCard(
     )
     val reduceMotion = LocalReduceMotion.current
     val idle = if (isFocused && !reduceMotion) rememberIdleMotion() else IdleMotion.None
-    // The card is filled with the user's card-colour scheme, so use the tile-aware text colours.
-    val fill = tileContainerColor(color, selected = isFocused)
-    val textPrimary = tileTextPrimary(fill)
-    val textSecondary = tileTextSecondary(fill)
+    val fill = colors.fill ?: colors.text
+    val textPrimary = colors.text
+    val textSecondary = quietTextOn(fill, colors.text)
 
     ElevatedCard(
         onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = fill
-        ),
-        elevation = CardDefaults.elevatedCardElevation(
-            defaultElevation = if (isFocused) 12.dp else 2.dp
-        ),
+        shape = SoftCardShape,
+        // The soft card is drawn by the modifier; this one is only its content and its tap area.
+        colors = CardDefaults.elevatedCardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.elevatedCardElevation(0.dp, 0.dp, 0.dp, 0.dp),
         modifier = modifier
             .zIndex(if (isFocused) 1f else 0f)
             .graphicsLayer {
@@ -377,9 +373,7 @@ private fun SystemCard(
                 rotationZ = if (isFocused) idle.tilt * 0.9f else 0f
                 translationY = if (isFocused) idle.bob * 2.5.dp.toPx() else 0f
             }
-            .then(
-                if (isFocused) Modifier.border(2.dp, FocusRing, shape) else Modifier
-            )
+            .softCard(colors, depth = 7.dp, ring = MaterialTheme.colorScheme.primary.takeIf { isFocused })
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

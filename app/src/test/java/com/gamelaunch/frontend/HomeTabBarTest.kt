@@ -1,12 +1,14 @@
 package com.gamelaunch.frontend
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.gamelaunch.frontend.ui.screen.home.HomeUiState
 import com.gamelaunch.frontend.ui.screen.home.TabBarFit
 import com.gamelaunch.frontend.ui.screen.home.TopTab
 import com.gamelaunch.frontend.ui.screen.home.fitTabs
 import com.gamelaunch.frontend.ui.screen.home.visibleHomeTabs
+import com.gamelaunch.frontend.ui.theme.quietTextOn
 import com.gamelaunch.frontend.ui.theme.softColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,6 +54,16 @@ class HomeTabBarTest {
             val lum = listOf(page.luminance(), softColors(page).text.luminance()).sorted()
             val contrast = (lum[1] + 0.05f) / (lum[0] + 0.05f)
             assertTrue("$r,$g,$b has contrast $contrast", contrast >= 4.5f)
+        }
+    }
+
+    @Test
+    fun `the second line on a system card is readable on any background`() {
+        for (r in 0..255 step 51) for (g in 0..255 step 51) for (b in 0..255 step 51) {
+            val page = Color(r, g, b)
+            val seen = quietTextOn(page, softColors(page).text).compositeOver(page)
+            val lum = listOf(page.luminance(), seen.luminance()).sorted()
+            assertTrue("$r,$g,$b", (lum[1] + 0.05f) / (lum[0] + 0.05f) >= 4.5f)
         }
     }
 }

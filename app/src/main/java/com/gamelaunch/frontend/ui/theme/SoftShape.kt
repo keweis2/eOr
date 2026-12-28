@@ -6,6 +6,7 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -13,16 +14,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import kotlin.math.ceil
 import kotlin.math.pow
@@ -63,31 +68,57 @@ fun softColors(background: Color, fill: Color? = null): SoftColors {
     )
 }
 
+/** Second-line text on [background]: a little fainter than [text], but only where it stays readable. */
+internal fun quietTextOn(background: Color, text: Color): Color {
+    val quiet = text.copy(alpha = 0.78f)
+    val levels = listOf(quiet.compositeOver(background).luminance(), background.luminance()).sorted()
+    return if ((levels[1] + 0.05f) / (levels[0] + 0.05f) >= 4.5f) quiet else text
+}
+
+/** The part of the page's height, from 0 at the top to 1, that the tabs or the system cards lie on. */
+private val TabBand = 0.08f..0.28f
+private val CardBand = 0.62f..0.95f
+
 /**
- * Soft colours for the Home tabs, which lie near the top of an [AmbientBackground] page. Without a photo the
- * control is see-through, so it matches the page exactly. A photo is too busy for that, so there it
- * gets the photo's average colour in that area.
+ * Soft colours for the Home tabs, on an [AmbientBackground] page. Without a photo the tabs are
+ * see-through, so they match the page exactly. A photo is too busy for that, so there they get the
+ * photo's average colour in that area.
  */
 @Composable
 fun tabSoftColors(patternSubdued: Boolean): SoftColors {
+    val photo = photoColour(TabBand, patternSubdued)
+    val page = if (LocalDarkMode.current) NavyBg else LightBg
+    return remember(photo, page) { if (photo == null) softColors(page) else softColors(photo, fill = photo) }
+}
+
+/** The same for the system cards. These are always filled, because the covers are tucked behind them. */
+@Composable
+fun cardSoftColors(): SoftColors {
+    val photo = photoColour(CardBand, patternSubdued = false)
     val dark = LocalDarkMode.current
     val page = if (dark) NavyBg else LightBg
-    val wallpaper = LocalEorTheme.current.wallpaper
-    val photo = LocalThemeWallpaper.current.takeIf { wallpaper != null }
-    val config = LocalConfiguration.current
-    val aspect = config.screenWidthDp / config.screenHeightDp.coerceAtLeast(1).toFloat()
-    val photoColor = remember(photo, aspect) { photo?.let { averageTabColor(it, aspect) } }
-    return remember(page, photoColor, wallpaper, patternSubdued, dark) {
-        if (photoColor == null) softColors(page)
-        else {
-            val seen = page.copy(alpha = wallpaper!!.dimOver(dark, patternSubdued)).compositeOver(photoColor)
-            softColors(seen, fill = seen)
-        }
+    val theme = LocalEorTheme.current
+    return remember(photo, page, theme, dark) {
+        val behind = photo ?: ambientColorAt(page, if (dark) theme.darkGlows else theme.lightGlows, dark, y = 0.8f)
+        softColors(behind, fill = behind)
     }
 }
 
-/** Average colour of [image] around the Home tabs, under the header, as cropped by the page background to [aspect]. */
-internal fun averageTabColor(image: ImageBitmap, aspect: Float): Color {
+/** What the page's photo looks like on average within [band], or null on a page without one. */
+@Composable
+private fun photoColour(band: ClosedFloatingPointRange<Float>, patternSubdued: Boolean): Color? {
+    val dark = LocalDarkMode.current
+    val page = if (dark) NavyBg else LightBg
+    val wallpaper = LocalEorTheme.current.wallpaper ?: return null
+    val photo = LocalThemeWallpaper.current ?: return null
+    val config = LocalConfiguration.current
+    val aspect = config.screenWidthDp / config.screenHeightDp.coerceAtLeast(1).toFloat()
+    val average = remember(photo, aspect, band) { averageColor(photo, aspect, band) }
+    return page.copy(alpha = wallpaper.dimOver(dark, patternSubdued)).compositeOver(average)
+}
+
+/** Average colour of [image] in the [band] of its height, as cropped by the page background to [aspect]. */
+internal fun averageColor(image: ImageBitmap, aspect: Float, band: ClosedFloatingPointRange<Float>): Color {
     val bitmap = image.asAndroidBitmap()
     val shownW = minOf(bitmap.width.toFloat(), bitmap.height * aspect)
     val shownH = minOf(bitmap.height.toFloat(), bitmap.width / aspect)
@@ -98,13 +129,40 @@ internal fun averageTabColor(image: ImageBitmap, aspect: Float): Color {
     val rows = 6
     for (row in 0 until rows) for (column in 0 until columns) {
         val x = left + shownW * (column + 0.5f) / columns
-        val y = top + shownH * (0.08f + 0.2f * (row + 0.5f) / rows)
+        val y = top + shownH * (band.start + (band.endInclusive - band.start) * (row + 0.5f) / rows)
         val pixel = Color(bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1)))
         r += pixel.red; g += pixel.green; b += pixel.blue
     }
     val count = (rows * columns).toFloat()
     return Color(r / count, g / count, b / count)
 }
+
+/**
+ * Draws a raised, very rounded card behind the content, in the page's own colour. A sheen from the
+ * top left and wide, blurred edges lift it off the page. [ring] marks the selected card.
+ */
+fun Modifier.softCard(colors: SoftColors, depth: Dp, ring: Color?): Modifier = drawWithCache {
+    val radius = size.minDimension * SoftCardCorner / 100f
+    val d = depth.toPx()
+    val pad = ceil(d * 2.5f).toInt()
+    val shadow = softShadow(size.width, size.height, radius, d, pad, colors, inside = false)
+    val lit = prefersDarkText(colors.fill ?: colors.text)
+    val sheen = Brush.linearGradient(
+        listOf(Color.White.copy(alpha = if (lit) 0.6f else 0.07f), Color.White.copy(alpha = if (lit) 0.12f else 0f)),
+        start = Offset.Zero, end = Offset(size.width, size.height),
+    )
+    val stroke = Stroke(3.dp.toPx())
+    onDrawBehind {
+        val corner = CornerRadius(radius)
+        drawImage(shadow, Offset(-pad.toFloat(), -pad.toFloat()))
+        colors.fill?.let { drawRoundRect(it, cornerRadius = corner) }
+        drawRoundRect(sheen, cornerRadius = corner)
+        ring?.let { drawRoundRect(it, cornerRadius = corner, style = stroke) }
+    }
+}
+
+/** Corner of a soft card, in percent of its shorter side. */
+internal const val SoftCardCorner = 28
 
 /**
  * Draws a fully rounded soft shape behind the content: raised at [pressed] 0, pushed into the page
@@ -114,8 +172,8 @@ internal fun averageTabColor(image: ImageBitmap, aspect: Float): Color {
 fun Modifier.softPill(colors: SoftColors, depth: Dp, pressed: () -> Float): Modifier = drawWithCache {
     val d = depth.toPx()
     val pad = ceil(d * 2.5f).toInt()
-    val raised = softShadow(size.width, size.height, d, pad, colors, inside = false)
-    val sunken = softShadow(size.width, size.height, d, pad, colors, inside = true)
+    val raised = softShadow(size.width, size.height, size.minDimension / 2f, d, pad, colors, inside = false)
+    val sunken = softShadow(size.width, size.height, size.minDimension / 2f, d, pad, colors, inside = true)
     val topLeft = Offset(-pad.toFloat(), -pad.toFloat())
     onDrawBehind {
         val p = pressed().coerceIn(0f, 1f)
@@ -125,15 +183,29 @@ fun Modifier.softPill(colors: SoftColors, depth: Dp, pressed: () -> Float): Modi
     }
 }
 
+private data class ShadowKey(
+    val width: Float, val height: Float, val radius: Float, val depth: Float, val pad: Int,
+    val highlight: Color, val shade: Color, val inside: Boolean,
+)
+
+/** The latest shadows. Cards of one size share theirs, so a card scrolling in has nothing to blur. */
+private val shadows = LruCache<ShadowKey, ImageBitmap>(16)
+
 private fun softShadow(
-    width: Float, height: Float, depth: Float, pad: Int, colors: SoftColors, inside: Boolean,
+    width: Float, height: Float, radius: Float, depth: Float, pad: Int, colors: SoftColors, inside: Boolean,
+): ImageBitmap {
+    val key = ShadowKey(width, height, radius, depth, pad, colors.highlight, colors.shade, inside)
+    return shadows[key] ?: drawSoftShadow(width, height, radius, depth, pad, colors, inside).also { shadows.put(key, it) }
+}
+
+private fun drawSoftShadow(
+    width: Float, height: Float, radius: Float, depth: Float, pad: Int, colors: SoftColors, inside: Boolean,
 ): ImageBitmap {
     val bitmap = createBitmap(
         (ceil(width).toInt() + 2 * pad).coerceAtLeast(1), (ceil(height).toInt() + 2 * pad).coerceAtLeast(1),
     )
     if (width <= 0f || height <= 0f || depth <= 0f) return bitmap.asImageBitmap()
     val canvas = android.graphics.Canvas(bitmap)
-    val radius = minOf(width, height) / 2f
     val shape = Path().apply {
         addRoundRect(RectF(pad.toFloat(), pad.toFloat(), pad + width, pad + height), radius, radius, Path.Direction.CW)
     }

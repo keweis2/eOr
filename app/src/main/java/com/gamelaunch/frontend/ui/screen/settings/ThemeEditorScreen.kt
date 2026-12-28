@@ -78,7 +78,6 @@ import com.gamelaunch.frontend.ui.theme.prefersDarkText
 import com.gamelaunch.frontend.ui.theme.tileColor
 import com.gamelaunch.frontend.ui.theme.tileContainerColor
 import com.gamelaunch.frontend.ui.theme.tileTextPrimary
-import com.gamelaunch.frontend.ui.theme.tileTextSecondary
 import kotlin.math.roundToInt
 
 /** The colours the editor lets you change, in screen order. */
@@ -558,7 +557,7 @@ internal fun MiniHome(theme: EorTheme, dark: Boolean) {
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("Atari 2600", "NES", "Arcade").forEachIndexed { i, label ->
+            listOf("Apps", "Friends", "Awards").forEachIndexed { i, label ->
                 val color = tileColor(i)
                 val focused = i == 0
                 val fill = tileContainerColor(color, selected = focused)
@@ -572,7 +571,6 @@ internal fun MiniHome(theme: EorTheme, dark: Boolean) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(label, style = MaterialTheme.typography.labelLarge, color = tileTextPrimary(fill), maxLines = 1)
-                    Text("${(i + 1) * 87} games", style = MaterialTheme.typography.labelSmall, color = tileTextSecondary(fill))
                 }
             }
         }
