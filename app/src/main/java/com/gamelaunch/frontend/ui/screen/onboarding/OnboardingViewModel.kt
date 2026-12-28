@@ -11,7 +11,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.data.audio.SoundPlayer
 import com.gamelaunch.frontend.domain.model.PackApp
-import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.EmulatorRepository
 import com.gamelaunch.frontend.domain.repository.ObtainiumPackRepository
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
@@ -293,7 +292,7 @@ class OnboardingViewModel @Inject constructor(
         soundPlayer.step()
         viewModelScope.launch {
             val s = _uiState.value
-            val romPath = if (s.createRomFolder) createDefaultRomFolders() else s.romPath
+            val romPath = if (s.createRomFolder) createDefaultRomFolder() else s.romPath
             settingsRepository.setRomRootPath(romPath)
 
             val mediaPath = when (s.artworkChoice) {
@@ -414,11 +413,13 @@ class OnboardingViewModel @Inject constructor(
 
     private fun exists(path: String) = path.isNotBlank() && File(StorageUtils.resolveStoredPath(path)).isDirectory
 
-    private suspend fun createDefaultRomFolders(): String = withContext(Dispatchers.IO) {
+    /**
+     * Only the ROMs folder itself: a sub-folder for every known system would litter storage with
+     * dozens of empty folders. Users add the ones they need, and web uploads create theirs on demand.
+     */
+    private suspend fun createDefaultRomFolder(): String = withContext(Dispatchers.IO) {
         val root = File(Environment.getExternalStorageDirectory(), "ROMs")
-        PlatformDefinitions.ALL.forEach { platform ->
-            runCatching { File(root, platform.folderNames.first()).mkdirs() }
-        }
+        runCatching { root.mkdirs() }
         root.absolutePath
     }
 
