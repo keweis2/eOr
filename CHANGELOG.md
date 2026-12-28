@@ -6,6 +6,18 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ---
 
+## 3.4.2
+
+**A quick fix for a crash when leaving Settings.**
+
+- **Leaving Settings no longer closes eOr.** On devices with one screen, going back from Settings could crash the app, or make it look like eOr was reloading. This started in 3.4.0. If you use a single-screen device, please update.
+
+### Updating
+
+Update in place as usual — your library, favourites and settings carry over.
+
+---
+
 ## 3.4.1
 
 **A follow-up to 3.4 that polishes the dual-screen experience.**
