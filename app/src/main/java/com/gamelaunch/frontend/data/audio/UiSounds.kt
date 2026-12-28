@@ -89,12 +89,15 @@ class UiSounds @Inject constructor(
 
     private fun start(sound: UiSound) {
         if (!enabled) return
-        val stream = ids[sound]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) } ?: return
+        val stream = ids[sound]?.let { pool.play(it, VOLUME, VOLUME, 1, 0, 1f) } ?: return
         if (sound == UiSound.PLAY) playStream = stream
         if (BuildConfig.DEBUG) Log.d("UiSounds", "$sound stream=$stream")
     }
 
     private companion object {
         const val OPEN_DELAY_MS = 50L
+
+        /** For the whole set, so the sounds keep their balance. About 3 dB below the recordings. */
+        const val VOLUME = 0.7f
     }
 }
