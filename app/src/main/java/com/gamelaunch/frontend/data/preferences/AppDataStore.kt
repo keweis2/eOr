@@ -60,6 +60,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         val VIDEO_MUTED = booleanPreferencesKey("video_muted")
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
         val SHOW_RECENTLY_PLAYED = booleanPreferencesKey("show_recently_played")
+        val SHOW_ALL_TITLES = booleanPreferencesKey("show_all_titles")
         val SHOW_FAVORITES = booleanPreferencesKey("show_favorites")
         val SHOW_RETRO_ACHIEVEMENTS = booleanPreferencesKey("show_retro_achievements")
         val SHOW_STATUS_ICONS = booleanPreferencesKey("show_status_icons")
@@ -163,6 +164,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
     val videoMuted: Flow<Boolean> = context.dataStore.data.map { it[Keys.VIDEO_MUTED] ?: true }
     val isFirstLaunch: Flow<Boolean> = context.dataStore.data.map { it[Keys.FIRST_LAUNCH] ?: true }
     val showRecentlyPlayed: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_RECENTLY_PLAYED] ?: true }
+    val showAllTitles: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_ALL_TITLES] ?: false }
     val showFavorites: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_FAVORITES] ?: true }
     val showRetroAchievements: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_RETRO_ACHIEVEMENTS] ?: true }
     val showStatusIcons: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_STATUS_ICONS] ?: true }
@@ -277,6 +279,7 @@ class AppDataStore @Inject constructor(@ApplicationContext private val context: 
         if (it[Keys.LAYOUT_MODE] == null) it[Keys.LAYOUT_MODE] = "GRID"
     }
     suspend fun setShowRecentlyPlayed(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_RECENTLY_PLAYED] = enabled }
+    suspend fun setShowAllTitles(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_ALL_TITLES] = enabled }
     suspend fun setShowFavorites(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_FAVORITES] = enabled }
     suspend fun setShowRetroAchievements(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_RETRO_ACHIEVEMENTS] = enabled }
     suspend fun setShowStatusIcons(enabled: Boolean) = context.dataStore.edit { it[Keys.SHOW_STATUS_ICONS] = enabled }

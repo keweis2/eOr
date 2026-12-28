@@ -19,6 +19,8 @@ interface SettingsRepository {
     val videoMuted: Flow<Boolean>
     val isFirstLaunch: Flow<Boolean>
     val showRecentlyPlayed: Flow<Boolean>
+    /** Titles on every cover in the game grid, instead of only on the selected one. */
+    val showAllTitles: Flow<Boolean>
     val showFavorites: Flow<Boolean>
     val showRetroAchievements: Flow<Boolean>
     val showStatusIcons: Flow<Boolean>
@@ -92,6 +94,7 @@ interface SettingsRepository {
     suspend fun setVideoMuted(muted: Boolean)
     suspend fun setFirstLaunchComplete()
     suspend fun setShowRecentlyPlayed(enabled: Boolean)
+    suspend fun setShowAllTitles(enabled: Boolean)
     suspend fun setShowFavorites(enabled: Boolean)
     suspend fun setShowRetroAchievements(enabled: Boolean)
     suspend fun setShowStatusIcons(enabled: Boolean)

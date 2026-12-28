@@ -42,6 +42,7 @@ class ImportSettingsUseCase @Inject constructor(
         step(SettingsTransfer.VIDEO_AUTOPLAY_DELAY_MS) { settings.setVideoAutoplayDelayMs(it.getLong(SettingsTransfer.VIDEO_AUTOPLAY_DELAY_MS)) }
         step(SettingsTransfer.VIDEO_MUTED) { settings.setVideoMuted(it.getBoolean(SettingsTransfer.VIDEO_MUTED)) }
 
+        step(SettingsTransfer.SHOW_ALL_TITLES) { settings.setShowAllTitles(it.getBoolean(SettingsTransfer.SHOW_ALL_TITLES)) }
         step(SettingsTransfer.SHOW_RECENTLY_PLAYED) { settings.setShowRecentlyPlayed(it.getBoolean(SettingsTransfer.SHOW_RECENTLY_PLAYED)) }
         step(SettingsTransfer.SHOW_FAVORITES) { settings.setShowFavorites(it.getBoolean(SettingsTransfer.SHOW_FAVORITES)) }
         step(SettingsTransfer.SHOW_RETRO_ACHIEVEMENTS) { settings.setShowRetroAchievements(it.getBoolean(SettingsTransfer.SHOW_RETRO_ACHIEVEMENTS)) }

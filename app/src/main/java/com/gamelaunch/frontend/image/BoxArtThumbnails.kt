@@ -25,8 +25,7 @@ import java.security.MessageDigest
  * time — the real reason a fresh screenful of art takes many seconds to appear. We can't make that
  * first decode cheap, but we only have to pay it ONCE: the first time a cover is decoded we write a
  * tiny (~20 KB) JPEG thumbnail beside it, and every load after reads that instead — ~50× less I/O,
- * which is what makes browsing feel instant. Full build only (wired up in GameLauncherApp); the lite
- * build is untouched.
+ * which is what makes browsing feel instant.
  */
 
 /** Coil request parameter marking a request as a box-art TILE load (eligible for thumbnailing). */

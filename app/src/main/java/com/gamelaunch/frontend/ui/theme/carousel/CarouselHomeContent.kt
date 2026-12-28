@@ -115,6 +115,8 @@ fun CarouselHomeContent(
                         ?: selectedGameMedia?.boxArtRemoteUrl,
                     contentDescription = null,
                     modifier           = Modifier.fillMaxSize(),
+                    // Fills the screen, so the small tile copy would look blurry here.
+                    fullRes            = true,
                     packageName        = if (selectedGame?.platformId == "android") selectedGame.romFilename else null
                 )
             }

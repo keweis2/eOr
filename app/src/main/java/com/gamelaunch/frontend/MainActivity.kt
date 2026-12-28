@@ -76,11 +76,15 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -294,22 +298,23 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Full build only. After launch, thumbnail the WHOLE library in the background so even the first
+     * After launch, thumbnail the WHOLE library in the background so even the first
      * visit to a never-opened system is fast — not just repeat visits. The covers are big PNGs on the
      * SD card; this pays each slow decode once and leaves a tiny thumbnail behind. Throttled and
      * skips covers that already have a thumbnail, so it's cheap on every launch after the first.
+     * Runs again once covers have been added by a scan or an import.
      */
+    @OptIn(FlowPreview::class)
     private fun pregenerateThumbnails() {
-        if (BuildConfig.LOW_POWER) return
         lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                pregenerateBoxArtThumbnails(
-                    loader  = imageLoader,
-                    context = applicationContext,
-                    store   = BoxArtThumbnailStore(applicationContext),
-                    paths   = mediaRepository.allBoxArtLocalPaths(),
-                )
-            }
+            val store = BoxArtThumbnailStore(applicationContext)
+            mediaRepository.observeBoxArtLocalPaths()
+                .distinctUntilChanged()
+                // Covers arrive one by one during an import: wait for a quiet moment.
+                .debounce(3_000)
+                .collectLatest { paths ->
+                    pregenerateBoxArtThumbnails(imageLoader, applicationContext, store, paths)
+                }
         }
     }
 
@@ -347,11 +352,9 @@ class MainActivity : ComponentActivity() {
                             // Match AsyncGameArtwork's key so the warmed bitmap is a cache hit
                             // (and paints with no grey placeholder) when Home composes.
                             .memoryCacheKey(path)
-                        // Full: decode at the same compact tile size the grid/carousel use, so the
-                        // warmed bitmap is the exact one the tiles read. Lite: unchanged (ORIGINAL).
-                        if (!BuildConfig.LOW_POWER) {
-                            builder.size(BOX_ART_TILE_PX, BOX_ART_TILE_PX).scale(Scale.FILL).boxArtThumbnail()
-                        }
+                        // Decode at the same compact tile size the grid/carousel use, so the
+                        // warmed bitmap is the exact one the tiles read.
+                        builder.size(BOX_ART_TILE_PX, BOX_ART_TILE_PX).scale(Scale.FILL).boxArtThumbnail()
                         loader.execute(builder.build())
                     }
                 }

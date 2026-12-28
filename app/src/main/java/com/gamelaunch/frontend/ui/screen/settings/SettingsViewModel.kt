@@ -82,6 +82,7 @@ data class SettingsUiState(
     val mediaStoragePath: String = "",
     val esdeImportStatus: EsdeImportStatus? = null,
     val showRecentlyPlayed: Boolean = true,
+    val showAllTitles: Boolean = false,
     val showFavorites: Boolean = true,
     val showRetroAchievements: Boolean = true,
     val showStatusIcons: Boolean = true,
@@ -228,6 +229,9 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            settingsRepository.showAllTitles.collect { show -> _uiState.update { it.copy(showAllTitles = show) } }
+        }
+        viewModelScope.launch {
             settingsRepository.showRecentlyPlayed.collect { show ->
                 _uiState.update { it.copy(showRecentlyPlayed = show) }
             }
@@ -372,6 +376,10 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(androidGamesManual = manual) }
             }
         }
+    }
+
+    fun setShowAllTitles(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowAllTitles(enabled) }
     }
 
     fun setShowRecentlyPlayed(enabled: Boolean) {
