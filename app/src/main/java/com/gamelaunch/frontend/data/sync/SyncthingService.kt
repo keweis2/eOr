@@ -35,6 +35,8 @@ class SyncthingService : Service() {
         startForegroundCompat()
         if (process == null && controller.isSupported()) {
             runCatching {
+                // A null intent is Android restarting us; the config still holds the last choice.
+                intent?.let { controller.prepareConfig(pauseSaveFolders = !it.getBooleanExtra(EXTRA_SYNC_SAVES, false)) }
                 val proc = controller.buildProcess()
                 process = proc
                 // Drain the daemon's merged stdout/stderr into logcat so failures are diagnosable.
@@ -79,9 +81,11 @@ class SyncthingService : Service() {
         private const val TAG = "SyncthingService"
         private const val CHANNEL_ID = "save_sync"
         private const val NOTIF_ID = 2001
+        private const val EXTRA_SYNC_SAVES = "sync_saves"
 
-        fun start(context: Context) {
-            val intent = Intent(context, SyncthingService::class.java)
+        /** [syncSaves] false keeps the save folders paused, for when only Friends needs the engine. */
+        fun start(context: Context, syncSaves: Boolean) {
+            val intent = Intent(context, SyncthingService::class.java).putExtra(EXTRA_SYNC_SAVES, syncSaves)
             ContextCompat.startForegroundService(context, intent)
         }
 

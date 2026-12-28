@@ -75,6 +75,8 @@
         <package android:name="ru.playsoftware.j2meloader" />
         <!-- Xbox 360 -->
         <package android:name="org.adars.xeo" />
+        <!-- The player's own Syncthing app, which eOr can ask to run (Save Sync settings). -->
+        <package android:name="com.github.catfriend1.syncthingfork" />
         <!-- Obtainium (update tracker) — detect it and hand off via its deep links. -->
         <package android:name="dev.imranr.obtainium" />
         <package android:name="dev.imranr.obtainium.fdroid" />

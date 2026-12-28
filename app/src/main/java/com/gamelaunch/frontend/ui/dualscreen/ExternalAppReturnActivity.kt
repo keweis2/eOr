@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.gamelaunch.frontend.MainActivity
 import com.gamelaunch.frontend.data.playtime.PlaySessionTracker
+import com.gamelaunch.frontend.data.sync.SyncEngineManager
 import com.gamelaunch.frontend.platform.display.DualScreenManager
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,6 +31,7 @@ import android.app.ActivityOptions
 class ExternalAppReturnActivity : ComponentActivity() {
     @Inject lateinit var externalAppSessionState: ExternalAppSessionState
     @Inject lateinit var playSessionTracker: PlaySessionTracker
+    @Inject lateinit var syncEngineManager: SyncEngineManager
 
     private var covered = false
 
@@ -68,6 +70,7 @@ class ExternalAppReturnActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 runCatching { playSessionTracker.onReturnedToEor() }
+                runCatching { syncEngineManager.askOwnSyncthing() }
             } finally {
                 finishAndRemoveTask()
             }
