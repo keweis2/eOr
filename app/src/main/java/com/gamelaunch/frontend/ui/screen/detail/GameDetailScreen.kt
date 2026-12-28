@@ -65,6 +65,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import com.gamelaunch.frontend.ui.theme.LocalDarkMode
+import com.gamelaunch.frontend.ui.theme.LocalThemeWallpaper
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,7 +102,6 @@ import com.gamelaunch.frontend.ui.input.GamepadY
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -149,6 +157,15 @@ fun GameDetailScreen(
     ThemedScreen {
     // Carry the branded background through to detail, blurred & faded so it stays subtle.
     AmbientBackground(Modifier.fillMaxSize(), patternSubdued = true) {
+    // Then wash the page in the cover's own colors.
+    val artColors = rememberBoxArtColors(
+        art = state.media?.let { it.boxArtLocalPath ?: it.boxArtRemoteUrl },
+        dark = LocalDarkMode.current,
+    )
+    // Someone who picked a photo background keeps it; only the buttons and text take the colors.
+    if (LocalThemeWallpaper.current == null) BoxArtWash(artColors)
+    val scheme = MaterialTheme.colorScheme
+    MaterialTheme(colorScheme = remember(scheme, artColors) { artColors?.applyTo(scheme) ?: scheme }) {
     Scaffold(containerColor = Color.Transparent) { _ ->
         if (state.isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -446,12 +463,13 @@ fun GameDetailScreen(
 
                     // Material 3 PLAY button
                     var playFocused by remember { mutableStateOf(false) }
+                    val playColor by animateColorAsState(artColors?.play ?: scheme.primary, tween(300), label = "playColor")
                     Button(
                         onClick = viewModel::launchGame,
                         shape = RoundedCornerShape(27.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = playColor,
+                            contentColor = artColors?.onPlay ?: MaterialTheme.colorScheme.onPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -491,6 +509,31 @@ fun GameDetailScreen(
     }
     }
     }
+    }
+}
+
+/** The soft wash behind the page: a pale base with a glow in two opposite corners. */
+@Composable
+private fun BoxArtWash(colors: BoxArtColors?) {
+    val visible by animateFloatAsState(if (colors != null) 1f else 0f, tween(300), label = "boxArtWash")
+    if (colors == null) return
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = visible }
+            .drawBehind {
+                drawRect(colors.background)
+                fun glow(color: Color, x: Float, y: Float) = drawRect(
+                    Brush.radialGradient(
+                        listOf(color, color.copy(alpha = 0f)),
+                        center = Offset(size.width * x, size.height * y),
+                        radius = size.maxDimension * 0.6f,
+                    )
+                )
+                glow(colors.glowBottom, 0.95f, 0.95f)
+                glow(colors.glowTop, 0.08f, 0.10f)
+            }
+    )
 }
 
 private val LaunchMenuOptions = listOf(null to "Default", LaunchScreen.TOP to "Top screen", LaunchScreen.BOTTOM to "Bottom screen")
