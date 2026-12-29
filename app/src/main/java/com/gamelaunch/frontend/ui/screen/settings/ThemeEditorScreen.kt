@@ -34,6 +34,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -351,6 +352,11 @@ private fun GatedTextField(
                 }
         )
         LaunchedEffect(Unit) { focus.requestFocus() }
+        val page = LocalSettingsPageState.current
+        DisposableEffect(page) {
+            page?.typing = true
+            onDispose { page?.typing = false }
+        }
     } else {
         Row(
             verticalAlignment = Alignment.CenterVertically,

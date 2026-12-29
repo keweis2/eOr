@@ -74,8 +74,13 @@ class OwnSyncthingApp @Inject constructor(
             .onFailure { Log.w(TAG, "Couldn't open Syncthing-Fork: ${it.message}") }
     }
 
+    /**
+     * The app's own page in Android's settings, which leads to its battery choice on every version that
+     * needs it (12 and up). The system-wide battery list changed its looks and wording along the way.
+     */
     fun openBatterySettings() {
-        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", PACKAGE, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
             .onFailure { Log.w(TAG, "Couldn't open battery settings: ${it.message}") }
     }
