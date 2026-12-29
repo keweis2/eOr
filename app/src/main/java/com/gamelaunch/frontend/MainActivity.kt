@@ -65,7 +65,8 @@ import com.gamelaunch.frontend.ui.app.AppUi
 import com.gamelaunch.frontend.ui.component.BOX_ART_TILE_PX
 import com.gamelaunch.frontend.ui.dualscreen.ArtworkBus
 import com.gamelaunch.frontend.ui.dualscreen.ExternalAppSessionState
-import com.gamelaunch.frontend.ui.dualscreen.SettingsPanels
+import com.gamelaunch.frontend.ui.dualscreen.DialogKeys
+import com.gamelaunch.frontend.ui.dualscreen.LocalDialogKeys
 import com.gamelaunch.frontend.ui.dualscreen.TopScreenSection
 import com.gamelaunch.frontend.ui.perf.LocalReduceMotion
 import com.gamelaunch.frontend.ui.perf.PerformanceState
@@ -93,7 +94,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    val settingsPanels = SettingsPanels()
+    private val dialogKeys = DialogKeys()
     // Whether the last input was the controller or a touch; the button hints follow it.
     private val usingController = mutableStateOf(false)
 
@@ -105,7 +106,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: AndroidKeyEvent): Boolean {
         if (event.action == AndroidKeyEvent.ACTION_DOWN && isControllerKey(event.keyCode)) usingController.value = true
         backUnused = false
-        val handled = settingsPanels.dispatch(event) || super.dispatchKeyEvent(event)
+        val handled = dialogKeys.dispatch(event) || super.dispatchKeyEvent(event)
         if (handled && !backUnused) uiSounds.onKey(event)
         return handled
     }
@@ -183,7 +184,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        dualScreenManager = DualScreenManager(this, artworkBus, settingsPanels)
+        dualScreenManager = DualScreenManager(this, artworkBus)
 
         // Resolve persisted placement before moving the task or attaching either screen.
         observeDualScreenPreferences()
@@ -245,6 +246,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalReduceMotion provides reduceMotion,
                     LocalUsingController provides usingController.value,
+                    LocalDialogKeys provides dialogKeys,
                 ) {
                     val isFirstLaunch by settingsRepository.isFirstLaunch.collectAsStateWithLifecycle(initialValue = null)
                     AppUi(
@@ -254,7 +256,6 @@ class MainActivity : ComponentActivity() {
                         dimBottomScreen = dimBottomScreen,
                         nowPlaying = nowPlaying,
                         artworkBus = artworkBus,
-                        settingsPanels = settingsPanels,
                         ready = splashReady.value,
                         isFirstLaunch = isFirstLaunch,
                         homeNavigationRequest = homeNavigationRequest.intValue,

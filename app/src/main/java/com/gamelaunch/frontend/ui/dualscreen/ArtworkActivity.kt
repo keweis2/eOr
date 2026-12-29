@@ -51,8 +51,7 @@ class ArtworkActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        val panels = (menuActivity?.get() as? MainActivity)?.settingsPanels
-        setContent { ArtworkScreen(artworkBus, appsViewModel, panels) }
+        setContent { ArtworkScreen(artworkBus, appsViewModel) }
         showMenu()
     }
 

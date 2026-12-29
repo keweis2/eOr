@@ -79,7 +79,7 @@ class EmulatorConfigViewModel @Inject constructor(
             it.copy(
                 isScanning = false,
                 scanResult = if (silent && count == 0) null
-                             else "Found $installedCount emulator${if (installedCount != 1) "s" else ""}, configured $count platform${if (count != 1) "s" else ""}"
+                             else "Found $installedCount emulator${if (installedCount != 1) "s" else ""}, set up $count system${if (count != 1) "s" else ""}"
             )
         }
     }

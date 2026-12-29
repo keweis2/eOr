@@ -30,7 +30,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -44,7 +43,7 @@ import com.gamelaunch.frontend.domain.lockedmode.PinResult
 import com.gamelaunch.frontend.domain.lockedmode.message
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
 import com.gamelaunch.frontend.ui.component.LocalUsingController
-import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
+import com.gamelaunch.frontend.ui.screen.settings.SettingsPage
 import com.gamelaunch.frontend.ui.component.PagePopup
 import com.gamelaunch.frontend.ui.component.launchProblemPopup
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -73,7 +72,7 @@ fun HomeRoute(
     onGameClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
     onChooseEmulator: (platformId: String) -> Unit = {},
-    onOpenSettingsPage: (SettingsCategory) -> Unit = {},
+    onOpenSettingsPage: (route: String) -> Unit = {},
     onScrapeSystem: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     appsViewModel: AppsViewModel = hiltViewModel(),
@@ -121,15 +120,15 @@ fun HomeRoute(
             }
         }
 
-        fun openSettingsPage(category: SettingsCategory) {
-            if (isLocked) openUnlockDialog() else onOpenSettingsPage(category)
+        fun openSettingsPage(route: String) {
+            if (isLocked) openUnlockDialog() else onOpenSettingsPage(route)
         }
 
         val emptyPage = homeEmptyPage(state, isLocked, LocalUsingController.current)
         fun onEmptyPage(action: EmptyPageAction) = when (action) {
-            EmptyPageAction.CHOOSE_FOLDER -> openSettingsPage(SettingsCategory.GAMES)
-            EmptyPageAction.ADD_FROM_COMPUTER -> openSettingsPage(SettingsCategory.WEB_TRANSFER)
-            EmptyPageAction.SHOW_SYSTEMS -> openSettingsPage(SettingsCategory.HOME_LAYOUT)
+            EmptyPageAction.CHOOSE_FOLDER -> openSettingsPage(SettingsPage.GAME_FOLDER.route)
+            EmptyPageAction.ADD_FROM_COMPUTER -> openSettingsPage(SettingsPage.WEB_TRANSFER.route)
+            EmptyPageAction.SHOW_SYSTEMS -> openSettingsPage(SettingsPage.SHOWN_SYSTEMS.route)
             EmptyPageAction.UNLOCK -> openUnlockDialog()
             EmptyPageAction.FIND_GAME -> viewModel.selectTopTab(TopTab.GAMES)
             EmptyPageAction.BACK_TO_SYSTEMS -> viewModel.exitToSystems()

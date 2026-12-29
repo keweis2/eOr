@@ -1,6 +1,5 @@
 package com.gamelaunch.frontend.ui.screen.settings
 
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.data.db.dao.LaunchBoxDao
@@ -31,6 +30,7 @@ import com.gamelaunch.frontend.ui.theme.EorTheme
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -38,6 +38,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** How signing in to a service went. */
+enum class SignInStatus { SIGNED_IN, SIGNED_OUT, REFUSED, UNREACHABLE }
 
 data class SettingsUiState(
     val androidScanResult: String? = null,
@@ -62,8 +65,11 @@ data class SettingsUiState(
     val scrapeVideos: Boolean = true,
     val preferredRegion: String = "us",
     val credentialValidating: Boolean = false,
-    val credentialValid: Boolean? = null,
+    val credentialStatus: SignInStatus? = null,
+    /** The stored ScreenScraper name, unlike [ssId], which follows what is being typed. */
+    val ssSavedId: String = "",
     val sgdbApiKey: String = "",
+    val sgdbSaved: Boolean = false,
     val sgdbValidating: Boolean = false,
     /** Result of the last SteamGridDB key check, as shown to the user; null = not checked. */
     val sgdbStatus: SgdbKeyStatus? = null,
@@ -100,7 +106,6 @@ data class SettingsUiState(
     /** Result of the last theme import / export / delete, shown under the theme tools. */
     val themeMessage: String? = null,
     /** Online theme gallery (Appearance → Get more themes). */
-    val galleryOpen: Boolean = false,
     val galleryLoading: Boolean = false,
     val galleryThemes: List<GalleryTheme> = emptyList(),
     val galleryError: String? = null,
@@ -118,6 +123,8 @@ data class SettingsUiState(
     // Systems currently in the library (platform ids) and which of them the user has hidden,
     // for the "Hide Systems" settings section.
     val libraryPlatforms: List<String> = emptyList(),
+    val gameCount: Int = 0,
+    val emulatorsInstalled: Int = 0,
     val hiddenPlatforms: Set<String> = emptySet(),
     val showAndroidGameSelection: Boolean = false,
     val installedApps: List<com.gamelaunch.frontend.domain.model.InstalledApp> = emptyList(),
@@ -150,6 +157,9 @@ class SettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState
 
+    /** The card to come back to on the first page. */
+    var lastCategory = SettingsCategory.LOOK
+
     init {
         // Pre-fill from the shared cache (populated by the launch check) — no network call on open.
         // A fresh GitHub check only happens when the user taps "Check for updates".
@@ -162,7 +172,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             settingsRepository.steamGridDbApiKey.collect { key ->
-                _uiState.update { it.copy(sgdbApiKey = key) }
+                _uiState.update { it.copy(sgdbApiKey = key, sgdbSaved = key.isNotBlank()) }
             }
         }
         viewModelScope.launch {
@@ -194,6 +204,7 @@ class SettingsViewModel @Inject constructor(
                     current.copy(
                         romRootPath = owned.romRootPath,
                         ssId = owned.ssId,
+                        ssSavedId = owned.ssId,
                         ssPassword = owned.ssPassword,
                         layoutMode = owned.layoutMode,
                         scrapeMetadata = owned.scrapeMetadata,
@@ -335,6 +346,12 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(libraryPlatforms = ordered) }
             }
         }
+        viewModelScope.launch {
+            gameRepository.getPlatformCounts().collect { counts ->
+                _uiState.update { it.copy(gameCount = counts.values.sum()) }
+            }
+        }
+        countEmulators()
         viewModelScope.launch {
             settingsRepository.hiddenPlatforms.collect { hidden ->
                 _uiState.update { it.copy(hiddenPlatforms = hidden) }
@@ -479,12 +496,9 @@ class SettingsViewModel @Inject constructor(
     fun setThemeMessage(message: String?) = _uiState.update { it.copy(themeMessage = message) }
 
     /** Shows or hides the gallery; (re)loads the list each time it opens. */
-    fun toggleGallery() {
-        if (_uiState.value.galleryOpen) {
-            _uiState.update { it.copy(galleryOpen = false) }
-            return
-        }
-        _uiState.update { it.copy(galleryOpen = true, galleryLoading = true, galleryError = null) }
+    fun loadGallery() {
+        if (_uiState.value.galleryLoading || _uiState.value.galleryThemes.isNotEmpty()) return
+        _uiState.update { it.copy(galleryLoading = true, galleryError = null) }
         viewModelScope.launch {
             runCatching { themeGalleryRepository.list() }.fold(
                 onSuccess = { list -> _uiState.update { it.copy(galleryLoading = false, galleryThemes = list) } },
@@ -529,15 +543,9 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setPlatformHidden(platformId, hidden) }
     }
 
-    /** Toggle a system-sort key. Selected keys are an ordered list of up to two (primary first). */
-    fun toggleSystemSort(sort: SystemSort) {
-        val current = _uiState.value.systemSort
-        val next = when {
-            sort in current      -> current - sort
-            current.size < 2     -> current + sort
-            else                 -> current   // already two — deselect one first
-        }
-        viewModelScope.launch { settingsRepository.setSystemSort(next) }
+    /** The order of the systems: up to two keys, where the second decides a tie. Empty is eOr's own order. */
+    fun setSystemSort(sorts: List<SystemSort>) {
+        viewModelScope.launch { settingsRepository.setSystemSort(sorts.distinct().take(2)) }
     }
 
     fun updateRaUsername(value: String) = _uiState.update { it.copy(raUsername = value, raLoginResult = null) }
@@ -585,6 +593,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** The optional web key on its own, so that adding one doesn't need the password again. */
+    fun saveRaApiKey() {
+        val key = _uiState.value.raApiKey.trim()
+        viewModelScope.launch { settingsRepository.setRaApiKey(key) }
+    }
+
     fun signOutRa() {
         viewModelScope.launch {
             settingsRepository.clearRaCredentials()
@@ -596,47 +610,46 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(raLoginResult = null) }
     }
 
-    fun updateSsId(value: String) = _uiState.update { it.copy(ssId = value, credentialValid = null) }
-    fun updateSsPassword(value: String) = _uiState.update { it.copy(ssPassword = value, credentialValid = null) }
+    fun updateSsId(value: String) = _uiState.update { it.copy(ssId = value, credentialStatus = null) }
+    fun updateSsPassword(value: String) = _uiState.update { it.copy(ssPassword = value, credentialStatus = null) }
 
     fun updateSgdbApiKey(value: String) = _uiState.update { it.copy(sgdbApiKey = value, sgdbStatus = null) }
 
+    /** Saves the SteamGridDB key and checks it. An empty key turns SteamGridDB off. */
     fun saveSgdbApiKey() {
-        val key = _uiState.value.sgdbApiKey
-        viewModelScope.launch { settingsRepository.setSteamGridDbApiKey(key) }
-    }
-
-    fun validateSgdbApiKey() {
         val key = _uiState.value.sgdbApiKey.trim()
-        if (key.isEmpty()) return
+        viewModelScope.launch { settingsRepository.setSteamGridDbApiKey(key) }
+        if (key.isEmpty()) {
+            _uiState.update { it.copy(sgdbStatus = null) }
+            return
+        }
         _uiState.update { it.copy(sgdbValidating = true, sgdbStatus = null) }
         viewModelScope.launch {
             val status = runCatching { steamGridDbScraper.validate(key) }.fold(
                 onSuccess = { ok -> if (ok) SgdbKeyStatus.VALID else SgdbKeyStatus.INVALID },
                 onFailure = { SgdbKeyStatus.UNREACHABLE }
             )
-            // A key that checks out is saved straight away so "Validate" alone is enough.
-            if (status == SgdbKeyStatus.VALID) settingsRepository.setSteamGridDbApiKey(key)
             _uiState.update { it.copy(sgdbValidating = false, sgdbStatus = status) }
         }
     }
 
-    fun saveCredentials() {
+    /** Saves the ScreenScraper account and checks it. With both fields empty it signs out. */
+    fun signInToScreenScraper() {
         val s = _uiState.value
+        if (s.credentialValidating) return
+        val id = s.ssId.trim()
+        _uiState.update { it.copy(ssId = id, credentialValidating = true, credentialStatus = null) }
         viewModelScope.launch {
-            settingsRepository.setScraperCredentials(s.ssId, s.ssPassword)
-        }
-    }
-
-    fun validateCredentials() {
-        val s = _uiState.value
-        _uiState.update { it.copy(credentialValidating = true, credentialValid = null) }
-        viewModelScope.launch {
-            val config = settingsRepository.scraperConfig.firstOrNull() ?: ScraperConfig()
-            val result = scraperRepository.validateCredentials(config.copy(ssid = s.ssId, sspassword = s.ssPassword))
-            _uiState.update {
-                it.copy(credentialValidating = false, credentialValid = result.getOrDefault(false))
+            // Saved first: without a connection it can't be checked, but it is still what they typed.
+            settingsRepository.setScraperCredentials(id, s.ssPassword)
+            val status = if (id.isEmpty() && s.ssPassword.isEmpty()) SignInStatus.SIGNED_OUT else {
+                val config = settingsRepository.scraperConfig.firstOrNull() ?: ScraperConfig()
+                scraperRepository.validateCredentials(config.copy(ssid = id, sspassword = s.ssPassword)).fold(
+                    onSuccess = { if (it) SignInStatus.SIGNED_IN else SignInStatus.REFUSED },
+                    onFailure = { SignInStatus.UNREACHABLE },
+                )
             }
+            _uiState.update { it.copy(credentialValidating = false, credentialStatus = status) }
         }
     }
 
@@ -726,6 +739,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setVideoAutoplayDelayMs(ms) }
     }
 
+    private fun countEmulators() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val found = emulatorRepository.getInstalledEmulators().count { it.isInstalled }
+            _uiState.update { it.copy(emulatorsInstalled = found) }
+        }
+    }
+
     fun autoDetectEmulators() {
         if (_uiState.value.emulatorDetecting) return
         _uiState.update { it.copy(emulatorDetecting = true, emulatorDetectResult = null) }
@@ -735,8 +755,9 @@ class SettingsViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     emulatorDetecting = false,
+                    emulatorsInstalled = found,
                     emulatorDetectResult = "Found $found emulator${if (found != 1) "s" else ""}, " +
-                        "configured $configured platform${if (configured != 1) "s" else ""}"
+                        "set up $configured system${if (configured != 1) "s" else ""}"
                 )
             }
         }
@@ -768,7 +789,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             if (!obtainiumLauncher.isInstalled()) {
                 obtainiumLauncher.openInstallPage()
-                _uiState.update { it.copy(emulatorDetectResult = "Install Obtainium, then tap “Track updates” again") }
+                _uiState.update { it.copy(emulatorDetectResult = "Install Obtainium, then choose “Track” again") }
                 return@launch
             }
             val entries = emulatorRepository.getInstalledEmulators()
@@ -889,7 +910,7 @@ class SettingsViewModel @Inject constructor(
     fun toggleAndroidGameSelection(app: com.gamelaunch.frontend.domain.model.InstalledApp, isChecked: Boolean) {
         viewModelScope.launch {
             // Curating by hand switches Android games to manual mode, so the on-launch scan stops
-            // auto-adding new games and undoing this list. Re-enable auto-add via "Scan Android Games".
+            // auto-adding new games and undoing this list. Re-enable auto-add via "Look for Android games".
             settingsRepository.setAndroidGamesManual(true)
             val romPath = "package:${app.packageName}"
             if (isChecked) {

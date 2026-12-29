@@ -25,8 +25,6 @@ import com.gamelaunch.frontend.ui.dualscreen.NowPlayingGame
 import com.gamelaunch.frontend.ui.dualscreen.DualScreenUi
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
 import com.gamelaunch.frontend.ui.dualscreen.LocalExternalAppSessionActive
-import com.gamelaunch.frontend.ui.dualscreen.SettingsPanelHost
-import com.gamelaunch.frontend.ui.dualscreen.SettingsPanels
 import com.gamelaunch.frontend.ui.navigation.Screen
 import com.gamelaunch.frontend.ui.navigation.backOrHome
 import com.gamelaunch.frontend.ui.singlescreen.SingleScreenUi
@@ -48,7 +46,6 @@ fun AppUi(
     dimBottomScreen: Boolean,
     nowPlaying: NowPlayingGame? = null,
     artworkBus: ArtworkBus,
-    settingsPanels: SettingsPanels,
     ready: Boolean,
     isFirstLaunch: Boolean?,
     homeNavigationRequest: Int,
@@ -64,7 +61,6 @@ fun AppUi(
 ) {
     val navController = rememberNavController()
     val dualScreen = mode == AppUiMode.DUAL_SCREEN && artworkActive
-    SettingsPanelHost(navController, settingsPanels, dualScreen)
     CompositionLocalProvider(
         LocalDualScreenActive provides dualScreen,
         LocalExternalAppSessionActive provides (mode == AppUiMode.DUAL_SCREEN && externalAppSessionActive),
@@ -83,7 +79,7 @@ fun AppUi(
                         if (firstLaunch) Screen.Onboarding.route else Screen.Home.route
                     when (mode) {
                         AppUiMode.SINGLE_SCREEN -> SingleScreenUi(navController, startDestination)
-                        AppUiMode.DUAL_SCREEN -> DualScreenUi(navController, startDestination, artworkBus, settingsPanels)
+                        AppUiMode.DUAL_SCREEN -> DualScreenUi(navController, startDestination, artworkBus)
                     }
                     LaunchedEffect(navController, homeNavigationRequest) {
                         if (homeNavigationRequest > 0) {
@@ -113,10 +109,8 @@ fun AppUi(
                     // onKeyEvent first, so this only runs when nothing else consumed it.
                     BackHandler {
                         val from = navController.currentDestination?.route
-                        if (settingsPanels.back()) onWentBack() else {
-                            navController.backOrHome()
-                            if (from != Screen.Home.route) onWentBack()
-                        }
+                        navController.backOrHome()
+                        if (from != Screen.Home.route) onWentBack()
                     }
                 }
             }

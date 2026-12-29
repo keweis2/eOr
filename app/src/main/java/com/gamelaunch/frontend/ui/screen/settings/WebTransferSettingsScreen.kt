@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +28,9 @@ import com.gamelaunch.frontend.ui.theme.ElectricBlue
  */
 @Composable
 fun WebTransferSettingsScreen(onBack: () -> Unit) {
-    SettingsDetailScaffold(title = "Web Transfer", onBack = onBack) {
+    SettingsDetailScaffold(
+        SettingsPage.WEB_TRANSFER.title, onBack, help = "Drag games, BIOS files and artwork from a computer's browser.",
+    ) {
         WebTransferSection()
     }
 }
@@ -40,20 +40,13 @@ private fun WebTransferSection() {
     val vm: WebTransferViewModel = hiltViewModel()
     val ui by vm.uiState.collectAsStateWithLifecycle()
 
-    Text(
-        "Turn this on, then open the address below in your computer's browser to send games, BIOS files, " +
-            "artwork, background images and settings straight to this device. Both devices must be on the same Wi-Fi.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+    SettingsNote(
+        "Turn this on, then open the address in your computer's browser to send games, BIOS files, artwork, " +
+            "background images and settings. Both must be on the same Wi-Fi."
     )
 
-    SettingsCard {
-        CardSwitchRow(
-            label = "Enable Web Transfer",
-            checked = ui.enabled,
-            onCheckedChange = vm::setEnabled
-        )
+    SettingsGroup {
+        SwitchRow("Web Transfer", ui.enabled, vm::setEnabled, help = "Lets a computer on your Wi-Fi send files.")
     }
 
     if (ui.enabled) {

@@ -26,13 +26,13 @@ class HomeLauncherSectionTest {
             AppTheme {
                 val focusedAction = remember { mutableStateOf<(() -> Unit)?>(null) }
                 CompositionLocalProvider(LocalFocusedAction provides focusedAction) {
-                    HomeLauncherSection(isDefault = false, onOpenSettings = { clicked = true })
+                    HomeAppRow(isDefault = false, onOpen = { clicked = true })
                 }
             }
         }
 
-        composeRule.onNodeWithText("Another Home app is selected").assertIsDisplayed()
-        composeRule.onNodeWithText("Set eOr as Home app").performClick()
+        composeRule.onNodeWithText("Another app").assertIsDisplayed()
+        composeRule.onNodeWithText("Home app").performClick()
         assertTrue(clicked)
     }
 
@@ -43,13 +43,13 @@ class HomeLauncherSectionTest {
             AppTheme {
                 val focusedAction = remember { mutableStateOf<(() -> Unit)?>(null) }
                 CompositionLocalProvider(LocalFocusedAction provides focusedAction) {
-                    HomeLauncherSection(isDefault = true, onOpenSettings = { clicked = true })
+                    HomeAppRow(isDefault = true, onOpen = { clicked = true })
                 }
             }
         }
 
-        composeRule.onNodeWithText("eOr is your Home app").assertIsDisplayed()
-        composeRule.onNodeWithText("Manage Home app").performClick()
+        composeRule.onNodeWithText("eOr").assertIsDisplayed()
+        composeRule.onNodeWithText("Home app").performClick()
         assertTrue(clicked)
     }
 

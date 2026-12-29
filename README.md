@@ -44,7 +44,7 @@
 | **Dark mode** | **RetroAchievements** |
 | <img src="docs/screenshots/dark.png" width="430" alt="The same grid in dark mode" /> | <img src="docs/screenshots/retroachievements.png" width="430" alt="RetroAchievements dashboard — points, rank and recently-played progress" /> |
 | **Settings** | **Save Sync** |
-| <img src="docs/screenshots/settings.png" width="430" alt="Settings — organized into categories: Appearance, Home & Layout, Games & Library, Media & Artwork, and more" /> | <img src="docs/screenshots/savesync.png" width="430" alt="Save Sync — cross-device save syncing with one-QR device pairing" /> |
+| <img src="docs/screenshots/settings.png" width="430" alt="Settings — eight big cards: Look & Sound, Home, Games, Emulators, Artwork, Save Sync, Profile and System" /> | <img src="docs/screenshots/savesync.png" width="430" alt="Save Sync — cross-device save syncing with one-QR device pairing" /> |
 | **Friends** | **Add a friend** |
 | <img src="docs/screenshots/friends.png" width="430" alt="Friends tab — each friend's last-played game and RetroAchievements score" /> | <img src="docs/screenshots/friends-pairing.png" width="430" alt="Friends — share your code or add a nearby player; peer-to-peer, no account" /> |
 
@@ -62,7 +62,7 @@ If you grew up with it, eOr probably supports it. **30+ systems** are recognised
 
 ## Supported Emulators
 
-eOr launches straight into the emulators you already use. Installed emulators are **auto-detected and assigned per platform** — RetroArch (with per-core selection) for the universal stuff, and your favourite standalones for everything else. Anything we don't recognise can be added in seconds via **Settings → Configure Emulators** with a custom package name.
+eOr launches straight into the emulators you already use. Installed emulators are **auto-detected and assigned per platform** — RetroArch (with per-core selection) for the universal stuff, and your favourite standalones for everything else. Anything we don't recognise can be added in seconds via **Settings → Emulators** with a custom package name.
 
 ---
 
@@ -131,8 +131,8 @@ None of these are required to get through setup, but having them ready means you
 
 ### After setup
 
-- **Added more ROMs?** Rescan from **Settings → Rescan ROMs** (a scan also runs automatically on launch) and scrape art for the new titles with **Scrape All** — re-scraping skips anything already complete.
-- **Fine-tune emulators** in **Settings → Configure Emulators** — pick which emulator handles each platform, and for RetroArch set the core filename (e.g. `snes9x_libretro.so`). Anything eOr didn't recognise can be added with a custom package name.
+- **Added more ROMs?** Rescan from **Settings → Games → Look for new games** (a scan also runs automatically on launch) and scrape art for the new titles with **Settings → Artwork → Get missing artwork** — it skips anything already complete.
+- **Fine-tune emulators** in **Settings → Emulators** — pick which emulator handles each platform, and for RetroArch set the core filename (e.g. `snes9x_libretro.so`). Anything eOr didn't recognise can be added with a custom package name.
 - **Add or validate ScreenScraper credentials** later under the ScreenScraper section, then tap **Validate** to confirm they work and re-scrape for higher-quality media.
 
 ---

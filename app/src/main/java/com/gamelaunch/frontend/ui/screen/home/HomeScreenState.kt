@@ -15,7 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.gamelaunch.frontend.domain.model.GameSort
-import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 
 /** How often the selection moves while a direction is held. */
 internal const val HOLD_REPEAT_MS = 75L
@@ -94,5 +93,5 @@ internal data class HomeActions(
     val swapScreens: () -> Unit = {},
     val onEmptyPage: (EmptyPageAction) -> Unit = {},
     /** Opens one settings page, or asks to unlock while eOr is locked. */
-    val openSettings: (SettingsCategory) -> Unit = {},
+    val openSettings: (route: String) -> Unit = {},
 )

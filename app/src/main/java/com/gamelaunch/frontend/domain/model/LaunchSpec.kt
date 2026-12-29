@@ -1,6 +1,6 @@
 package com.gamelaunch.frontend.domain.model
 
-/** An emulator app eOr recognises, shown in Configure Emulators and excluded from the Android games scan. */
+/** An emulator app eOr recognises, shown in Settings › Emulators and excluded from the Android games scan. */
 data class KnownEmulator(
     val packageName: String,
     val displayName: String

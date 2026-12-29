@@ -128,9 +128,10 @@ fun ThemeEditorScreen(onBack: () -> Unit, viewModel: ThemeEditorViewModel) {
         LocalCardColorScheme provides preview.cards
     ) {
         SettingsDetailScaffold(
-            title = if (state.isNew) "New theme" else "Edit theme",
+            title = if (state.isNew) "Make your own theme" else "Change your theme",
             onBack = onBack,
-            scrollable = false
+            scrollable = false,
+            help = "Change the colors, the cards and the picture behind Home.",
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 if (maxWidth >= 640.dp) {
@@ -191,7 +192,7 @@ private fun ColumnScope.EditorControls(state: ThemeEditorState, viewModel: Theme
                 CardColorScheme.BLACK_WHITE to "Greys",
                 CardColorScheme.MONOCHROME to "One colour"
             ).forEach { (scheme, label) ->
-                BackgroundModeChip(
+                ChoiceChip(
                     label = label,
                     selected = draft.tiles == scheme,
                     onClick = { viewModel.update { it.copy(tiles = scheme) } },
@@ -228,13 +229,13 @@ private fun ColumnScope.EditorControls(state: ThemeEditorState, viewModel: Theme
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-        GradientFillButton(
+        AccentButton(
             text = if (state.isNew) "Save as new theme" else "Save",
             onClick = viewModel::save,
             modifier = Modifier.weight(1f),
             loading = state.saving
         )
-        GradientOutlineButton(
+        SoftButton(
             text = "Reset",
             onClick = viewModel::reset,
             modifier = Modifier.weight(1f)
@@ -294,7 +295,7 @@ private fun BackgroundImageSection(state: ThemeEditorState, viewModel: ThemeEdit
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GradientOutlineButton(
+            SoftButton(
                 text = when {
                     state.processingImage -> "Loading…"
                     wallpaper == null -> "Choose image"
@@ -304,7 +305,7 @@ private fun BackgroundImageSection(state: ThemeEditorState, viewModel: ThemeEdit
                 modifier = Modifier.weight(1f)
             )
             if (wallpaper != null) {
-                GradientOutlineButton(
+                SoftButton(
                     text = "Remove image",
                     onClick = viewModel::removeImage,
                     modifier = Modifier.weight(1f)
@@ -515,8 +516,8 @@ private fun PreviewPane(theme: EorTheme, wallpaper: ImageBitmap?, modifier: Modi
     var dark by rememberSaveable { mutableStateOf(true) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            BackgroundModeChip(label = "Dark", selected = dark, onClick = { dark = true }, modifier = Modifier.weight(1f))
-            BackgroundModeChip(label = "Light", selected = !dark, onClick = { dark = false }, modifier = Modifier.weight(1f))
+            ChoiceChip(label = "Dark", selected = dark, onClick = { dark = true }, modifier = Modifier.weight(1f))
+            ChoiceChip(label = "Light", selected = !dark, onClick = { dark = false }, modifier = Modifier.weight(1f))
         }
         CompositionLocalProvider(LocalDarkMode provides dark, LocalThemeWallpaper provides wallpaper) {
             AmbientBackground(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp))) {
@@ -526,7 +527,7 @@ private fun PreviewPane(theme: EorTheme, wallpaper: ImageBitmap?, modifier: Modi
     }
 }
 
-/** Also drawn on the other panel of a dual-screen device while Appearance settings are open. */
+/** Also drawn on the other panel of a dual-screen device while a theme is being chosen. */
 @Composable
 internal fun MiniHome(theme: EorTheme, dark: Boolean) {
     val textColor = if (dark) IceWhite else TileText
