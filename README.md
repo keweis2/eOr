@@ -137,33 +137,6 @@ None of these are required to get through setup, but having them ready means you
 
 ---
 
-## Project Structure
-
-```
-app/src/main/java/com/gamelaunch/frontend/
-├── data/
-│   ├── db/                  # Room database, DAOs, entities
-│   ├── network/             # ScreenScraper Retrofit API + DTOs
-│   ├── preferences/         # DataStore wrapper
-│   └── repository/          # Repository implementations
-├── domain/
-│   ├── model/               # Pure Kotlin data models
-│   ├── platform/            # Platform definitions + detector
-│   ├── repository/          # Repository interfaces
-│   └── usecase/             # ScanRoms, ScrapeGame, BatchScrape, LaunchGame
-├── launcher/                # EmulatorLauncher + PackageManagerHelper
-├── ui/
-│   ├── component/           # VideoPlayer, AsyncGameArtwork, PlatformTabRow
-│   ├── navigation/          # NavGraph + Screen sealed class
-│   ├── screen/              # Home, GameDetail, Scan, Scrape, Settings
-│   └── theme/
-│       ├── carousel/        # Full-screen carousel layout
-│       └── grid/            # Grid layout
-└── di/                      # Hilt DI modules
-```
-
----
-
 ## Tech Stack
 
 | Library | Purpose |
