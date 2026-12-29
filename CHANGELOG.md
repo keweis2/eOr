@@ -6,7 +6,7 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ---
 
-## 3.5.0
+## 3.5.0 — New Year, New eOr
 
 **eOr 3.5 gives Home and Settings a softer, friendlier look, adds search across your whole library, and makes Save Sync more dependable.**
 
