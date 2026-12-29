@@ -34,7 +34,8 @@ class DialogKeys {
     fun dispatch(event: KeyEvent): Boolean {
         val top = open.lastOrNull() ?: return false
         val back = event.keyCode == KeyEvent.KEYCODE_BUTTON_B || event.keyCode == KeyEvent.KEYCODE_BACK
-        if (!back && event.keyCode !in dialogKeys) return false
+        // Other buttons do nothing here, and must not reach the page behind it: L1 and R1 would leave it.
+        if (!back && event.keyCode !in dialogKeys) return KeyEvent.isGamepadButton(event.keyCode)
         // Being handed a key doesn't end touch mode by itself.
         if (top.view.isInTouchMode) top.view.requestFocusFromTouch()
         val used = top.view.dispatchKeyEvent(event)
