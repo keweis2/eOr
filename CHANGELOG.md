@@ -16,6 +16,7 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 - **41 better system icons,** so eOr's own icons and the icon pack now share one style ([#196](https://github.com/keweis2/eOr/pull/196)).
 - **Game pages match the box art.** The page and its Play button take their colors from the cover ([#183](https://github.com/keweis2/eOr/pull/183)).
 - **Sounds, vibration and a welcome back.** eOr now has soft menu sounds, a small buzz on Play and Favorite, and a card with your play time when you return from a game. Each has its own switch in Settings ([#183](https://github.com/keweis2/eOr/pull/183)).
+- **Artwork that floats.** On two-screen devices, the pictures on the artwork screen are smaller, and in the full build they float gently in 3D. The lite build and the **Reduce effects** setting keep them still ([#201](https://github.com/keweis2/eOr/pull/201)).
 
 ### Easier to use
 
