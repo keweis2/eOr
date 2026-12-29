@@ -1,5 +1,7 @@
 package com.gamelaunch.frontend.ui.screen.home
 
+import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.component.SoftIconButtonGap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -38,8 +38,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamelaunch.frontend.R
@@ -56,7 +54,6 @@ import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.TileText
 import com.gamelaunch.frontend.ui.theme.tabSoftColors
-import com.gamelaunch.frontend.ui.theme.glassChip
 import com.gamelaunch.frontend.ui.theme.LayoutMode
 
 /** Home rendering shared by single-screen and dual-screen devices. */
@@ -99,6 +96,7 @@ internal fun HomeScreen(
     val bgColor       = if (darkMode) NavyBg else LightBg
 
     val patternSubdued = state.topTab != TopTab.GAMES || state.gameViewActive
+    val softColors = tabSoftColors(patternSubdued)
 
     Scaffold(containerColor = bgColor) { _ ->
         Box(modifier = modifier) {
@@ -128,17 +126,7 @@ internal fun HomeScreen(
                             // console list was the controller's B button. Mirror the detail screen's
                             // top-left back button so touch users can leave a system too.
                             if (state.topTab == TopTab.GAMES && state.gameViewActive) {
-                                IconButton(
-                                    onClick  = { actions.exitToSystems() },
-                                    modifier = Modifier.size(40.dp).glassChip(CircleShape)
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Back",
-                                        tint = textPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                SoftIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { actions.exitToSystems() }, colors = softColors)
                                 Spacer(Modifier.width(16.dp))
                             }
                             if (!dualScreen) {
@@ -221,20 +209,19 @@ internal fun HomeScreen(
                                 DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = if (tight) 10.dp else 20.dp))
                             }
                             if (dualScreen && !isLocked) {
-                                HeaderButton(Icons.Default.SwapVert, "Swap screens", textPrimary, actions.swapScreens)
-                                // Same gap as the round buttons on the game detail screen.
-                                Spacer(Modifier.size(12.dp))
+                                SoftIconButton(Icons.Default.SwapVert, "Swap screens", actions.swapScreens, colors = softColors)
+                                Spacer(Modifier.size(SoftIconButtonGap))
                             }
-                            HeaderButton(Icons.Default.Search, "Search", textPrimary, onOpenSearch)
-                            Spacer(Modifier.size(12.dp))
+                            SoftIconButton(Icons.Default.Search, "Search", onOpenSearch, colors = softColors)
+                            Spacer(Modifier.size(SoftIconButtonGap))
                             if (lockedModeState == LockedModeState.READY) {
-                                HeaderButton(Icons.Default.LockOpen, "Lock eOr", textPrimary, onEnterLockedMode)
-                                Spacer(Modifier.size(12.dp))
+                                SoftIconButton(Icons.Default.LockOpen, "Lock eOr", onEnterLockedMode, colors = softColors)
+                                Spacer(Modifier.size(SoftIconButtonGap))
                             }
                             if (isLocked) {
-                                HeaderButton(Icons.Default.Lock, "Unlock eOr", textPrimary, onUnlock)
+                                SoftIconButton(Icons.Default.Lock, "Unlock eOr", onUnlock, colors = softColors)
                             } else if (lockedModeState != null) {
-                                HeaderButton(Icons.Default.Settings, "Settings", textPrimary, onSettingsClick)
+                                SoftIconButton(Icons.Default.Settings, "Settings", onSettingsClick, colors = softColors)
                             }
                         }
 
@@ -243,7 +230,7 @@ internal fun HomeScreen(
                             HomeTabBar(
                                 tabs = visibleHomeTabs(state, showAppsTab),
                                 selected = state.topTab,
-                                colors = tabSoftColors(patternSubdued),
+                                colors = softColors,
                                 onSelect = { tab ->
                                     actions.selectTopTab(tab)
                                     if (tab == TopTab.APPS) actions.refreshApps()
@@ -305,16 +292,6 @@ internal fun HomeScreen(
                     onClose      = { showGameOptions = false }
                 )
             }
-        }
-    }
-}
-
-/** The glass is on a box of its own, because an [IconButton] draws its background larger than its size. */
-@Composable
-private fun HeaderButton(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).glassChip(CircleShape)) {
-        IconButton(onClick = onClick) {
-            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp))
         }
     }
 }

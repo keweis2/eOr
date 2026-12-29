@@ -1,5 +1,9 @@
 package com.gamelaunch.frontend.ui.screen.retroachievements
 
+import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.component.rememberSoftColors
+import com.gamelaunch.frontend.ui.theme.tabSoftColors
+import com.gamelaunch.frontend.ui.theme.tileContainerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,7 +30,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -114,9 +117,7 @@ private fun ErrorContent(message: String, textPrimary: Color, textSecondary: Col
         Spacer(Modifier.height(8.dp))
         Text(message, style = MaterialTheme.typography.bodySmall, color = textSecondary)
         Spacer(Modifier.height(16.dp))
-        IconButton(onClick = onRetry, modifier = Modifier.border(2.5.dp, FocusRing, CircleShape)) {
-            Icon(Icons.Default.Refresh, contentDescription = "Retry", tint = BrandBlue, modifier = Modifier.size(32.dp))
-        }
+        SoftIconButton(Icons.Default.Refresh, "Retry", onRetry, colors = tabSoftColors(patternSubdued = true), highlighted = true)
     }
 }
 
@@ -221,12 +222,10 @@ private fun ProfileHeader(profile: RaProfile, textPrimary: Color, textSecondary:
                 Text(status, style = MaterialTheme.typography.labelSmall, color = textSecondary)
             }
         }
-        IconButton(
-            onClick = onRefresh,
-            modifier = if (refreshHighlighted) Modifier.border(2.5.dp, FocusRing, CircleShape) else Modifier
-        ) {
-            Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = textSecondary, modifier = Modifier.size(20.dp))
-        }
+        SoftIconButton(
+            Icons.Default.Refresh, "Refresh", onRefresh,
+            colors = rememberSoftColors(tileContainerColor(BrandBlue)), highlighted = refreshHighlighted,
+        )
     }
 }
 

@@ -1,5 +1,9 @@
 package com.gamelaunch.frontend.ui.screen.search
 
+import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.component.SoftIconButtonGap
+import com.gamelaunch.frontend.ui.component.SoftIconButtonSize
+import com.gamelaunch.frontend.ui.component.rememberSoftColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -139,7 +142,7 @@ internal fun GameSearchWindow(
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
             Column(Modifier.padding(start = 12.dp, end = 12.dp, top = if (tight) 4.dp else 10.dp, bottom = if (tight) 0.dp else 6.dp)) {
-                SearchField(state.query, field, if (tight) 38.dp else 44.dp, onQuery, onTyping, onResults, onClose)
+                SearchField(state.query, field, if (tight) SoftIconButtonSize else 44.dp, onQuery, onTyping, onResults, onClose)
                 SearchResults(state, list, media, if (tight) 46.dp else 60.dp, onGame, Modifier.padding(vertical = if (tight) 3.dp else 6.dp).weight(1f).fillMaxWidth())
                 if (!tight) ButtonHintRow(searchButtonHints(state, keyboardShown))
             }
@@ -194,10 +197,11 @@ private fun SearchField(
                 )
             }
         }
-        Box(
-            Modifier.padding(start = 8.dp).size(height).clip(CircleShape).tapButton("Close search", onClose),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Default.Close, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(22.dp)) }
+        // Never takes the focus, which would close the keyboard.
+        SoftIconButton(
+            Icons.Default.Close, "Close search", onClose, Modifier.padding(start = SoftIconButtonGap),
+            colors = rememberSoftColors(scheme.surfaceContainerHigh), canFocus = false,
+        )
     }
 }
 
