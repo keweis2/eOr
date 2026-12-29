@@ -42,7 +42,7 @@ fun platformDisplayName(platformId: String): String =
     PlatformDefinitions.byId[platformId]?.displayName ?: platformLabel(platformId)
 
 /**
- * Full-colour console illustrations from KyleBing's retro-game-console-icons (GPL-3.0). The whole
+ * Full-colour console illustrations from KyleBing's retro-game-console-icons (CC BY 4.0). The whole
  * pack is bundled, keyed by the pack's own console abbreviations, so adding a new platform usually
  * needs no new asset — only (optionally) an alias below if our platformId differs from the pack key.
  */
@@ -127,7 +127,7 @@ private val iconByKey: Map<String, Int> = mapOf(
         "wsc" to R.drawable.ic_sys_wsc,
         "x68000" to R.drawable.ic_sys_x68000,
         "zxs" to R.drawable.ic_sys_zxs,
-        // Modern consoles the KyleBing pack doesn't cover — custom flat-style icons.
+        // Modern consoles the KyleBing pack doesn't cover — drawn for eOr in the same style (tools/system-icons).
         "switch" to R.drawable.ic_sys_switch,
         "3ds" to R.drawable.ic_sys_3ds,
         "ps2" to R.drawable.ic_sys_ps2,
@@ -141,7 +141,7 @@ private val iconByKey: Map<String, Int> = mapOf(
         "xbox360" to R.drawable.ic_sys_xbox360,
         "steam" to R.drawable.ic_sys_steam,
         "android" to R.drawable.ic_sys_android,
-        // Systems added by the downloaded catalog that the pack doesn't cover — same flat style.
+        // Systems added by the downloaded catalog: the pack's own icon, or one drawn for eOr.
         "jaguar" to R.drawable.ic_sys_jaguar,
         "cdi" to R.drawable.ic_sys_cdi,
         "arcadia" to R.drawable.ic_sys_arcadia,
@@ -158,6 +158,14 @@ private val iconByKey: Map<String, Int> = mapOf(
         "j2me" to R.drawable.ic_sys_j2me,
         "zmachine" to R.drawable.ic_sys_zmachine,
         "fantasy" to R.drawable.ic_sys_fantasy,
+        "fbneo" to R.drawable.ic_sys_fbneo,
+        "msx2" to R.drawable.ic_sys_msx2,
+        "amigacd32" to R.drawable.ic_sys_amigacd32,
+        "cdtv" to R.drawable.ic_sys_cdtv,
+        "gx4000" to R.drawable.ic_sys_gx4000,
+        "lowresnx" to R.drawable.ic_sys_lowresnx,
+        "lutro" to R.drawable.ic_sys_lutro,
+        "uzebox" to R.drawable.ic_sys_uzebox,
 )
 
 // our platformId -> pack key, only where the two differ (direct id matches resolve automatically)
@@ -171,7 +179,6 @@ private val platformIconAlias: Map<String, String> = mapOf(
     "atari2600" to "atari",
     "gc" to "gamecube",
     "vita" to "psvita",
-    "fbneo" to "arcade",
     "neogeocd" to "neocd",
     "pcengine" to "pce", "tg16" to "pce",
     "pcenginecd" to "pcecd",
@@ -183,10 +190,17 @@ private val platformIconAlias: Map<String, String> = mapOf(
     // cps1/cps2/cps3 and c64 resolve to their own pack icons by id — no alias needed.
 )
 
+/**
+ * Systems with an icon of their own, although the published catalog names a relative's. The catalog
+ * keeps the older name, because app versions without these icons read the same file.
+ */
+private val ownIcon = setOf("msx2", "amigacd32", "cdtv", "gx4000", "lowresnx", "lutro", "uzebox")
+
 /** Console illustration for a platform, or null if the pack has none (callers fall back to [platformPadIcon]). */
 @DrawableRes
 fun platformIcon(platformId: String): Int? =
-    PlatformDefinitions.byId[platformId]?.iconKey?.let { iconByKey[it] }
+    platformId.takeIf { it in ownIcon }?.let { iconByKey[it] }
+        ?: PlatformDefinitions.byId[platformId]?.iconKey?.let { iconByKey[it] }
         ?: iconByKey[platformIconAlias[platformId] ?: platformId]
 
 /** Icon keys a catalog entry's "icon" may use (checked by PlatformCatalogTest). */
@@ -275,7 +289,7 @@ private fun drawnBounds(bitmap: Bitmap): Rect {
     bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
     val found = Rect(w, h, 0, 0)
     for (y in 0 until h) for (x in 0 until w) {
-        if (pixels[y * w + x] ushr 24 > 24) {
+        if (pixels[y * w + x] ushr 24 > 8) {
             if (x < found.left) found.left = x
             if (x >= found.right) found.right = x + 1
             if (y < found.top) found.top = y
