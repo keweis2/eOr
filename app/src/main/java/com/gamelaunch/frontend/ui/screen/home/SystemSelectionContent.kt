@@ -264,7 +264,9 @@ fun SystemPreviewFan(
     selectedIndex: Int = 0,
     active: Boolean = false,
     selectedTitle: String? = null,
-    onSelect: ((index: Int, action: FanAction) -> Unit)? = null
+    onSelect: ((index: Int, action: FanAction) -> Unit)? = null,
+    /** Applied to the covers only, not to the title under them. */
+    coversModifier: Modifier = Modifier,
 ) {
     val cursor = selectedIndex.coerceIn(0, (previewArt.size - 1).coerceAtLeast(0))
     val currentCursor by rememberUpdatedState(cursor)
@@ -288,7 +290,8 @@ fun SystemPreviewFan(
     } else Modifier
     Box(modifier.then(touchModifier)) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().padding(bottom = if (selectedTitle != null) 64.dp else 0.dp),
+            Modifier.fillMaxSize().padding(bottom = if (selectedTitle != null) 64.dp else 0.dp)
+                .then(coversModifier),
             contentAlignment = Alignment.Center
         ) {
             val maxW = maxWidth

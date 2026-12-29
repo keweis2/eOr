@@ -91,7 +91,7 @@ class DualScreenCoordinator(private val bus: ArtworkBus) : ScreenStateObserver {
         if (disposed) return
         val art = when (next.route) {
             Screen.Home.route -> next.library
-            Screen.GameDetail.route -> (next.detail ?: ArtworkUiState()).copy(topImageType = next.imagePreference)
+            Screen.GameDetail.route -> next.detailArtwork().copy(topImageType = next.imagePreference)
             else -> ArtworkUiState()
         }
         val visible = art.copy(topImageType = next.imagePreference, shouldPlayVideo = art.shouldPlayVideo && !next.externalAppSessionActive)
@@ -99,4 +99,14 @@ class DualScreenCoordinator(private val bus: ArtworkBus) : ScreenStateObserver {
         bus.publish(visible)
         bus.setSettingsActive(next.settingsActive)
     }
+}
+
+/**
+ * What the artwork screen shows on a game's page. Until the page has loaded its own media, keep the
+ * picture the library already shows for the same game, so it neither blinks nor restarts its float.
+ */
+private fun DualScreenDisplayState.detailArtwork(): ArtworkUiState {
+    val fromLibrary = library.takeIf { it.mode == ArtworkMode.GAME && it.gameId != null && it.gameId == detailGameId }
+    val page = detail ?: return fromLibrary?.copy(shouldPlayVideo = false) ?: ArtworkUiState()
+    return if (page.media == null && fromLibrary != null) page.copy(media = fromLibrary.media) else page
 }

@@ -11,7 +11,6 @@ import com.gamelaunch.frontend.ui.screen.settings.MiniHome
 import android.app.Presentation
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.Bundle
 import android.view.Display
 import android.view.KeyEvent
@@ -20,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
@@ -44,17 +45,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -153,9 +157,13 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
     }
     val theme by artworkBus.theme.collectAsState()
     val showStatusIcons by artworkBus.showStatusIcons.collectAsState()
+    val reduceMotion by artworkBus.reduceMotion.collectAsState()
 
     AppTheme(darkMode = darkMode, theme = theme) {
-        AmbientBackground(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+            // Its large gradients are kept as one finished layer, so a frame of the float above
+            // doesn't have to paint them again.
+            AmbientBackground(Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {}
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
@@ -197,6 +205,8 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
                             title = state.title,
                             type = state.topImageType,
                             darkMode = darkMode,
+                            float = !reduceMotion,
+                            lastMenuScrollMs = { artworkBus.lastMenuScrollMs },
                             modifier = Modifier.fillMaxSize(),
                         )
                         state.mode == ArtworkMode.SYSTEM_GRID -> SystemPreviewFan(
@@ -211,6 +221,17 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
                             },
                             focusedPlatformId = state.focusedPlatformId,
                             modifier = Modifier.fillMaxSize().padding(20.dp),
+                            // Gentler than a single picture, and still while a cover is being picked.
+                            coversModifier = Modifier
+                                .floating(
+                                    rememberFloatMotion(
+                                        state.focusedPlatformId,
+                                        enabled = !reduceMotion && !state.fanActive,
+                                        lastMenuScrollMs = { artworkBus.lastMenuScrollMs },
+                                    ),
+                                    amount = 0.5f,
+                                )
+                                .scale(TOP_ART_SCALE),
                         )
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             val sectionIcon = sectionIcon(state.idleSection)
@@ -239,30 +260,65 @@ private fun GameTopArtwork(
     title: String?,
     type: TopScreenImage,
     darkMode: Boolean,
+    float: Boolean,
+    lastMenuScrollMs: () -> Long,
     modifier: Modifier = Modifier
 ) {
     val resolved = remember(media, type) { resolveTopArt(media, type) }
     val shown = resolved
+    val motion = rememberFloatMotion(shown?.path, float && shown != null, lastMenuScrollMs)
 
     when {
         shown == null ->
-            MarqueeArtwork(marquee = null, title = title, darkMode = darkMode, modifier = modifier)
+            MarqueeArtwork(null, title, darkMode, motion, float, modifier)
         shown.kind == TopArtKind.LOGO ->
-            MarqueeArtwork(marquee = shown.path, title = title, darkMode = darkMode, modifier = modifier)
+            MarqueeArtwork(shown.path, title, darkMode, motion, float, modifier)
         else ->
-            PhotoArtwork(path = shown.path, modifier = modifier)
+            PhotoArtwork(shown.path, motion, float, modifier)
     }
 }
 
 /** A screenshot or miximage shown fitted over the ambient gradient. */
 @Composable
-private fun PhotoArtwork(path: String, modifier: Modifier = Modifier) {
+private fun PhotoArtwork(path: String, motion: FloatMotion, solid: Boolean, modifier: Modifier = Modifier) {
     val data: Any = if (path.startsWith("http")) path else File(path)
     val request = ImageRequest.Builder(LocalContext.current)
         .data(data)
         .crossfade(true)
         .build()
     Box(modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+        SolidImage(request, motion, solid, Modifier.fillMaxSize(TOP_ART_SCALE))
+    }
+}
+
+/** How thick the picture looks, and how many darker copies make up its edge. */
+private val SolidDepth = 14.dp
+private const val SOLID_LAYERS = 5
+
+/**
+ * The picture's own colors at a little under half brightness, for its edge. Nearly transparent
+ * pixels are dropped, because the stacked copies would add them up into visible smudges.
+ */
+private val EdgeColors = ColorFilter.colorMatrix(ColorMatrix().apply {
+    setToScale(0.45f, 0.45f, 0.45f, 1.5f)
+    this[3, 4] = -127f
+})
+
+/** The picture as a floating object: a few darker copies just behind it show as its edge when it turns. */
+@Composable
+private fun SolidImage(request: ImageRequest, motion: FloatMotion, solid: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.floating(motion)) {
+        if (solid) {
+            for (layer in SOLID_LAYERS downTo 1) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = EdgeColors,
+                    modifier = Modifier.fillMaxSize().behind(motion, SolidDepth * layer / SOLID_LAYERS)
+                )
+            }
+        }
         AsyncImage(
             model = request,
             contentDescription = null,
@@ -282,6 +338,8 @@ private fun MarqueeArtwork(
     marquee: String?,
     title: String?,
     darkMode: Boolean,
+    motion: FloatMotion,
+    solid: Boolean,
     modifier: Modifier = Modifier
 ) {
     Box(modifier.padding(32.dp), contentAlignment = Alignment.Center) {
@@ -293,43 +351,35 @@ private fun MarqueeArtwork(
                 .crossfade(true)
                 .build()
 
-            // Shadow / glow: a blurred, tinted copy of the same logo drawn behind the crisp one, so
-            // the effect follows the logo's alpha shape rather than its bounding box. Light mode gets
-            // a soft dark drop shadow offset downward; dark mode gets a subtle centred outer glow.
-            // blur() is a no-op below API 31, so we skip the layer there to avoid a hard silhouette.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (darkMode) {
-                    AsyncImage(
-                        model = request,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = ColorFilter.tint(Color.White),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .blur(26.dp, BlurredEdgeTreatment.Unbounded)
-                            .alpha(0.30f)
-                    )
-                } else {
-                    AsyncImage(
-                        model = request,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = ColorFilter.tint(Color.Black),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .offset(y = 6.dp)
-                            .blur(14.dp, BlurredEdgeTreatment.Unbounded)
-                            .alpha(0.45f)
+            // Shadow / glow: a blurred, tinted copy of the same logo behind the crisp one, so the
+            // effect follows the logo's shape rather than its box. Light mode gets a soft drop
+            // shadow a little below; dark mode gets a subtle glow all around.
+            BoxWithConstraints(Modifier.fillMaxSize(TOP_LOGO_SCALE)) {
+                val blur = if (darkMode) 26.dp else 14.dp
+                val margin = blur * 2
+                val shadow = with(LocalDensity.current) {
+                    LogoShadow(
+                        boxWidth = maxWidth.roundToPx(),
+                        boxHeight = maxHeight.roundToPx(),
+                        margin = margin.roundToPx(),
+                        blur = blur.toPx(),
+                        color = (if (darkMode) Color.White else Color.Black).toArgb(),
+                        opacity = if (darkMode) 0.30f else 0.45f,
                     )
                 }
+                AsyncImage(
+                    model = request.newBuilder().transformations(shadow).build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .requiredSize(maxWidth + margin * 2, maxHeight + margin * 2)
+                        .floating(motion, amount = 0.6f)
+                        .offset(y = if (darkMode) 0.dp else 6.dp)
+                )
             }
 
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
+            SolidImage(request, motion, solid, Modifier.fillMaxSize(TOP_LOGO_SCALE))
         } else if (!title.isNullOrBlank()) {
             Text(
                 text = title,
