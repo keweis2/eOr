@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import com.gamelaunch.frontend.data.sync.OwnSyncthingApp
+import com.gamelaunch.frontend.data.sync.RunConditions
 import com.gamelaunch.frontend.data.sync.SyncEngineManager
 import com.gamelaunch.frontend.data.sync.SyncthingController
 import com.gamelaunch.frontend.data.sync.SyncthingService
@@ -51,7 +52,9 @@ class OwnSyncthingTest {
         whenever(controller.isSupported()).thenReturn(true)
         wheneverBlocking { controller.awaitDeviceId(any()) }.thenReturn("ME")
         wheneverBlocking { controller.setSaveFoldersPaused(any()) }.thenReturn(true)
-        manager = SyncEngineManager(context, settings, controller, OwnSyncthingApp(context))
+        whenever(settings.syncWifiOnly).thenReturn(MutableStateFlow(false))
+        whenever(settings.syncChargingOnly).thenReturn(MutableStateFlow(false))
+        manager = SyncEngineManager(context, settings, controller, OwnSyncthingApp(context), RunConditions(context))
     }
 
     @Test fun `the player's app is only asked to run when they chose that and Android allows it`() = runBlocking {

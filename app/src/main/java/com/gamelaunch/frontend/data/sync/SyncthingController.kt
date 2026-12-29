@@ -55,6 +55,9 @@ class SyncthingController @Inject constructor(
         pb.environment().apply {
             put("HOME", home.absolutePath)
             put("STNORESTART", "1")   // we manage the process; don't let it fork-restart
+            // One process instead of a monitor with a child: stopping a monitor could leave the child
+            // running on its own, still syncing.
+            put("STMONITORED", "yes")
             put("STNOUPGRADE", "1")   // never self-upgrade a bundled binary
             put("STGUIADDRESS", guiAddress)
             put("TMPDIR", context.cacheDir.absolutePath)

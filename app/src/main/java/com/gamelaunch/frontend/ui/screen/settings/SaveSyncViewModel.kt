@@ -11,7 +11,6 @@ import com.gamelaunch.frontend.data.sync.RunConditions
 import com.gamelaunch.frontend.data.sync.SaveFilesManager
 import com.gamelaunch.frontend.data.sync.SyncEngineManager
 import com.gamelaunch.frontend.data.sync.SyncthingController
-import com.gamelaunch.frontend.data.sync.SyncthingService
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
 import com.gamelaunch.frontend.domain.sync.EmulatorSyncStatus
 import com.gamelaunch.frontend.domain.sync.SaveLocationRegistry
@@ -94,7 +93,11 @@ class SaveSyncViewModel @Inject constructor(
                     statuses = statuses
                 )
             }
-            if (enabled && !own && syncthingController.isSupported()) startEngine()
+            // Follow the settings, Wi-Fi and the charger for as long as this page is open.
+            if (syncthingController.isSupported()) syncEngineManager.plans.collect { plan ->
+                if (!plan.savesOn || !_uiState.value.enabled) return@collect
+                if (plan.waitingFor == null) startEngine() else waitFor(plan.waitingFor)
+            }
         }
     }
 
@@ -158,26 +161,16 @@ class SaveSyncViewModel @Inject constructor(
     fun setWifiOnly(on: Boolean) {
         _uiState.update { it.copy(wifiOnly = on) }
         viewModelScope.launch { settingsRepository.setSyncWifiOnly(on) }
-        reevaluateConditions()
     }
 
     fun setChargingOnly(on: Boolean) {
         _uiState.update { it.copy(chargingOnly = on) }
         viewModelScope.launch { settingsRepository.setSyncChargingOnly(on) }
-        reevaluateConditions()
     }
 
-    /** When run conditions change, stop if now unmet, or (re)start if enabled and now met. */
-    private fun reevaluateConditions() {
-        val s = _uiState.value
-        if (!s.enabled) return
-        val reason = runConditions.unmetReason(s.wifiOnly, s.chargingOnly)
-        if (reason != null) {
-            stopEngine()
-            _uiState.update { it.copy(engineError = reason) }
-        } else if (!s.engineRunning && !s.engineStarting) {
-            startEngine()
-        }
+    private fun waitFor(reason: String) {
+        stopEngine()
+        _uiState.update { it.copy(engineError = reason) }
     }
 
     private fun startEngine() {
@@ -187,10 +180,7 @@ class SaveSyncViewModel @Inject constructor(
             _uiState.update { it.copy(engineError = "Sync engine isn't available for this device.") }
             return
         }
-        runConditions.unmetReason(s.wifiOnly, s.chargingOnly)?.let { reason ->
-            _uiState.update { it.copy(engineError = reason) }
-            return
-        }
+        runConditions.unmetReason(s.wifiOnly, s.chargingOnly)?.let { return waitFor(it) }
         _uiState.update { it.copy(engineStarting = true, engineError = null) }
         engineJob = viewModelScope.launch {
             syncEngineManager.ensureRunning()
@@ -223,11 +213,12 @@ class SaveSyncViewModel @Inject constructor(
     /** [saveChoice] runs first, because the engine manager decides from the saved settings. */
     private fun stopEngine(saveChoice: suspend () -> Unit = {}) {
         // Only actually stops the daemon if Friends isn't using it too.
+        val job = engineJob // a later start has its own job, which this mustn't cancel
         viewModelScope.launch {
             // Finish even if the player leaves this page: a half-stopped engine could keep syncing.
             withContext(NonCancellable) {
                 saveChoice()
-                engineJob?.cancelAndJoin()
+                job?.cancelAndJoin()
                 syncEngineManager.refresh()
             }
         }
