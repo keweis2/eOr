@@ -1,6 +1,8 @@
 package com.gamelaunch.frontend.ui.screen.detail
 
 import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.component.TopEdgeGap
+import com.gamelaunch.frontend.ui.component.topCutoutPadding
 import com.gamelaunch.frontend.ui.component.SoftIconButtonGap
 import com.gamelaunch.frontend.ui.theme.softColors
 import com.gamelaunch.frontend.ui.theme.tabSoftColors
@@ -40,7 +42,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -279,7 +280,7 @@ fun GameDetailScreen(
                     }
                 }
         ) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().topCutoutPadding()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
 
                 // ── Left column: back · box art · title · chips · description ──
@@ -287,7 +288,7 @@ fun GameDetailScreen(
                     modifier = Modifier
                         .weight(0.4f)
                         .fillMaxHeight()
-                        .padding(start = 20.dp, top = 16.dp, end = 14.dp, bottom = 20.dp)
+                        .padding(start = 20.dp, top = TopEdgeGap, end = 14.dp, bottom = 20.dp)
                 ) {
                     SoftIconButton(
                         colors = softColors,
@@ -414,7 +415,7 @@ fun GameDetailScreen(
                     modifier = Modifier
                         .weight(0.6f)
                         .fillMaxHeight()
-                        .padding(start = 14.dp, top = 16.dp, end = 20.dp, bottom = 20.dp)
+                        .padding(start = 14.dp, top = TopEdgeGap, end = 20.dp, bottom = 20.dp)
                 ) {
                     // Reaches down to the preview's top edge, which Otto peeks over.
                     Box(Modifier.fillMaxWidth()) {

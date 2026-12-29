@@ -71,6 +71,9 @@ import com.gamelaunch.frontend.ui.theme.BounceEasing
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 
+/** How much larger the selected system card is than the others. */
+private const val SelectedCardScale = 1.16f
+
 @Composable
 fun SystemSelectionContent(
     platforms: List<String>,
@@ -128,7 +131,12 @@ private fun SystemCarousel(
 
         // The smallest screens: shorter cards and tighter gaps, so the covers above keep a usable size.
         val short = showPreviewArt && maxH < 220.dp
-        val cardHeight = if (short) (maxH * 0.52f).coerceIn(98.dp, cardSize) else cardSize
+        val cardHeight = when {
+            short -> (maxH * 0.52f).coerceIn(98.dp, cardSize)
+            showPreviewArt -> cardSize
+            // Leaves room for the selected card, which is larger, between the tabs and the button hints.
+            else -> minOf(cardSize, ((maxH - 14.dp) / (SelectedCardScale + 0.012f)).coerceAtLeast(98.dp))
+        }
 
         val cardColors = cardSoftColors()
 
@@ -340,7 +348,7 @@ private fun SystemCard(
 ) {
     val scale = rememberSelectionScale(
         active = isFocused,
-        activeScale = 1.16f,
+        activeScale = SelectedCardScale,
         fullSpec = tween(durationMillis = BounceDurationMs, easing = BounceEasing),
         label = "systemTileScale"
     )
