@@ -118,7 +118,7 @@ internal fun HomeScreen(
                                     start = 16.dp, end = 16.dp, top = if (dualScreen) 8.dp else 16.dp,
                                     // Inside a system there's no tab bar under the header, so give the
                                     // settings button / breadcrumb more breathing room above the grid.
-                                    bottom = if (state.topTab == TopTab.GAMES && state.gameViewActive) 16.dp else 6.dp
+                                    bottom = if (state.topTab == TopTab.GAMES && state.gameViewActive) 16.dp else 14.dp
                                 ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
