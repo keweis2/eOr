@@ -45,6 +45,10 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 - **Custom themes:** your card colors no longer apply to the system cards on Home, which now follow the background ([#185](https://github.com/keweis2/eOr/pull/185)).
 - **Android 6 and 7** now show the eOr app icon ([#181](https://github.com/keweis2/eOr/pull/181)).
 
+### Thank you for an amazing 2026
+
+To everyone who already uses eOr: thank you for an amazing 2026. We're looking forward to 2027 with you. Happy New Year! 🎉
+
 ### Monthly releases start now
 
 With this release, eOr moves to the **monthly schedule** we mentioned in 3.4. You can expect one release a month, with more time for testing in between. If something serious breaks, we'll still fix it sooner.
