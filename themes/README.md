@@ -1,6 +1,6 @@
 # eOr themes
 
-The theme gallery in eOr (Settings → Appearance → **Get more themes**) lists the themes in this
+The theme gallery in eOr (Settings → Look & Sound → **More themes**) lists the themes in this
 folder. Merging a theme to `main` publishes it — no app release needed.
 
 ## Make a theme

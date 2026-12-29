@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.domain.usecase.BatchScrapeState
 import com.gamelaunch.frontend.domain.usecase.BatchScrapeUseCase
-import com.gamelaunch.frontend.domain.usecase.ScrapeResult
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
 import com.gamelaunch.frontend.ui.navigation.Screen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,7 +36,7 @@ class ScrapeViewModel @Inject constructor(
     val uiState: StateFlow<ScrapeUiState> = _uiState
 
     // Non-null when the screen was opened from a system's Select menu ("Scrape artwork" for just
-    // that system); null for the whole-library scrape (Settings → Scrape all).
+    // that system); null for the whole-library scrape (Settings › Artwork).
     private val platformId: String? = savedStateHandle[Screen.ScrapeProgress.ARG_PLATFORM_ID]
 
     private var scrapeJob: Job? = null

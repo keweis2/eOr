@@ -98,6 +98,5 @@ class DualScreenCoordinator(private val bus: ArtworkBus) : ScreenStateObserver {
         mutableState.value = next.copy(artwork = visible)
         bus.publish(visible)
         bus.setSettingsActive(next.settingsActive)
-        bus.setThemePreview(next.settingsActive && next.route == Screen.SettingsAppearance.route)
     }
 }

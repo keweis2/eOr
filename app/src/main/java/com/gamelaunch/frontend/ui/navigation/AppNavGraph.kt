@@ -2,12 +2,17 @@ package com.gamelaunch.frontend.ui.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -16,34 +21,61 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
-import com.gamelaunch.frontend.ui.dualscreen.DualScreenSettingsDestination
-import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
-import com.gamelaunch.frontend.ui.dualscreen.LocalSettingsPanels
-import com.gamelaunch.frontend.ui.dualscreen.SETTINGS_SETUP_KEY
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeAppsScreen
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeGamesScreen
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeViewModel
+import com.gamelaunch.frontend.ui.perf.LocalReduceMotion
 import com.gamelaunch.frontend.ui.screen.detail.GameDetailScreen
+import com.gamelaunch.frontend.ui.screen.friends.FriendsViewModel
 import com.gamelaunch.frontend.ui.screen.home.HomeRoute
 import com.gamelaunch.frontend.ui.screen.onboarding.OnboardingScreen
 import com.gamelaunch.frontend.ui.screen.scan.ScanScreen
 import com.gamelaunch.frontend.ui.screen.scrape.ScrapeProgressScreen
-import com.gamelaunch.frontend.ui.screen.settings.AppearanceSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.BackupSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.EmulatorConfigScreen
-import com.gamelaunch.frontend.ui.screen.settings.FriendsSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.GamesSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.HomeLayoutSettingsScreen
+import com.gamelaunch.frontend.ui.screen.settings.AboutSettings
+import com.gamelaunch.frontend.ui.screen.settings.AddFriendSettings
+import com.gamelaunch.frontend.ui.screen.settings.AndroidGamesSettings
+import com.gamelaunch.frontend.ui.screen.settings.ArtworkFolderSettings
+import com.gamelaunch.frontend.ui.screen.settings.ArtworkSettings
+import com.gamelaunch.frontend.ui.screen.settings.BackupSettings
+import com.gamelaunch.frontend.ui.screen.settings.EmulatorChoiceSettings
+import com.gamelaunch.frontend.ui.screen.settings.EmulatorListSettings
+import com.gamelaunch.frontend.ui.screen.settings.EmulatorSettings
+import com.gamelaunch.frontend.ui.screen.settings.GameFolderSettings
+import com.gamelaunch.frontend.ui.screen.settings.GamesSettings
+import com.gamelaunch.frontend.ui.screen.settings.HomeSettings
+import com.gamelaunch.frontend.ui.screen.settings.LaunchBoxSettings
+import com.gamelaunch.frontend.ui.screen.settings.LicensesSettings
+import com.gamelaunch.frontend.ui.screen.settings.LocalSettingsPlace
 import com.gamelaunch.frontend.ui.screen.settings.LockedModeSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.MediaSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.RetroAchievementsSettingsScreen
-import com.gamelaunch.frontend.ui.screen.settings.SaveSyncSettingsScreen
+import com.gamelaunch.frontend.ui.screen.settings.LookSettings
+import com.gamelaunch.frontend.ui.screen.settings.MoreThemesSettings
+import com.gamelaunch.frontend.ui.screen.settings.MyFriendsSettings
+import com.gamelaunch.frontend.ui.screen.settings.ObtainiumSettings
+import com.gamelaunch.frontend.ui.screen.settings.OwnSyncthingSettings
+import com.gamelaunch.frontend.ui.screen.settings.PcGamesSettings
+import com.gamelaunch.frontend.ui.screen.settings.ProfileSettings
+import com.gamelaunch.frontend.ui.screen.settings.RetroAchievementsSettings
+import com.gamelaunch.frontend.ui.screen.settings.SaveSyncSettings
+import com.gamelaunch.frontend.ui.screen.settings.SaveSyncViewModel
+import com.gamelaunch.frontend.ui.screen.settings.ScreenScraperSettings
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCards
 import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
-import com.gamelaunch.frontend.ui.screen.settings.SettingsIndexScreen
+import com.gamelaunch.frontend.ui.screen.settings.SettingsPage
+import com.gamelaunch.frontend.ui.screen.settings.SettingsPlace
 import com.gamelaunch.frontend.ui.screen.settings.SettingsViewModel
+import com.gamelaunch.frontend.ui.screen.settings.ShownSystemsSettings
+import com.gamelaunch.frontend.ui.screen.settings.SteamGridDbSettings
+import com.gamelaunch.frontend.ui.screen.settings.SyncConflictsSettings
+import com.gamelaunch.frontend.ui.screen.settings.SyncDevicesSettings
+import com.gamelaunch.frontend.ui.screen.settings.SyncEmulatorsSettings
+import com.gamelaunch.frontend.ui.screen.settings.SystemOrderSettings
+import com.gamelaunch.frontend.ui.screen.settings.SystemSettings
+import com.gamelaunch.frontend.ui.screen.settings.TabsSettings
 import com.gamelaunch.frontend.ui.screen.settings.ThemeEditorScreen
 import com.gamelaunch.frontend.ui.screen.settings.ThemeEditorViewModel
+import com.gamelaunch.frontend.ui.screen.settings.TwoScreensSettings
 import com.gamelaunch.frontend.ui.screen.settings.WebTransferSettingsScreen
+import com.gamelaunch.frontend.ui.screen.settings.WhatToDownloadSettings
 
 /**
  * Go back one screen, or fall back to Home when there's nothing to pop.
@@ -74,12 +106,9 @@ fun AppNavGraph(
     // null means DataStore is still loading; deny protected routes until the state is known.
     val canAccessProtectedRoutes = lockedModeState != null && !isLocked
 
-    val dualScreen = LocalDualScreenActive.current
-    val settingsPanels = LocalSettingsPanels.current
+    val reduceMotion = LocalReduceMotion.current
     val chooseEmulator: (String) -> Unit = { platformId ->
         if (canAccessProtectedRoutes) {
-            // With two screens, start in the emulator list rather than on the settings menu.
-            settingsPanels?.selectCategory(SettingsCategory.GAMES, edit = true)
             navController.navigate(Screen.EmulatorConfig.route(platformId)) { launchSingleTop = true }
         }
     }
@@ -116,10 +145,9 @@ fun AppNavGraph(
                     if (canAccessProtectedRoutes) navController.navigate(Screen.Settings.route)
                 },
                 onChooseEmulator = chooseEmulator,
-                onOpenSettingsPage = { category ->
+                onOpenSettingsPage = { route ->
                     if (canAccessProtectedRoutes) {
-                        settingsPanels?.selectCategory(category, edit = true)
-                        navController.navigate(category.route) { launchSingleTop = true }
+                        navController.navigate(route) { launchSingleTop = true }
                     }
                 },
                 onScrapeSystem = { platformId ->
@@ -142,66 +170,110 @@ fun AppNavGraph(
             )
         }
 
-        // Settings is a nested graph so every category screen shares ONE SettingsViewModel
-        // (scoped to the graph's back-stack entry). This keeps in-memory credentials entered on a
-        // sub-screen alive until the first-launch "Library" finish persists them.
+        // Settings is a nested graph so that its pages share one view model (scoped to the graph's
+        // back-stack entry): what was typed on one page is still there on the next, and the first setup
+        // can save it all at the end.
         navigation(
             startDestination = Screen.SettingsIndex.route,
             route = Screen.Settings.route,
-            // Both panels already show settings. Fading the navigation host would flash the
-            // category list on every selection; the controls portal replaces its own content.
-            enterTransition = {
-                if (dualScreen && initialState.destination.isSettingsDestination)
-                    EnterTransition.None else null
-            },
-            exitTransition = {
-                if (dualScreen && targetState.destination.isSettingsDestination)
-                    ExitTransition.None else null
-            },
+            // Quick, because L1 and R1 can step through several pages in a row.
+            enterTransition = { if (reduceMotion) EnterTransition.None else fadeIn(tween(160)) },
+            exitTransition = { if (reduceMotion) ExitTransition.None else fadeOut(tween(120)) },
         ) {
+            val back: () -> Unit = { navController.backOrHome() }
+            val open: (SettingsPage) -> Unit = { navController.navigate(it.route) { launchSingleTop = true } }
+            val editTheme: (String) -> Unit = { navController.navigate(Screen.SettingsThemeEditor.route(it)) }
+            val rescan = { navController.navigate(Screen.Scan.route) }
+
             composable(Screen.SettingsIndex.route) {
                 ProtectedRoute(lockedModeState, navController) {
-                    // No entry beneath the index means first-launch setup: show the "Library"
-                    // finish button instead of a back arrow (mirrors the old SettingsScreen).
-                    val hasPreviousScreen = navController.previousBackStackEntry != null
-                    // Remembered: this page still recomposes while it animates out after Back, when the
-                    // entry has already left the stack and looking it up again would crash.
-                    val settingsEntry = remember { navController.getBackStackEntry(Screen.Settings.route) }
-                    val setup = remember(settingsEntry) {
-                        settingsEntry.savedStateHandle.get<Boolean>(SETTINGS_SETUP_KEY)
-                            ?: (!hasPreviousScreen).also {
-                                settingsEntry.savedStateHandle[SETTINGS_SETUP_KEY] = it
-                            }
+                    // Nothing beneath this page means first setup: it shows a button to the library
+                    // instead of a back button. Remembered, because the page still draws while it leaves.
+                    val setup = remember { navController.previousBackStackEntry == null }
+                    val settings = navController.sharedSettingsViewModel()
+                    SettingsDestination(navController, category = null) {
+                        SettingsCards(
+                            viewModel = settings,
+                            onBack = if (setup) null else back,
+                            onGoToLibrary = {
+                                navController.navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } }
+                            },
+                            onOpenCategory = {
+                                settings.lastCategory = it
+                                navController.navigate(it.route) { launchSingleTop = true }
+                            },
+                        )
                     }
-                    val dualScreen = LocalDualScreenActive.current
-                    val settingsPanels = LocalSettingsPanels.current
-                    LaunchedEffect(dualScreen) {
-                        if (dualScreen) {
-                            settingsPanels?.focusCategories()
-                            navController.navigate(Screen.SettingsAppearance.route) { launchSingleTop = true }
-                        }
-                    }
-                    SettingsIndexScreen(
-                        onBack = if (setup) null else ({ navController.popBackStack() }),
-                        onGoToLibrary = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(0) { inclusive = true }
-                            }
-                        },
-                        onOpenCategory = { navController.navigate(it.route) },
-                        viewModel = navController.sharedSettingsViewModel()
-                    )
                 }
             }
 
-            composable(Screen.SettingsAppearance.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        AppearanceSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            viewModel = navController.sharedSettingsViewModel(),
-                            onEditTheme = { navController.navigate(Screen.SettingsThemeEditor.route(it)) }
-                        )
+            SettingsCategory.entries.forEach { category ->
+                composable(category.route) {
+                    ProtectedRoute(lockedModeState, navController) {
+                        val settings = navController.sharedSettingsViewModel()
+                        SettingsDestination(navController, category) {
+                            when (category) {
+                                SettingsCategory.LOOK -> LookSettings(settings, back, open, editTheme)
+                                SettingsCategory.HOME -> HomeSettings(settings, back, open)
+                                SettingsCategory.GAMES -> GamesSettings(settings, back, open, rescan)
+                                SettingsCategory.EMULATORS -> EmulatorSettings(
+                                    settings, back, open, onEmulatorList = { navController.navigate(Screen.EmulatorConfig.route()) },
+                                )
+                                SettingsCategory.ARTWORK -> ArtworkSettings(
+                                    settings, back, open, onGetArtwork = { navController.navigate(Screen.ScrapeProgress.route()) },
+                                )
+                                SettingsCategory.SAVE_SYNC -> SaveSyncSettings(navController.sharedSaveSyncViewModel(), back, open)
+                                SettingsCategory.PROFILE -> ProfileSettings(settings, navController.sharedFriendsViewModel(), back, open)
+                                SettingsCategory.SYSTEM -> SystemSettings(
+                                    settings, back, open,
+                                    onRunSetupAgain = {
+                                        navController.navigate(Screen.Onboarding.route) { popUpTo(0) { inclusive = true } }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsPage.entries.forEach { page ->
+                composable(page.route) {
+                    ProtectedRoute(lockedModeState, navController) {
+                        val settings = navController.sharedSettingsViewModel()
+                        SettingsDestination(navController, page.category) {
+                            when (page) {
+                                SettingsPage.MORE_THEMES -> MoreThemesSettings(settings, back, editTheme)
+                                SettingsPage.SYSTEM_ORDER -> SystemOrderSettings(settings, back)
+                                SettingsPage.SHOWN_SYSTEMS -> ShownSystemsSettings(settings, back)
+                                SettingsPage.TABS -> TabsSettings(settings, back)
+                                SettingsPage.GAME_FOLDER -> GameFolderSettings(settings, back, rescan)
+                                SettingsPage.ANDROID_GAMES -> AndroidGamesSettings(settings, back)
+                                SettingsPage.PC_GAMES -> PcGamesSettings(settings, back)
+                                SettingsPage.WEB_TRANSFER -> WebTransferSettingsScreen(back)
+                                SettingsPage.OBTAINIUM -> ObtainiumSettings(settings, back)
+                                SettingsPage.WHAT_TO_DOWNLOAD -> WhatToDownloadSettings(settings, back)
+                                SettingsPage.SCREENSCRAPER -> ScreenScraperSettings(settings, back)
+                                SettingsPage.STEAMGRIDDB -> SteamGridDbSettings(settings, back)
+                                SettingsPage.LAUNCHBOX -> LaunchBoxSettings(settings, back)
+                                SettingsPage.ARTWORK_FOLDER -> ArtworkFolderSettings(settings, back)
+                                SettingsPage.SYNC_DEVICES -> SyncDevicesSettings(navController.sharedSaveSyncViewModel(), back)
+                                SettingsPage.SYNC_EMULATORS -> SyncEmulatorsSettings(navController.sharedSaveSyncViewModel(), back)
+                                SettingsPage.SYNC_CONFLICTS -> SyncConflictsSettings(navController.sharedSaveSyncViewModel(), back)
+                                SettingsPage.OWN_SYNCTHING -> OwnSyncthingSettings(navController.sharedSaveSyncViewModel(), back)
+                                SettingsPage.RETRO_ACHIEVEMENTS -> RetroAchievementsSettings(settings, back)
+                                SettingsPage.ADD_FRIEND -> AddFriendSettings(navController.sharedFriendsViewModel(), back)
+                                SettingsPage.MY_FRIENDS -> MyFriendsSettings(navController.sharedFriendsViewModel(), back)
+                                SettingsPage.TWO_SCREENS -> TwoScreensSettings(settings, back)
+                                SettingsPage.LOCKED_MODE -> LockedModeSettingsScreen(
+                                    onBack = back,
+                                    onManageAllowedGames = { navController.navigate(Screen.LockedModeGames.route) },
+                                    onManageAllowedApps = { navController.navigate(Screen.LockedModeApps.route) },
+                                )
+                                SettingsPage.BACKUP -> BackupSettings(back)
+                                SettingsPage.ABOUT -> AboutSettings(back, open)
+                                SettingsPage.LICENSES -> LicensesSettings(back)
+                            }
+                        }
                     }
                 }
             }
@@ -214,130 +286,19 @@ fun AppNavGraph(
                 })
             ) {
                 ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        ThemeEditorScreen(
-                            onBack = { navController.popBackStack() },
-                            viewModel = hiltViewModel()
-                        )
+                    // No L1 and R1 here: a slip would throw away a half-made theme.
+                    SettingsDestination(navController, SettingsCategory.LOOK, switchable = false) {
+                        ThemeEditorScreen(onBack = { navController.popBackStack() }, viewModel = hiltViewModel())
                     }
                 }
             }
 
-            composable(Screen.SettingsHomeLayout.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        HomeLayoutSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            viewModel = navController.sharedSettingsViewModel()
-                        )
-                    }
-                }
-            }
-
-            composable(Screen.SettingsGames.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        GamesSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            viewModel = navController.sharedSettingsViewModel(),
-                            onEmulatorConfigClick = { navController.navigate(Screen.EmulatorConfig.route()) },
-                            onScrapeAllClick = { navController.navigate(Screen.ScrapeProgress.route()) },
-                            onRescanClick = { navController.navigate(Screen.Scan.route) }
-                        )
-                    }
-                }
-            }
-
-            composable(Screen.SettingsMedia.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        MediaSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            viewModel = navController.sharedSettingsViewModel(),
-                            onScrapeAllClick = { navController.navigate(Screen.ScrapeProgress.route()) }
-                        )
-                    }
-                }
-            }
-
-            composable(Screen.SettingsRetroAchievements.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        RetroAchievementsSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            viewModel = navController.sharedSettingsViewModel()
-                        )
-                    }
-                }
-            }
-
-            composable(Screen.SettingsSaveSync.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        SaveSyncSettingsScreen(onBack = { navController.backOrHome() })
-                    }
-                }
-            }
-
-            composable(Screen.SettingsWebTransfer.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        WebTransferSettingsScreen(onBack = { navController.backOrHome() })
-                    }
-                }
-            }
-
-            composable(Screen.SettingsFriends.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        FriendsSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            viewModel = navController.sharedSettingsViewModel()
-                        )
-                    }
-                }
-            }
-
-            composable(Screen.SettingsBackup.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        BackupSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            onRunSetupAgain = {
-                                navController.navigate(Screen.Onboarding.route) {
-                                    popUpTo(0) { inclusive = true }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
-            composable(Screen.SettingsLocked.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        LockedModeSettingsScreen(
-                            onBack = { navController.backOrHome() },
-                            onManageAllowedGames = { navController.navigate(Screen.LockedModeGames.route) },
-                            onManageAllowedApps = { navController.navigate(Screen.LockedModeApps.route) }
-                        )
-                    }
-                }
-            }
             composable(Screen.LockedModeGames.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        LockedModeGamesScreen(onBack = { navController.backOrHome() })
-                    }
-                }
+                ProtectedRoute(lockedModeState, navController) { LockedModeGamesScreen(onBack = back) }
             }
 
             composable(Screen.LockedModeApps.route) {
-                ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        LockedModeAppsScreen(onBack = { navController.backOrHome() })
-                    }
-                }
+                ProtectedRoute(lockedModeState, navController) { LockedModeAppsScreen(onBack = back) }
             }
 
             composable(
@@ -348,12 +309,11 @@ fun AppNavGraph(
                     defaultValue = null
                 })
             ) { entry ->
+                val platformId = entry.arguments?.getString(Screen.EmulatorConfig.ARG_PLATFORM_ID)
                 ProtectedRoute(lockedModeState, navController) {
-                    DualScreenSettingsDestination(navController) {
-                        EmulatorConfigScreen(
-                            onBack = { navController.backOrHome() },
-                            firstPlatformId = entry.arguments?.getString(Screen.EmulatorConfig.ARG_PLATFORM_ID),
-                        )
+                    SettingsDestination(navController, SettingsCategory.EMULATORS) {
+                        if (platformId != null) EmulatorChoiceSettings(platformId, back)
+                        else EmulatorListSettings(back, onOpenSystem = { navController.navigate(Screen.EmulatorConfig.route(it)) })
                     }
                 }
             }
@@ -393,14 +353,55 @@ private fun NavController.navigateHomeClearingStack() {
     navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } }
 }
 
-/**
- * The single SettingsViewModel shared by every settings category screen. Scoping to the settings
- * graph's back-stack entry (rather than each destination) means one instance backs the whole flow,
- * so transient in-memory state — notably credentials awaiting [SettingsViewModel.saveCredentials] —
- * is consistent across drill-ins and survives until the setup "Library" finish persists it.
- */
+/** Tells a settings page where it is, and lets L1 and R1 switch to another category. */
 @Composable
-private fun NavController.sharedSettingsViewModel(): SettingsViewModel {
-    val parentEntry = remember { getBackStackEntry(Screen.Settings.route) }
-    return hiltViewModel(parentEntry)
+private fun SettingsDestination(
+    navController: NavController,
+    /** Null for the page with the cards. */
+    category: SettingsCategory?,
+    switchable: Boolean = category != null,
+    content: @Composable () -> Unit,
+) {
+    val settings = navController.sharedSettingsViewModel()
+    val entry = LocalViewModelStoreOwner.current
+    val place = remember(entry) {
+        val beneath = navController.previousBackStackEntry?.destination?.route
+        SettingsPlace(
+            category = category ?: settings.lastCategory,
+            backLabel = when {
+                category == null -> "Home"
+                beneath == Screen.SettingsIndex.route -> "Categories"
+                else -> "Back"
+            },
+            isCurrent = { navController.currentBackStackEntry === entry },
+            openCategory = if (!switchable) null else { next ->
+                settings.lastCategory = next
+                // Home can open a page directly. Put the cards beneath it first, so B leads to them.
+                if (runCatching { navController.getBackStackEntry(Screen.SettingsIndex.route) }.isFailure) {
+                    navController.navigate(Screen.SettingsIndex.route) { popUpTo(Screen.Settings.route) }
+                }
+                navController.navigate(next.route) {
+                    popUpTo(Screen.SettingsIndex.route)
+                    launchSingleTop = true
+                }
+            },
+        )
+    }
+    CompositionLocalProvider(LocalSettingsPlace provides place, content = content)
 }
+
+/** The one SettingsViewModel behind every settings page. It lives as long as Settings is open. */
+@Composable
+private fun NavController.sharedSettingsViewModel(): SettingsViewModel = hiltViewModel(settingsEntry())
+
+/** Shared too, so that opening a page doesn't start the sync engine's checks again. */
+@Composable
+private fun NavController.sharedSaveSyncViewModel(): SaveSyncViewModel = hiltViewModel(settingsEntry())
+
+@Composable
+private fun NavController.sharedFriendsViewModel(): FriendsViewModel = hiltViewModel(settingsEntry())
+
+// Remembered: a page still recomposes while it animates out, when the entry has already left the stack
+// and looking it up again would crash.
+@Composable
+private fun NavController.settingsEntry() = remember { getBackStackEntry(Screen.Settings.route) }

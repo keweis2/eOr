@@ -20,6 +20,7 @@ import com.gamelaunch.frontend.ui.theme.ElectricBlue
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
 import com.gamelaunch.frontend.ui.component.EmptyPage
 import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
+import com.gamelaunch.frontend.ui.screen.settings.SettingsPage
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.grid.GridHomeContent
@@ -182,14 +183,14 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
 
         state.topTab == TopTab.FRIENDS ->
             com.gamelaunch.frontend.ui.screen.friends.FriendsScreen(
-                onGoToSettings = { actions.openSettings(SettingsCategory.FRIENDS) },
+                onGoToSettings = { actions.openSettings(SettingsCategory.PROFILE.route) },
                 isLocked       = isLocked,
                 controls       = friendsControls,
                 modifier       = Modifier.fillMaxSize()
             )
 
         else -> RetroAchievementsScreen(
-            onGoToSettings = { actions.openSettings(SettingsCategory.RETRO_ACHIEVEMENTS) },
+            onGoToSettings = { actions.openSettings(SettingsPage.RETRO_ACHIEVEMENTS.route) },
             isLocked       = isLocked,
             controls       = achievementsControls,
             modifier       = Modifier.fillMaxSize()

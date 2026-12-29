@@ -12,6 +12,8 @@ import org.junit.Test
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import com.gamelaunch.frontend.ui.dualscreen.SettingsHelp
+import com.gamelaunch.frontend.ui.screen.settings.SettingsCategory
 import kotlinx.coroutines.yield
 
 class DualScreenCoordinatorTest {
@@ -23,7 +25,7 @@ class DualScreenCoordinatorTest {
     private fun detail(id: Long) = coordinator.onDetailState(GameDetailUiState(game = game(id)))
 
     @Test fun `disposing outgoing menu cannot clear replacement artwork`() {
-        coordinator.onDestination(Screen.SettingsHomeLayout.route, settingsActive = true)
+        coordinator.onDestination(SettingsCategory.HOME.route, settingsActive = true)
         val replacement = DualScreenCoordinator(bus)
         replacement.onDestination(Screen.Home.route)
         replacement.onHomeState(HomeUiState(
@@ -78,7 +80,7 @@ class DualScreenCoordinatorTest {
 
     @Test fun `settings then Home restores selection and clears settings indicator`() {
         home(1)
-        coordinator.onDestination(Screen.SettingsAppearance.route, settingsActive = true)
+        coordinator.onDestination(SettingsCategory.LOOK.route, settingsActive = true)
         assertTrue(bus.settingsActive.value)
         assertNull(bus.state.value.gameId)
         coordinator.onDestination(Screen.Home.route)
@@ -158,16 +160,14 @@ class DualScreenCoordinatorTest {
         assertNull(bus.state.value.media)
     }
 
-    @Test fun `appearance settings preview the theme on the artwork screen`() {
-        coordinator.onDestination(Screen.SettingsAppearance.route, settingsActive = true)
-        assertTrue(bus.themePreview.value)
+    @Test fun `help on the artwork screen goes away with Settings`() {
+        val help = SettingsHelp(title = "Theme", showTheme = true)
+        coordinator.onDestination(SettingsCategory.LOOK.route, settingsActive = true)
+        bus.setSettingsHelp(help)
+        coordinator.onDestination(SettingsCategory.HOME.route, settingsActive = true)
+        assertEquals(help, bus.settingsHelp.value)
 
-        coordinator.onDestination(Screen.SettingsHomeLayout.route, settingsActive = true)
-        assertFalse(bus.themePreview.value)
-        assertTrue(bus.settingsActive.value)
-
-        coordinator.onDestination(Screen.SettingsAppearance.route, settingsActive = true)
         coordinator.onDestination(Screen.Home.route)
-        assertFalse(bus.themePreview.value)
+        assertEquals(SettingsHelp(), bus.settingsHelp.value)
     }
 }

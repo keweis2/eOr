@@ -642,7 +642,7 @@ private fun ArtworkStep(
         // 3 · Skip
         ChoiceRow(
             title = "Skip for now",
-            subtitle = "Get artwork later in Settings › Media & Artwork",
+            subtitle = "Get artwork later in Settings › Artwork",
             selected = state.artworkChoice == ArtworkChoice.SKIP,
             onClick = { onChoice(ArtworkChoice.SKIP) }
         )
@@ -722,7 +722,7 @@ private fun ThemeStep(
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Text("More themes — and your own — in Settings › Appearance.",
+        Text("More themes — and your own — in Settings › Look & Sound.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (LocalDualScreenActive.current) {
             Spacer(Modifier.height(14.dp))
@@ -977,7 +977,7 @@ private fun SetupTips(noGames: Boolean, noEmulators: Boolean) {
                 icon = Icons.Default.Download,
                 title = "Install an emulator",
                 body = "I couldn't find any emulators. Install one — RetroArch covers most systems — " +
-                    "and eOr will detect and assign it for you in Settings › Configure Emulators."
+                    "and eOr will detect and assign it for you in Settings › Emulators."
             )
         }
     }

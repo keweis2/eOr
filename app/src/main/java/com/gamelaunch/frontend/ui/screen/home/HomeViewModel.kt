@@ -66,7 +66,7 @@ data class HomeUiState(
     val showAllTitles: Boolean = false,
     val showFavorites: Boolean = true,
     val showRetroAchievements: Boolean = true,
-    /** Battery / network / Bluetooth / clock icons in the header (Settings › Home & Layout). */
+    /** Battery / network / Bluetooth / clock icons in the header (Settings › Home). */
     val showStatusIcons: Boolean = true,
     val showFriends: Boolean = false,
     val recentlyPlayed: List<Game> = emptyList(),

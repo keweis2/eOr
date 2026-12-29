@@ -86,15 +86,15 @@ class ArtworkBus @Inject constructor() {
     val theme: StateFlow<EorTheme> = _theme.asStateFlow()
 
     // True while the user is in the Settings area. Driven by the Activity's nav observer (not the
-    // HomeViewModel selection stream), so the top panel can show a gear instead of the last game art.
+    // HomeViewModel selection stream), so the top panel can explain the settings instead of showing the last game art.
     private val _settingsActive = MutableStateFlow(false)
     val settingsActive: StateFlow<Boolean> = _settingsActive.asStateFlow()
 
-    // True while Appearance settings are open: the top panel previews the live theme there.
-    private val _themePreview = MutableStateFlow(false)
-    val themePreview: StateFlow<Boolean> = _themePreview.asStateFlow()
+    // What the settings page on the menu screen has highlighted; explained on the artwork screen.
+    private val _settingsHelp = MutableStateFlow(SettingsHelp())
+    val settingsHelp: StateFlow<SettingsHelp> = _settingsHelp.asStateFlow()
 
-    fun setThemePreview(active: Boolean) { _themePreview.value = active }
+    fun setSettingsHelp(help: SettingsHelp) { _settingsHelp.value = help }
 
     // The user turned the artwork panel off: draw it black.
     private val _screenBlank = MutableStateFlow(false)
@@ -127,5 +127,6 @@ class ArtworkBus @Inject constructor() {
 
     fun setSettingsActive(active: Boolean) {
         _settingsActive.value = active
+        if (!active) _settingsHelp.value = SettingsHelp()
     }
 }

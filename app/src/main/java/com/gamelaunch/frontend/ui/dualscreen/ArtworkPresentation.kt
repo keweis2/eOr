@@ -9,22 +9,16 @@ import androidx.compose.ui.draw.clip
 import com.gamelaunch.frontend.ui.screen.settings.MiniHome
 
 import android.app.Presentation
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.res.AssetManager
-import android.content.res.Resources
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
 import android.view.KeyEvent
-import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,13 +34,11 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -86,8 +78,8 @@ import java.io.File
 
 /**
  * A [Presentation] that renders eOr's game artwork full-bleed on a second physical display (the
- * top panel of a dual-screen handheld). Artwork is passive; settings temporarily allow window
- * focus for touch/IME input, while controller events remain routed through the menu Activity.
+ * top panel of a dual-screen handheld). It never takes window
+ * focus, and passes any controller events on to the menu Activity.
  *
  * The content is Compose hosted in a [ComposeView]. Because a Presentation is not an Activity, the
  * ComposeView's ViewTree owners must be wired up manually — we reuse the host [activity] as the
@@ -97,10 +89,9 @@ class ArtworkPresentation(
     private val activity: ComponentActivity,
     display: Display,
     private val artworkBus: ArtworkBus,
-    private val settingsPanels: SettingsPanels,
 ) : Presentation(activity, display) {
 
-    // The menu owns navigation even when this window hosts interactive settings.
+    // The menu owns navigation.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         activity.dispatchKeyEvent(event)
 
@@ -123,21 +114,14 @@ class ArtworkPresentation(
             )
         }
 
-        val composeView = ComposeView(SettingsDisplayContext(activity, context, display)).apply {
+        val composeView = ComposeView(context).apply {
             // Reuse the Activity as the owner of the Compose ViewTree (a Presentation has no owners
             // of its own). Without these, ComposeView throws when it composes.
             setViewTreeLifecycleOwner(activity)
             setViewTreeViewModelStoreOwner(activity)
             setViewTreeSavedStateRegistryOwner(activity)
             setContent {
-                val settingsVisible = settingsPanels.pane != null
-                SideEffect {
-                    if (settingsVisible) window?.clearFlags(
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
-                    )
-                    else window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-                }
-                ArtworkScreen(artworkBus, ViewModelProvider(activity)[AppsViewModel::class.java], settingsPanels)
+                ArtworkScreen(artworkBus, ViewModelProvider(activity)[AppsViewModel::class.java])
             }
         }
         setContentView(composeView)
@@ -145,21 +129,17 @@ class ArtworkPresentation(
 }
 
 @Composable
-internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel, panels: SettingsPanels? = null) {
-    val pane = panels?.pane
-    if (pane != null) {
-        SettingsControls(panels, pane)
-        return
-    }
+internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel) {
     // Collect for the composition's lifetime: artwork can stay visible while a game stops the menu.
     val state by artworkBus.state.collectAsState()
     // Live light/dark so the ambient gradient below re-themes when the user flips the setting,
     // without rebuilding the Presentation. AppTheme lives inside the observed scope for that reason.
     val darkMode by artworkBus.darkMode.collectAsState()
     val settingsActive by artworkBus.settingsActive.collectAsState()
-    val themePreview by artworkBus.themePreview.collectAsState()
+    val settingsHelp by artworkBus.settingsHelp.collectAsState()
+    val themePreview = settingsActive && settingsHelp.showTheme
     val screenBlank by artworkBus.screenBlank.collectAsState()
-    // Turned off: pure black (OLED pixels off). The Appearance preview still shows while it's open.
+    // Turned off: pure black (OLED pixels off). The theme preview still shows while choosing one.
     if (screenBlank && !themePreview) {
         Box(Modifier.fillMaxSize().background(Color.Black))
         return
@@ -209,14 +189,7 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel,
                                 MiniHome(theme, darkMode)
                             }
                         }
-                        settingsActive -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Settings,
-                                contentDescription = null,
-                                tint = if (darkMode) Color.White else Color.Black,
-                                modifier = Modifier.fillMaxSize(0.34f),
-                            )
-                        }
+                        settingsActive -> SettingsHelpPanel(settingsHelp)
                         state.mode == ArtworkMode.IDLE && state.idleSection == TopScreenSection.APPS ->
                             TopScreenApps(appsViewModel)
                         state.mode == ArtworkMode.GAME -> GameTopArtwork(
@@ -404,23 +377,4 @@ private fun BrandPlaceholder() {
         tint = Color.White.copy(alpha = 0.25f),
         modifier = Modifier.padding(48.dp)
     )
-}
-
-/** Preserve the display's resources/window services while keeping an Activity in the base-context
- * chain for Hilt. Presentation's own context ultimately wraps a ContextImpl, not its host Activity. */
-internal class SettingsDisplayContext(
-    activity: ComponentActivity,
-    val displayContext: Context,
-    val controlsDisplay: Display,
-) : ContextWrapper(activity) {
-    override fun getResources(): Resources = displayContext.resources
-    override fun getAssets(): AssetManager = displayContext.assets
-    override fun getTheme(): Resources.Theme = displayContext.theme
-    override fun getSystemService(name: String): Any? =
-        if (name == Context.LAYOUT_INFLATER_SERVICE) {
-            LayoutInflater.from(displayContext).cloneInContext(this)
-        } else displayContext.getSystemService(name)
-
-    @RequiresApi(Build.VERSION_CODES.R)
-    override fun getDisplay(): Display? = displayContext.display
 }

@@ -1,55 +1,29 @@
 package com.gamelaunch.frontend.ui.screen.settings
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.hardware.display.DisplayManager
-import android.os.Build
-import android.provider.Settings
-import android.view.Display
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PermMedia
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VideogameAsset
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -58,75 +32,44 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.gamelaunch.frontend.ui.component.TopBarBackButton
-import com.gamelaunch.frontend.BuildConfig
-import com.gamelaunch.frontend.domain.friends.Friend
-import com.gamelaunch.frontend.domain.friends.FriendStatus
-import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
-import com.gamelaunch.frontend.domain.model.EmulatorUpdate
-import com.gamelaunch.frontend.domain.sync.EmulatorSyncStatus
-import com.gamelaunch.frontend.domain.sync.SyncReadiness
-import com.gamelaunch.frontend.domain.usecase.EsdeImportStatus
-import com.gamelaunch.frontend.domain.usecase.LbSyncStatus
-import com.gamelaunch.frontend.launcher.HomeLauncherHelper
-import com.gamelaunch.frontend.systemui.SystemNavigationLockStatus
-import com.gamelaunch.frontend.systemui.SystemNavigationSetupProgress
-import com.gamelaunch.frontend.ui.component.AppIcon
-import com.gamelaunch.frontend.ui.component.QrCode
 import com.gamelaunch.frontend.ui.input.GamepadA
-import com.gamelaunch.frontend.ui.input.GamepadB
-import com.gamelaunch.frontend.ui.lockedmode.LockedModeActivationDialog
-import com.gamelaunch.frontend.ui.lockedmode.LockedModeDialogStep
-import com.gamelaunch.frontend.ui.lockedmode.LockedModeSettingsViewModel
-import com.gamelaunch.frontend.ui.lockedmode.PinPadDialog
-import com.gamelaunch.frontend.ui.screen.friends.FriendsViewModel
-import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.ElectricBlue
 import com.gamelaunch.frontend.ui.theme.FocusRing
-import com.gamelaunch.frontend.ui.theme.LayoutMode
-import com.gamelaunch.frontend.ui.theme.MonochromeSeeds
-import com.gamelaunch.frontend.ui.theme.NeonPurple
-import com.gamelaunch.frontend.ui.theme.ThemedScreen
-import com.gamelaunch.frontend.util.StorageUtils
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
-import kotlin.math.roundToInt
+import com.gamelaunch.frontend.ui.theme.LightBg
+import com.gamelaunch.frontend.ui.theme.LocalDarkMode
+import com.gamelaunch.frontend.ui.theme.LocalThemeWallpaper
+import com.gamelaunch.frontend.ui.theme.NavyBg
+import com.gamelaunch.frontend.ui.theme.SoftColors
+import com.gamelaunch.frontend.ui.theme.readableTextOn
+import com.gamelaunch.frontend.ui.theme.softPill
+import com.gamelaunch.frontend.ui.theme.tabSoftColors
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 // ── Shared settings primitives (extracted from the former SettingsScreen monolith) ──
-
-internal val gradientBrush: Brush @Composable @ReadOnlyComposable get() = Brush.horizontalGradient(listOf(ElectricBlue, NeonPurple))
 
 /**
  * Holds the click action of whichever settings control currently has d-pad focus. Compose's
@@ -139,6 +82,19 @@ internal val gradientBrush: Brush @Composable @ReadOnlyComposable get() = Brush.
  */
 internal val LocalFocusedAction = compositionLocalOf<MutableState<(() -> Unit)?>?> { null }
 
+/** The theme's focus ring, or a color that shows where that ring would be lost on these light or dark panels. */
+@Composable
+internal fun visibleFocusRing(): Color {
+    val text = MaterialTheme.colorScheme.onSurface
+    val ring = FocusRing
+    val darkPage = text.luminance() > 0.5f
+    return when {
+        darkPage && ring.luminance() < 0.2f -> text
+        !darkPage && ring.luminance() > 0.5f -> ElectricBlue.takeIf { it.luminance() < 0.5f } ?: text
+        else -> ring
+    }
+}
+
 /**
  * Turns a settings control into a d-pad focus target: draws a highlight ring while focused, registers
  * its [onClick] so the screen's A-button handler can activate it, and keeps the ordinary touch click.
@@ -149,8 +105,9 @@ internal fun Modifier.dpadFocusable(
     enabled: Boolean = true,
     shape: Shape = RoundedCornerShape(10.dp),
     /** Ring colour; screens on busy/light backgrounds can pass a higher-contrast one. */
-    focusColor: Color = FocusRing,
+    focusColor: Color = visibleFocusRing(),
     focusWidth: Dp = 2.dp,
+    role: Role? = null,
     onClick: () -> Unit
 ): Modifier {
     if (!enabled) return this
@@ -162,6 +119,10 @@ internal fun Modifier.dpadFocusable(
     // leave a previous button's action in LocalFocusedAction and A would fire the wrong control.
     val latestOnClick by rememberUpdatedState(onClick)
     val stableAction = remember { { latestOnClick() } }
+    // Only a touch tints the control. Material's own effect would also dim it while it has the highlight.
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val pressTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     return this
         .onFocusChanged {
             focused = it.isFocused
@@ -179,7 +140,9 @@ internal fun Modifier.dpadFocusable(
             color = if (focused) focusColor else Color.Transparent,
             shape = shape
         )
-        .clickable(onClick = onClick)
+        .clip(shape)
+        .drawBehind { if (pressed) drawRect(pressTint) }
+        .clickable(interactions, indication = null, role = role, onClick = onClick)
 }
 
 /**
@@ -197,15 +160,21 @@ internal class DpadEditableField(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun rememberDpadEditableField(): DpadEditableField {
+internal fun rememberDpadEditableField(onDone: () -> Unit = {}): DpadEditableField {
     val focusedAction = LocalFocusedAction.current
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val view = LocalView.current
-    val panels = com.gamelaunch.frontend.ui.dualscreen.LocalSettingsPanels.current
+    val latestOnDone by rememberUpdatedState(onDone)
     val imeVisible by rememberUpdatedState(WindowInsets.isImeVisible)
     var editing by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
+
+    // Typing ended: the keyboard closed, or the player moved on.
+    var typed by remember { mutableStateOf(false) }
+    LaunchedEffect(editing) {
+        if (editing) typed = true
+        else if (typed) { typed = false; latestOnDone() }
+    }
 
     // Wait for the editable field's input connection. The insets-controller
     // show path can fail when Android hosts this window's IME on a different display.
@@ -220,10 +189,13 @@ internal fun rememberDpadEditableField(): DpadEditableField {
             var wasVisible = false
             while (true) {
                 delay(50)
-                val visible = panels?.isKeyboardVisible() ?: imeVisible
-                if (visible) wasVisible = true
+                if (imeVisible) wasVisible = true
                 else if (wasVisible) {
                     editing = false
+                    // Older Android versions bring the system bars back with the keyboard and leave them there.
+                    (view.context as? android.app.Activity)?.window?.let {
+                        WindowInsetsControllerCompat(it, it.decorView).hide(WindowInsetsCompat.Type.systemBars())
+                    }
                     break
                 }
             }
@@ -234,7 +206,6 @@ internal fun rememberDpadEditableField(): DpadEditableField {
     val modifier = Modifier
         .focusRequester(focusRequester)
         .onFocusChanged {
-            focused = it.isFocused
             if (it.isFocused) {
                 focusedAction?.value = activate
             } else {
@@ -286,184 +257,163 @@ internal fun rememberDpadEditableField(): DpadEditableField {
                 }
             }
         }
-        .border(
-            width = if (focused) 2.dp else 0.dp,
-            color = if (focused) FocusRing else Color.Transparent,
-            shape = RoundedCornerShape(6.dp)
-        )
     return DpadEditableField(readOnly = !editing, modifier = modifier)
 }
 
 
+private val FieldShape = RoundedCornerShape(14.dp)
+
+/**
+ * A text field for a settings page: the highlight can pass over it, and A or a tap starts typing.
+ * [onDone] runs when typing ends.
+ */
 @Composable
-internal fun SegmentedTabs(
-    options: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit
+internal fun SettingsTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    password: Boolean = false,
+    placeholder: String? = null,
+    onDone: () -> Unit = {},
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        options.forEachIndexed { i, label ->
-            val isSel = i == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(9.dp))
-                    .then(if (isSel) Modifier.background(gradientBrush) else Modifier)
-                    .dpadFocusable(shape = RoundedCornerShape(9.dp)) { onSelect(i) }
-                    .padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isSel) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1
-                )
-            }
-        }
+    val field = rememberDpadEditableField(onDone)
+    val page = LocalSettingsPageState.current
+    val setting = remember(label) {
+        FocusedSetting(key = "field:$label", title = label, help = "Opens the keyboard.", value = null, action = "Type")
     }
+    // Typing starts behind the text that is already there, not in front of it.
+    var text by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    LaunchedEffect(value, field.readOnly) {
+        if (field.readOnly && value != text.text) text = TextFieldValue(value, TextRange(value.length))
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            val changed = it.text != text.text
+            text = it
+            if (changed) onValueChange(it.text)
+        },
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        readOnly = field.readOnly,
+        singleLine = true,
+        shape = FieldShape,
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
+            autoCorrect = false,
+            imeAction = ImeAction.Done,
+        ),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = visibleFocusRing(),
+            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .onFocusChanged {
+                if (it.isFocused) {
+                    page?.adjust = null
+                    page?.current = setting
+                } else if (page?.current?.key == setting.key) {
+                    page.current = null
+                }
+            }
+            .then(field.modifier),
+    )
 }
 
-// ── Section: Media Storage ────────────────────────────────────────────────
+/** The panel behind a group of rows: a touch lighter than the page, and solid enough over a photo. */
+@Composable
+internal fun Modifier.softPanel(): Modifier {
+    val dark = LocalDarkMode.current
+    val photo = LocalThemeWallpaper.current != null
+    val shape = RoundedCornerShape(18.dp)
+    val fill = when {
+        photo -> (if (dark) NavyBg else LightBg).copy(alpha = 0.78f)
+        dark -> Color.White.copy(alpha = 0.055f)
+        else -> Color.White.copy(alpha = 0.6f)
+    }
+    val edge = Brush.verticalGradient(
+        if (dark) listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.02f))
+        else listOf(Color.White.copy(alpha = 0.9f), Color.Black.copy(alpha = 0.07f))
+    )
+    return this.clip(shape).background(fill).border(1.dp, edge, shape)
+}
 
+/** The raised look of a soft button, pushed in while [pressed]. */
+internal fun Modifier.softFace(colors: SoftColors, pressed: Boolean = false): Modifier =
+    softPill(colors, depth = 2.dp, pressed = { if (pressed) 1f else 0f })
 
 @Composable
 internal fun SettingsSectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+        fontWeight = FontWeight.ExtraBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 10.dp, top = 4.dp)
     )
 }
 
 @Composable
-internal fun SettingsCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            content()
-        }
-    }
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().softPanel().padding(14.dp), content = content)
 }
 
 @Composable
-internal fun CardDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
-        thickness = 0.5.dp
-    )
-}
+internal fun CardSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) =
+    SwitchRow(label, checked, onCheckedChange)
 
+/** The main button of a page, in the theme's accent. */
 @Composable
-internal fun CardSwitchRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .dpadFocusable(shape = RoundedCornerShape(8.dp)) { onCheckedChange(!checked) }
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = ElectricBlue,
-                uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        )
-    }
-}
-
-@Composable
-internal fun GradientFillButton(
+internal fun AccentButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    loading: Boolean = false
+    loading: Boolean = false,
+) = PillButton(text, onClick, modifier, enabled, loading, fill = ElectricBlue, textColor = readableTextOn(ElectricBlue))
+
+/** A soft button in the color of the page. */
+@Composable
+internal fun SoftButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+) = PillButton(text, onClick, modifier, enabled, loading = false, fill = null, textColor = contentColor)
+
+@Composable
+private fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    loading: Boolean,
+    fill: Color?,
+    textColor: Color,
 ) {
-    val alpha = if (enabled) 1f else 0.5f
+    val colors = tabSoftColors(patternSubdued = true).let { if (fill != null) it.copy(fill = fill) else it }
     Box(
         modifier = modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(23.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        ElectricBlue.copy(alpha = alpha),
-                        NeonPurple.copy(alpha = alpha)
-                    )
-                )
-            )
-            .then(
-                if (enabled) Modifier.dpadFocusable(
-                    shape = RoundedCornerShape(23.dp),
-                    onClick = onClick
-                ) else Modifier
-            ),
+            .alpha(if (enabled || loading) 1f else 0.5f)
+            .heightIn(min = 42.dp)
+            .softFace(colors)
+            .dpadFocusable(enabled = enabled, shape = CircleShape, focusWidth = 2.5.dp, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                color = Color.White,
-                strokeWidth = 2.dp
-            )
+            CircularProgressIndicator(Modifier.size(20.dp), color = textColor, strokeWidth = 2.dp)
         } else {
-            Text(text, style = MaterialTheme.typography.labelLarge, color = Color.White)
+            Text(
+                text, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = textColor,
+                textAlign = TextAlign.Center, maxLines = 2,
+            )
         }
-    }
-}
-
-@Composable
-internal fun GradientOutlineButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentColor: Color = MaterialTheme.colorScheme.primary
-) {
-    Box(
-        modifier = modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(23.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .then(
-                if (enabled) Modifier.dpadFocusable(
-                    shape = RoundedCornerShape(23.dp),
-                    onClick = onClick
-                ) else Modifier
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) contentColor
-            else MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -493,9 +443,9 @@ internal fun LoadingStatusRow(text: String, color: Color) {
     }
 }
 
-/** Pill selector used for chip-style choices (background layout, dual-screen mode). */
+/** One of a few side by side choices: raised, or pushed in when it is the chosen one. */
 @Composable
-internal fun BackgroundModeChip(
+internal fun ChoiceChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -503,182 +453,19 @@ internal fun BackgroundModeChip(
 ) {
     Box(
         modifier = modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(21.dp))
-            .then(
-                if (selected) Modifier.background(gradientBrush)
-                else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-            )
-            .dpadFocusable(shape = RoundedCornerShape(21.dp), onClick = onClick),
+            .heightIn(min = 40.dp)
+            .softFace(tabSoftColors(patternSubdued = true), pressed = selected)
+            .dpadFocusable(shape = CircleShape, focusWidth = 2.5.dp, role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 14.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
-    }
-}
-
-// ── Shared drill-in scaffold ──────────────────────────────────────────────
-
-/**
- * Chrome shared by every settings drill-in screen: honours the light/dark choice, draws a top bar
- * with a back arrow (or, in first-launch setup where [onBack] is null, whatever [actions] provides),
- * and installs the screen-level gamepad handling — d-pad moves focus, and **A** fires the focused
- * control via [LocalFocusedAction] (Compose's clickable ignores KEYCODE_BUTTON_A). Content is placed
- * in a vertically-scrolling, focus-grouped column so d-pad traversal stays contained.
- *
- * There is intentionally no L1/R1 tab cycling here — the index+drill-in model replaced the tab bar.
- */
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalLayoutApi::class,
-    androidx.compose.ui.ExperimentalComposeUiApi::class,
-)
-@Composable
-internal fun SettingsDetailScaffold(
-    title: String,
-    onBack: (() -> Unit)?,
-    snackbarHostState: SnackbarHostState? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-    /** False for screens that lay out (and scroll) their own panes, like the theme editor. */
-    scrollable: Boolean = true,
-    scrollState: ScrollState? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val isSettingsControls = com.gamelaunch.frontend.ui.dualscreen.LocalSettingsControls.current
-    val panelBack = com.gamelaunch.frontend.ui.dualscreen.LocalSettingsPanelBack.current
-    val panels = com.gamelaunch.frontend.ui.dualscreen.LocalSettingsPanels.current
-    val effectiveOnBack = panelBack ?: onBack
-    val focusManager = LocalFocusManager.current
-    val focusedAction = remember { mutableStateOf<(() -> Unit)?>(null) }
-    // Grabs first focus so the d-pad and A button have a target the moment the screen opens.
-    // Without this nothing is highlighted on entry and the first key press is a no-op.
-    val contentFocusRequester = remember { FocusRequester() }
-    var hasFocus by remember { mutableStateOf(false) }
-    // True when the scaffold's own Box holds focus directly (i.e. focus has not yet descended into a
-    // child control). We keep the Box itself focusable — requesting focus on a bare focusGroup fails
-    // to actually place focus on the handhelds, leaving nothing focused so no key ever arrives.
-    var boxFocused by remember { mutableStateOf(false) }
-    val view = LocalView.current
-    val imeVisible = WindowInsets.isImeVisible
-
-    // Touch mode is the enemy of d-pad focus: as soon as the user touches the screen, Android enters
-    // "touch mode" and refuses focus requests, so the highlight vanishes and can't be restored. Making
-    // the Compose host view focusable-in-touch-mode lets us hold and re-request focus regardless, so a
-    // gamepad press (or the watchdog below) brings the highlight straight back.
-    DisposableEffect(view) {
-        val prev = view.isFocusableInTouchMode
-        view.isFocusableInTouchMode = true
-        onDispose { view.isFocusableInTouchMode = prev }
-    }
-
-    // Keep the d-pad alive: whenever this screen owns the window but nothing inside the content is
-    // focused, pull focus back onto the scaffold Box. This grabs initial focus on entry (retrying
-    // until the window transition settles) and restores focus if it is ever lost — including after a
-    // touch clears it. It stays out of the keyboard's way (a field keeps focus, so hasFocus stays
-    // true, and imeVisible guards it) and of dialogs (a dialog owns the window, so hasWindowFocus() is
-    // false). Requesting focus when the Box already holds it is a harmless no-op.
-    LaunchedEffect(Unit) {
-        while (true) {
-            val receivesPanelInput = panels?.controlsFocused == true && isSettingsControls
-            if (!hasFocus && !imeVisible && (view.hasWindowFocus() || receivesPanelInput)) {
-                runCatching { contentFocusRequester.requestFocus() }
-            }
-            delay(150)
-        }
-    }
-
-    ThemedScreen {
-        CompositionLocalProvider(LocalFocusedAction provides focusedAction) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .focusRequester(contentFocusRequester)
-                    .onFocusChanged {
-                        hasFocus = it.hasFocus
-                        boxFocused = it.isFocused
-                    }
-                    .focusable()
-                    .onKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                        // When the Box itself holds focus (nothing highlighted yet), the first
-                        // directional / A press descends into the content's first control instead.
-                        if (boxFocused) {
-                            return@onKeyEvent when (event.key) {
-                                Key.DirectionDown, Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight,
-                                GamepadA, Key.DirectionCenter, Key.Enter -> {
-                                    focusManager.moveFocus(FocusDirection.Enter); true
-                                }
-                                GamepadB, Key.Back -> { effectiveOnBack?.invoke(); effectiveOnBack != null }
-                                else -> false
-                            }
-                        }
-                        when (event.key) {
-                            Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-                            Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-                            Key.DirectionLeft -> focusManager.moveFocus(FocusDirection.Left)
-                            Key.DirectionRight -> focusManager.moveFocus(FocusDirection.Right)
-                            GamepadA, Key.DirectionCenter, Key.Enter -> {
-                                val action = focusedAction.value
-                                if (action != null) {
-                                    action(); true
-                                } else false
-                            }
-                            // Gamepad B (KEYCODE_BUTTON_B) is not the system Back key, so back
-                            // out of the screen ourselves. No-op in first-launch setup (effectiveOnBack null).
-                            GamepadB, Key.Back -> {
-                                val back = effectiveOnBack
-                                if (back != null) {
-                                    back(); true
-                                } else false
-                            }
-
-                            else -> false
-                        }
-                    }
-            ) {
-                Scaffold(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    snackbarHost = {
-                        if (snackbarHostState != null) {
-                            SnackbarHost(snackbarHostState) { data -> Snackbar(snackbarData = data) }
-                        }
-                    },
-                    topBar = {
-                        TopAppBar(
-                            title = {
-                                Text(
-                                    title,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    modifier = Modifier.padding(start = 4.dp)
-                                )
-                            },
-                            navigationIcon = {
-                                if (!isSettingsControls && effectiveOnBack != null) {
-                                    TopBarBackButton(effectiveOnBack)
-                                }
-                            },
-                            actions = actions,
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    }
-                ) { paddingValues ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
-                            .focusGroup()
-                            .then(if (scrollable) Modifier.verticalScroll(scrollState ?: rememberScrollState()) else Modifier)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        content = content
-                    )
-                }
-            }
-        }
     }
 }

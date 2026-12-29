@@ -30,7 +30,6 @@ fun DualScreenUi(
     navController: NavHostController,
     startDestination: String,
     artworkBus: ArtworkBus,
-    settingsPanels: SettingsPanels,
 ) {
     val coordinator = remember(artworkBus) { DualScreenCoordinator(artworkBus) }
     val preferences: DualScreenPreferences = hiltViewModel()
@@ -52,7 +51,7 @@ fun DualScreenUi(
         }
     }
     CompositionLocalProvider(
-        LocalSettingsPanels provides settingsPanels,
+        LocalSettingsHelp provides artworkBus::setSettingsHelp,
     ) {
         AppNavGraph(navController, startDestination, coordinator)
     }
