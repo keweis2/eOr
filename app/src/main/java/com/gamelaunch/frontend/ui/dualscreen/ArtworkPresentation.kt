@@ -47,9 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -153,6 +155,7 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
     }
     val theme by artworkBus.theme.collectAsState()
     val showStatusIcons by artworkBus.showStatusIcons.collectAsState()
+    val reduceMotion by artworkBus.reduceMotion.collectAsState()
 
     AppTheme(darkMode = darkMode, theme = theme) {
         AmbientBackground(Modifier.fillMaxSize()) {
@@ -197,6 +200,7 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
                             title = state.title,
                             type = state.topImageType,
                             darkMode = darkMode,
+                            float = !reduceMotion,
                             modifier = Modifier.fillMaxSize(),
                         )
                         state.mode == ArtworkMode.SYSTEM_GRID -> SystemPreviewFan(
@@ -211,6 +215,16 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
                             },
                             focusedPlatformId = state.focusedPlatformId,
                             modifier = Modifier.fillMaxSize().padding(20.dp),
+                            // Gentler than a single picture, and still while a cover is being picked.
+                            coversModifier = Modifier
+                                .floating(
+                                    rememberFloatMotion(
+                                        state.focusedPlatformId,
+                                        enabled = !reduceMotion && !state.fanActive,
+                                    ),
+                                    amount = 0.5f,
+                                )
+                                .scale(TOP_ART_SCALE),
                         )
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             val sectionIcon = sectionIcon(state.idleSection)
@@ -239,30 +253,58 @@ private fun GameTopArtwork(
     title: String?,
     type: TopScreenImage,
     darkMode: Boolean,
+    float: Boolean,
     modifier: Modifier = Modifier
 ) {
     val resolved = remember(media, type) { resolveTopArt(media, type) }
     val shown = resolved
+    val motion = rememberFloatMotion(shown?.path, enabled = float && shown != null)
 
     when {
         shown == null ->
-            MarqueeArtwork(marquee = null, title = title, darkMode = darkMode, modifier = modifier)
+            MarqueeArtwork(null, title, darkMode, motion, modifier)
         shown.kind == TopArtKind.LOGO ->
-            MarqueeArtwork(marquee = shown.path, title = title, darkMode = darkMode, modifier = modifier)
+            MarqueeArtwork(shown.path, title, darkMode, motion, modifier)
         else ->
-            PhotoArtwork(path = shown.path, modifier = modifier)
+            PhotoArtwork(shown.path, motion, modifier)
     }
 }
 
 /** A screenshot or miximage shown fitted over the ambient gradient. */
 @Composable
-private fun PhotoArtwork(path: String, modifier: Modifier = Modifier) {
+private fun PhotoArtwork(path: String, motion: FloatMotion, modifier: Modifier = Modifier) {
     val data: Any = if (path.startsWith("http")) path else File(path)
     val request = ImageRequest.Builder(LocalContext.current)
         .data(data)
         .crossfade(true)
         .build()
     Box(modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+        SolidImage(request, motion, Modifier.fillMaxSize(TOP_ART_SCALE))
+    }
+}
+
+/** How thick the picture looks, and how many darker copies make up its edge. */
+private val SolidDepth = 14.dp
+private const val SOLID_LAYERS = 5
+
+/** The picture's own colors at a little under half brightness, for its edge. */
+private val EdgeColors = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(0.45f, 0.45f, 0.45f, 1f) })
+
+/** The picture as a floating object: a few darker copies just behind it show as its edge when it turns. */
+@Composable
+private fun SolidImage(request: ImageRequest, motion: FloatMotion, modifier: Modifier = Modifier) {
+    Box(modifier.floating(motion)) {
+        if (motion.enabled) {
+            for (layer in SOLID_LAYERS downTo 1) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = EdgeColors,
+                    modifier = Modifier.fillMaxSize().behind(motion, SolidDepth * layer / SOLID_LAYERS)
+                )
+            }
+        }
         AsyncImage(
             model = request,
             contentDescription = null,
@@ -282,6 +324,7 @@ private fun MarqueeArtwork(
     marquee: String?,
     title: String?,
     darkMode: Boolean,
+    motion: FloatMotion,
     modifier: Modifier = Modifier
 ) {
     Box(modifier.padding(32.dp), contentAlignment = Alignment.Center) {
@@ -305,7 +348,8 @@ private fun MarqueeArtwork(
                         contentScale = ContentScale.Fit,
                         colorFilter = ColorFilter.tint(Color.White),
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxSize(TOP_ART_SCALE)
+                            .floating(motion, amount = 0.6f)
                             .blur(26.dp, BlurredEdgeTreatment.Unbounded)
                             .alpha(0.30f)
                     )
@@ -316,7 +360,8 @@ private fun MarqueeArtwork(
                         contentScale = ContentScale.Fit,
                         colorFilter = ColorFilter.tint(Color.Black),
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxSize(TOP_ART_SCALE)
+                            .floating(motion, amount = 0.6f)
                             .offset(y = 6.dp)
                             .blur(14.dp, BlurredEdgeTreatment.Unbounded)
                             .alpha(0.45f)
@@ -324,12 +369,7 @@ private fun MarqueeArtwork(
                 }
             }
 
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
+            SolidImage(request, motion, Modifier.fillMaxSize(TOP_ART_SCALE))
         } else if (!title.isNullOrBlank()) {
             Text(
                 text = title,

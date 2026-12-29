@@ -422,7 +422,11 @@ class MainActivity : ComponentActivity() {
         // not necessarily low-powered (e.g. AYN Thor), and the RG DS already runs the lite build.
         lifecycleScope.launch {
             settingsRepository.performanceMode
-                .collect { pref -> performanceState.set(BuildConfig.LOW_POWER || pref) }
+                .collect { pref ->
+                    val reduced = BuildConfig.LOW_POWER || pref
+                    performanceState.set(reduced)
+                    artworkBus.setReduceMotion(reduced)
+                }
         }
         // Hide the top artwork overlay while an external app is running on the top panel so it doesn't cover
         // the app; ExternalAppReturnActivity clears the session when the app leaves the top panel.

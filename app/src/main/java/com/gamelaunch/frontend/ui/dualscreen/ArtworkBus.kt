@@ -1,5 +1,6 @@
 package com.gamelaunch.frontend.ui.dualscreen
 
+import com.gamelaunch.frontend.BuildConfig
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.theme.EorTheme
 import com.gamelaunch.frontend.ui.theme.EorThemes
@@ -112,6 +113,12 @@ class ArtworkBus @Inject constructor() {
     val showStatusIcons: StateFlow<Boolean> = _showStatusIcons.asStateFlow()
 
     fun setShowStatusIcons(show: Boolean) { _showStatusIcons.value = show }
+
+    // True in the lite build and with "Reduce effects" on: the picture keeps still.
+    private val _reduceMotion = MutableStateFlow(BuildConfig.LOW_POWER)
+    val reduceMotion: StateFlow<Boolean> = _reduceMotion.asStateFlow()
+
+    fun setReduceMotion(reduce: Boolean) { _reduceMotion.value = reduce }
 
     fun publish(state: ArtworkUiState) {
         _state.value = state
