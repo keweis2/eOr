@@ -10,16 +10,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.theme.LocalDarkMode
+import com.gamelaunch.frontend.ui.theme.NavyBg
+import com.gamelaunch.frontend.ui.theme.LightBg
+import com.gamelaunch.frontend.ui.theme.softColors
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.model.GameSort
@@ -167,24 +168,17 @@ fun CarouselHomeContent(
             }
         }
 
-        // Mute toggle — glass circle pill
+        // Mute toggle
         if (selectedGameMedia?.effectiveVideo != null) {
-            IconButton(
-                onClick  = onMuteToggle,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 200.dp)
-                    .size(40.dp)
-                    .background(Color.White.copy(alpha = 0.15f), CircleShape)
-            ) {
-                Icon(
-                    imageVector    = if (videoMuted) Icons.AutoMirrored.Filled.VolumeOff
-                                     else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = if (videoMuted) "Unmute" else "Mute",
-                    tint               = Color.White,
-                    modifier           = Modifier.size(20.dp)
-                )
-            }
+            // Filled, because it can lie on a video.
+            val page = if (LocalDarkMode.current) NavyBg else LightBg
+            SoftIconButton(
+                icon = if (videoMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = if (videoMuted) "Unmute" else "Mute",
+                onClick = onMuteToggle,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 200.dp),
+                colors = remember(page) { softColors(page, fill = page) },
+            )
         }
 
         // Game card carousel

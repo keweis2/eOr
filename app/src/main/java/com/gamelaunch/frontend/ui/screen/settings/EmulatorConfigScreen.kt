@@ -1,5 +1,8 @@
 package com.gamelaunch.frontend.ui.screen.settings
 
+import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.component.SoftIconButtonSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,8 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
@@ -80,16 +81,11 @@ fun EmulatorConfigScreen(
         snackbarHostState = snackbarHostState,
         actions = {
             if (state.isScanning) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .padding(end = 16.dp),
-                    strokeWidth = 2.dp
-                )
-            } else {
-                IconButton(onClick = { viewModel.rescanEmulators() }) {
-                    Icon(Icons.Default.Search, contentDescription = "Re-scan for emulators")
+                Box(Modifier.padding(end = 8.dp).size(SoftIconButtonSize), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
+            } else {
+                SoftIconButton(Icons.Default.Search, "Re-scan for emulators", { viewModel.rescanEmulators() }, Modifier.padding(end = 8.dp))
             }
         }
     ) {

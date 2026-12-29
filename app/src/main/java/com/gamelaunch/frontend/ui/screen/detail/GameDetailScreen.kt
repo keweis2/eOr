@@ -1,5 +1,9 @@
 package com.gamelaunch.frontend.ui.screen.detail
 
+import com.gamelaunch.frontend.ui.component.SoftIconButton
+import com.gamelaunch.frontend.ui.component.SoftIconButtonGap
+import com.gamelaunch.frontend.ui.theme.softColors
+import com.gamelaunch.frontend.ui.theme.tabSoftColors
 import com.gamelaunch.frontend.ui.screen.home.OptionRow
 
 import androidx.compose.material.icons.filled.SwapVert
@@ -11,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.pointer.pointerInput
 
 import androidx.compose.foundation.gestures.detectTapGestures
-
 
 
 import androidx.compose.material.icons.filled.Check
@@ -40,7 +43,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,10 +61,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -107,7 +107,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -176,7 +175,12 @@ fun GameDetailScreen(
         dark = LocalDarkMode.current,
     )
     // Someone who picked a photo background keeps it; only the buttons and text take the colors.
-    if (LocalThemeWallpaper.current == null) BoxArtWash(artColors)
+    val photoPage = LocalThemeWallpaper.current != null
+    if (!photoPage) BoxArtWash(artColors)
+    val pageColors = tabSoftColors(patternSubdued = true)
+    val softColors = remember(pageColors, artColors, photoPage) {
+        if (photoPage || artColors == null) pageColors else softColors(artColors.background).copy(text = artColors.text)
+    }
     val scheme = MaterialTheme.colorScheme
     MaterialTheme(colorScheme = remember(scheme, artColors) { artColors?.applyTo(scheme) ?: scheme }) {
     Scaffold(containerColor = Color.Transparent) { _ ->
@@ -285,12 +289,12 @@ fun GameDetailScreen(
                         .fillMaxHeight()
                         .padding(start = 20.dp, top = 16.dp, end = 14.dp, bottom = 20.dp)
                 ) {
-                    RoundIconButton(
-                        highlighted = highlightedButton,
+                    SoftIconButton(
+                        colors = softColors,
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         onClick = onBack,
-                        modifier = Modifier.focusRequester(backFocus)
+                        modifier = Modifier.focusRequester(backFocus).marks(highlightedButton)
                     )
                     Spacer(Modifier.height(14.dp))
                     AsyncGameArtwork(
@@ -417,34 +421,36 @@ fun GameDetailScreen(
                         OttoPeek(state.favoriteCheers, state.isFavorite)
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+                            horizontalArrangement = Arrangement.spacedBy(SoftIconButtonGap, Alignment.End)
                         ) {
                             if (media?.effectiveVideo != null) {
-                                RoundIconButton(
-                                    highlighted = highlightedButton,
+                                SoftIconButton(
+                                    colors = softColors,
                                     icon = if (state.videoMuted) Icons.AutoMirrored.Filled.VolumeOff
                                            else Icons.AutoMirrored.Filled.VolumeUp,
                                     contentDescription = "Toggle mute",
-                                    onClick = viewModel::toggleMute
+                                    onClick = viewModel::toggleMute,
+                                    modifier = Modifier.marks(highlightedButton)
                                 )
                             }
                             Box {
                                 HeartBurst(state.favoriteCheers, favoritePink)
-                                RoundIconButton(
-                                    highlighted = highlightedButton,
+                                SoftIconButton(
+                                    colors = softColors,
                                     icon = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                     contentDescription = if (state.isFavorite) "Remove favorite" else "Add favorite",
-                                    tint = if (state.isFavorite) favoritePink else null,
+                                    tint = if (state.isFavorite) favoritePink else softColors.text,
                                     onClick = viewModel::toggleFavorite,
-                                    modifier = Modifier.focusRequester(favoriteFocus)
+                                    modifier = Modifier.focusRequester(favoriteFocus).marks(highlightedButton)
                                 )
                             }
                             if (!isLocked) {
-                                RoundIconButton(
-                                    highlighted = highlightedButton,
+                                SoftIconButton(
+                                    colors = softColors,
                                     icon = Icons.Default.DeleteOutline,
                                     contentDescription = "Remove from library",
-                                    onClick = { showRemoveConfirm = true }
+                                    onClick = { showRemoveConfirm = true },
+                                    modifier = Modifier.marks(highlightedButton)
                                 )
                             }
                         }
@@ -691,44 +697,6 @@ private fun LockedModeAvailabilityRow(
         feedback?.let {
             Spacer(Modifier.height(4.dp))
             Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun RoundIconButton(
-    highlighted: MutableState<Any?>,
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color? = null
-) {
-    var focused by remember { mutableStateOf(false) }
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        // Clickable surfaces ignore the gamepad A button, so without this A would fall through to
-        // the page and launch the game while this button is highlighted.
-        modifier = modifier
-            .size(40.dp)
-            .onFocusChanged { focused = it.isFocused }
-            .marks(highlighted)
-            .then(if (focused) Modifier.border(2.5.dp, FocusRing, CircleShape) else Modifier)
-            .onKeyEvent { event ->
-                if (event.key != GamepadA) return@onKeyEvent false
-                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) onClick()
-                true
-            }
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Icon(
-                icon,
-                contentDescription = contentDescription,
-                tint = tint ?: MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp)
-            )
         }
     }
 }

@@ -111,11 +111,12 @@ fun cardSoftColors(): SoftColors {
         val behind = photo ?: ambientColorAt(page, if (dark) theme.darkGlows else theme.lightGlows, dark, y = 0.8f)
         val soft = softColors(behind, fill = behind)
         // Cards are larger than tabs and lie over the covers, where the same glow and shadow look heavy.
-        soft.copy(highlight = soft.highlight.hint(), shade = soft.shade.hint())
+        soft.fainter(0.6f)
     }
 }
 
-private fun Color.hint() = copy(alpha = alpha * 0.6f)
+private fun SoftColors.fainter(by: Float) =
+    copy(highlight = highlight.copy(alpha = highlight.alpha * by), shade = shade.copy(alpha = shade.alpha * by))
 
 /** What the page's photo looks like on average within [band], or null on a page without one. */
 @Composable
@@ -152,14 +153,14 @@ internal fun averageColor(image: ImageBitmap, aspect: Float, band: ClosedFloatin
 
 /**
  * Draws a raised, very rounded card behind the content, in the page's own colour. A sheen from the
- * top left and wide, blurred edges lift it off the page. The [selected] card gets a
- * brighter edge and a deeper shadow.
+ * top left and wide, blurred edges lift it off the page. The [selected] card gets a brighter edge
+ * and a deeper shadow, and the others only a trace of one, so that it stands out.
  */
 fun Modifier.softCard(colors: SoftColors, depth: Dp, selected: Boolean): Modifier = drawWithCache {
     val radius = size.minDimension * SoftCardCorner / 100f
     val d = depth.toPx() * if (selected) 1.5f else 1f
     val pad = ceil(d * 2.5f).toInt()
-    val shadow = softShadow(size.width, size.height, radius, d, pad, colors, inside = false)
+    val shadow = softShadow(size.width, size.height, radius, d, pad, if (selected) colors else colors.fainter(0.4f), inside = false)
     val edge = brighter(colors.fill ?: colors.text)
     val lit = prefersDarkText(colors.fill ?: colors.text)
     val sheen = Brush.linearGradient(
