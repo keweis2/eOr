@@ -81,8 +81,7 @@ internal fun visibleHomeTabs(state: HomeUiState, showApps: Boolean): List<TopTab
 }
 
 // Tab bar measurements, in dp.
-private const val TAB_GAP = 8f
-private const val ICON_TAB_GAP = 5f
+internal const val TAB_GAP = 5f
 private const val TAB_SIDE_PAD = 14f
 private const val TAB_ICON = 18f
 private const val ICON_GAP = 6f
@@ -93,43 +92,34 @@ private const val ICON_TAB_MIN = 26f
 /**
  * How wide each tab is, in dp.
  *
- * @property gap the space between two tabs.
- * @property named the tabs that show their name; the others show only an icon.
  * @property selectedIcon whether the selected tab has room for its icon too.
  */
-internal data class TabBarFit(val widths: List<Float>, val gap: Float, val named: Set<Int>, val selectedIcon: Boolean)
+internal data class TabBarFit(val widths: List<Float>, val selectedIcon: Boolean)
 
 /**
- * Fits every tab into [available] dp without scrolling. All names show when there's room; otherwise
- * only the selected tab keeps its name and the rest become icons, as narrow as they need to be.
+ * Fits every tab into [available] dp without scrolling. Only the selected tab shows its name, on every
+ * screen, so it's clear which one is open. The rest are icons, as narrow as they need to be.
  */
 internal fun fitTabs(available: Float, nameWidths: List<Float>, selected: Int): TabBarFit {
     val count = nameWidths.size
-    fun room(gap: Float) = available - gap * (count - 1).coerceAtLeast(0)
-    fun full(i: Int) = nameWidths[i] + TAB_ICON + ICON_GAP + 2 * TAB_SIDE_PAD
-    val all = nameWidths.indices.map(::full)
-    if (all.sum() <= room(TAB_GAP)) return TabBarFit(all, TAB_GAP, nameWidths.indices.toSet(), true)
-
-    val room = room(ICON_TAB_GAP)
+    val room = available - TAB_GAP * (count - 1).coerceAtLeast(0)
     if (selected !in nameWidths.indices) {
         val each = (room / count).coerceAtMost(ICON_TAB_MAX)
-        return TabBarFit(nameWidths.map { each }, ICON_TAB_GAP, emptySet(), true)
+        return TabBarFit(nameWidths.map { each }, true)
     }
     val others = count - 1
     // The selected tab gives up its icon before the other tabs get too narrow to tap comfortably.
-    val withIcon = full(selected) + others * ICON_TAB_COMFORT <= room
-    val wanted = if (withIcon) full(selected) else nameWidths[selected] + 2 * TAB_SIDE_PAD
+    val full = nameWidths[selected] + TAB_ICON + ICON_GAP + 2 * TAB_SIDE_PAD
+    val withIcon = full + others * ICON_TAB_COMFORT <= room
+    val wanted = if (withIcon) full else nameWidths[selected] + 2 * TAB_SIDE_PAD
     val selectedWidth = wanted.coerceAtMost(room - others * ICON_TAB_MIN)
     val iconWidth = if (others == 0) 0f else ((room - selectedWidth) / others).coerceAtMost(ICON_TAB_MAX)
-    return TabBarFit(
-        nameWidths.indices.map { if (it == selected) selectedWidth else iconWidth },
-        ICON_TAB_GAP, setOf(selected), withIcon,
-    )
+    return TabBarFit(nameWidths.indices.map { if (it == selected) selectedWidth else iconWidth }, withIcon)
 }
 
 /**
  * Home's tabs, centred above the page's content: a raised pill for each tab, with the selected one
- * pushed in. They have the page's own colour; a light tint and bold text mark the selected tab too,
+ * pushed in. They have the page's own colour; a light tint and its name mark the selected tab too,
  * because soft shadows alone are hard to see on a small screen.
  */
 @Composable
@@ -159,13 +149,12 @@ internal fun HomeTabBar(
             Modifier
                 .height(48.dp)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(fit.gap.dp),
+            horizontalArrangement = Arrangement.spacedBy(TAB_GAP.dp),
         ) {
             tabs.forEachIndexed { index, tab ->
                 SoftTab(
                     tab = tab,
                     selected = index == selectedIndex,
-                    showName = index in fit.named,
                     showIcon = index != selectedIndex || fit.selectedIcon,
                     colors = colors,
                     onClick = { onSelect(tab) },
@@ -180,7 +169,6 @@ internal fun HomeTabBar(
 private fun SoftTab(
     tab: TopTab,
     selected: Boolean,
-    showName: Boolean,
     showIcon: Boolean,
     colors: SoftColors,
     onClick: () -> Unit,
@@ -216,11 +204,11 @@ private fun SoftTab(
         ) {
             Row(Modifier.clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
                 if (showIcon) Icon(tab.icon, contentDescription = null, tint = textColor, modifier = Modifier.size(TAB_ICON.dp))
-                if (showIcon && showName) Spacer(Modifier.width(ICON_GAP.dp))
-                if (showName) Text(
+                if (showIcon && selected) Spacer(Modifier.width(ICON_GAP.dp))
+                if (selected) Text(
                     tab.label,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     color = textColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.gamelaunch.frontend.ui.screen.home.HomeUiState
+import com.gamelaunch.frontend.ui.screen.home.TAB_GAP
 import com.gamelaunch.frontend.ui.screen.home.TabBarFit
 import com.gamelaunch.frontend.ui.screen.home.TopTab
 import com.gamelaunch.frontend.ui.screen.home.fitTabs
@@ -18,7 +19,7 @@ class HomeTabBarTest {
 
     // Roughly Games, Favorites, Recent, Apps, Achievements, Friends in bold label type.
     private val names = listOf(46f, 66f, 48f, 34f, 96f, 52f)
-    private fun used(fit: TabBarFit) = fit.widths.sum() + fit.gap * (fit.widths.size - 1)
+    private fun used(fit: TabBarFit) = fit.widths.sum() + TAB_GAP * (fit.widths.size - 1)
 
     @Test
     fun `every tab fits on every width, whichever is selected`() {
@@ -27,14 +28,17 @@ class HomeTabBarTest {
             assertEquals(6, fit.widths.size)
             assertTrue("$screen dp, tab $selected uses ${used(fit)}", used(fit) <= screen - 20f + 0.01f)
             assertTrue("$screen dp, tab $selected: ${fit.widths}", fit.widths.all { it >= 26f })
-            assertTrue(selected in fit.named)
         }
     }
 
     @Test
-    fun `a wide screen names every tab and a narrow one only the selected tab`() {
-        assertEquals(names.indices.toSet(), fitTabs(900f, names, 0).named)
-        assertEquals(setOf(4), fitTabs(460f, names, 4).named)
+    fun `the tabs are as compact on a wide screen as on a medium one`() {
+        for (selected in names.indices) {
+            val wide = fitTabs(1400f, names, selected)
+            assertEquals(fitTabs(500f, names, selected), wide)
+            assertTrue(wide.selectedIcon)
+            wide.widths.forEachIndexed { i, width -> assertEquals(if (i == selected) names[i] + 52f else 48f, width, 0.01f) }
+        }
     }
 
     @Test
