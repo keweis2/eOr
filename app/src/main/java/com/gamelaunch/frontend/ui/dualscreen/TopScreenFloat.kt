@@ -1,5 +1,8 @@
 package com.gamelaunch.frontend.ui.dualscreen
 
+import android.os.SystemClock
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -20,19 +23,25 @@ import kotlin.math.tan
 /** Share of the room it has that the picture on the artwork screen fills. */
 internal const val TOP_ART_SCALE = 0.85f
 
+/** The same for a game's logo, which is wide and looks heavy at the full width. */
+internal const val TOP_LOGO_SCALE = 0.65f
+
 /** Where the floating picture is at one moment. [turn] and [nod] are degrees, [lift] is -1 to 1. */
 internal data class FloatPose(val turn: Float, val nod: Float, val lift: Float) {
+    operator fun times(share: Float) = FloatPose(turn * share, nod * share, lift * share)
+
     companion object {
         val Rest = FloatPose(0f, 0f, 0f)
     }
 }
 
-private const val MAX_TURN = 20f
-private const val MAX_NOD = 5f
-private const val TURN_SECONDS = 5.6
-private const val NOD_SECONDS = 7.4
-private const val LIFT_SECONDS = 2.8
-private const val EASE_IN_SECONDS = 1.4
+// Kept very small and slow on purpose: a wide swing made people feel seasick.
+private const val MAX_TURN = 4f
+private const val MAX_NOD = 1f
+private const val TURN_SECONDS = 8.0
+private const val NOD_SECONDS = 11.0
+private const val LIFT_SECONDS = 4.6
+private const val EASE_IN_SECONDS = 2.0
 
 /** The pose [seconds] after the float began. It starts at rest and grows into the full swing. */
 internal fun floatPose(seconds: Double): FloatPose {
@@ -49,7 +58,7 @@ internal fun floatPose(seconds: Double): FloatPose {
 
 /** Holds the current pose. Read it only inside a graphicsLayer block, so a frame redraws nothing. */
 @Stable
-internal class FloatMotion(val enabled: Boolean) {
+internal class FloatMotion {
     var pose by mutableStateOf(FloatPose.Rest)
 }
 
@@ -59,15 +68,45 @@ internal class FloatMotion(val enabled: Boolean) {
  */
 private const val FLOAT_START_DELAY_MS = 600L
 
-/** The slow bob and turn of the artwork screen's picture. Starts over at rest when [key] changes. */
+/** How long the menu must be still after a touch scroll before the picture moves again. */
+private const val AFTER_SCROLL_MS = 250L
+private const val PAUSE_SECONDS = 0.2
+private const val RESUME_SECONDS = 0.8
+
+/**
+ * The slow bob and turn of the artwork screen's picture. Starts over at rest when [key] changes and
+ * returns to rest when it stops being [enabled]. Both screens share one render thread, so the
+ * picture also slows to a stop while the menu is scrolled by touch ([lastMenuScrollMs]).
+ */
 @Composable
-internal fun rememberFloatMotion(key: Any?, enabled: Boolean): FloatMotion {
-    val motion = remember(key, enabled) { FloatMotion(enabled) }
-    if (enabled) {
-        LaunchedEffect(motion) {
-            delay(FLOAT_START_DELAY_MS)
-            val start = withFrameNanos { it }
-            while (true) withFrameNanos { now -> motion.pose = floatPose((now - start) / 1e9) }
+internal fun rememberFloatMotion(key: Any?, enabled: Boolean, lastMenuScrollMs: () -> Long): FloatMotion {
+    val motion = remember(key) { FloatMotion() }
+    LaunchedEffect(motion, enabled) {
+        if (!enabled) {
+            val from = motion.pose
+            if (from != FloatPose.Rest) animate(1f, 0f, animationSpec = tween(200)) { left, _ ->
+                motion.pose = if (left == 0f) FloatPose.Rest else from * left
+            }
+            return@LaunchedEffect
+        }
+        delay(FLOAT_START_DELAY_MS)
+        fun scrolling() = SystemClock.uptimeMillis() - lastMenuScrollMs() < AFTER_SCROLL_MS
+        var seconds = 0.0
+        var speed = 1.0
+        var last = withFrameNanos { it }
+        while (true) {
+            if (speed == 0.0 && scrolling()) {
+                while (scrolling()) delay(100)
+                last = withFrameNanos { it }
+            }
+            withFrameNanos { now ->
+                val step = ((now - last) / 1e9).coerceIn(0.0, 0.05)
+                last = now
+                speed = if (scrolling()) (speed - step / PAUSE_SECONDS).coerceAtLeast(0.0)
+                else (speed + step / RESUME_SECONDS).coerceAtMost(1.0)
+                seconds += step * speed
+                motion.pose = floatPose(seconds)
+            }
         }
     }
     return motion
@@ -78,7 +117,7 @@ internal fun Modifier.floating(motion: FloatMotion, amount: Float = 1f): Modifie
     val pose = motion.pose
     rotationY = pose.turn * amount
     rotationX = pose.nod * amount
-    translationY = pose.lift * amount * 9.dp.toPx()
+    translationY = pose.lift * amount * 3.dp.toPx()
     // Compose multiplies this by the density. The default of 8 is close enough to distort a wide logo.
     cameraDistance = 12f
 }

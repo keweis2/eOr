@@ -24,7 +24,7 @@ class TopScreenFloatTest {
     @Test fun `stays within its limits after an hour`() {
         for (step in 0..600) {
             val pose = floatPose(3600 + step / 10.0)
-            assertTrue(abs(pose.turn) <= 20f && abs(pose.nod) <= 5f && abs(pose.lift) <= 1f)
+            assertTrue(abs(pose.turn) <= 4f && abs(pose.nod) <= 1f && abs(pose.lift) <= 1f)
         }
     }
 }

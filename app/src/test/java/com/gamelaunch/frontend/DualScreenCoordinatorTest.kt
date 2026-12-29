@@ -102,6 +102,20 @@ class DualScreenCoordinatorTest {
         assertEquals(1L, bus.state.value.gameId)
     }
 
+    @Test fun `opening the shown game keeps its picture until the page has its own`() {
+        val media = GameMedia(gameId = 1, wheelLogoLocalPath = "logo")
+        coordinator.onDestination(Screen.Home.route)
+        coordinator.onHomeState(HomeUiState(games = listOf(game(1)), gameViewActive = true, selectedGameMedia = media))
+        coordinator.onDestination(Screen.GameDetail.route, 1)
+        assertEquals(ArtworkMode.GAME, bus.state.value.mode)
+        assertEquals(media, bus.state.value.media)
+        detail(1)
+        assertEquals(media, bus.state.value.media)
+        val own = GameMedia(gameId = 1, wheelLogoLocalPath = "new logo")
+        coordinator.onDetailState(GameDetailUiState(game = game(1), media = own))
+        assertEquals(own, bus.state.value.media)
+    }
+
     @Test fun `gameplay and return retain latest selection and preferences`() {
         coordinator.onDestination(Screen.Home.route)
         home(1)

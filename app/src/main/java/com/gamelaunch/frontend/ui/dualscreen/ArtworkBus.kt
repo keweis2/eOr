@@ -120,6 +120,9 @@ class ArtworkBus @Inject constructor() {
 
     fun setReduceMotion(reduce: Boolean) { _reduceMotion.value = reduce }
 
+    /** When the menu last scrolled by touch, in uptime milliseconds. Not a flow: nothing redraws for it. */
+    @Volatile var lastMenuScrollMs = 0L
+
     fun publish(state: ArtworkUiState) {
         _state.value = state
     }

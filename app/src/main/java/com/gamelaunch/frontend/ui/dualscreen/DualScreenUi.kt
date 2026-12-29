@@ -1,5 +1,6 @@
 package com.gamelaunch.frontend.ui.dualscreen
 
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -12,7 +13,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -53,7 +58,17 @@ fun DualScreenUi(
     CompositionLocalProvider(
         LocalSettingsHelp provides artworkBus::setSettingsHelp,
     ) {
-        AppNavGraph(navController, startDestination, coordinator)
+        Box(Modifier.nestedScroll(remember(artworkBus) { MenuScrollObserver(artworkBus) })) {
+            AppNavGraph(navController, startDestination, coordinator)
+        }
+    }
+}
+
+/** Tells the artwork screen that a list on the menu is moving, so its picture can hold still. */
+private class MenuScrollObserver(private val artworkBus: ArtworkBus) : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        artworkBus.lastMenuScrollMs = SystemClock.uptimeMillis()
+        return Offset.Zero
     }
 }
 
