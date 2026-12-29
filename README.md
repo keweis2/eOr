@@ -190,7 +190,7 @@ When adding a new platform, add an entry to [`PlatformDefinitions.kt`](app/src/m
 ## Credits
 ### Open Source Buddies
 
-- System console icons are from **[retro-game-console-icons](https://github.com/KyleBing/retro-game-console-icons)** by [KyleBing](https://github.com/KyleBing), licensed under [GPL-3.0](https://github.com/KyleBing/retro-game-console-icons/blob/master/LICENSE). Thank you!
+- Most system icons are from **[retro-game-console-icons](https://github.com/KyleBing/retro-game-console-icons)** by [KyleBing](https://github.com/KyleBing), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some are trimmed, and Game Boy Color is recolored. Thank you! The icons the pack doesn't cover are [drawn for eOr](tools/system-icons) in the same style.
 - eOr's lettering is **[Nunito](https://github.com/googlefonts/nunito)** by The Nunito Project Authors, licensed under the [SIL Open Font License 1.1](app/src/main/assets/licenses/Nunito-OFL.txt).
 
 ### Services & integrations

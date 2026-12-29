@@ -180,6 +180,18 @@ class PlatformCatalogTest {
         assertEquals("dos", PlatformDetector().detect(inFolder, "dos")?.id)
     }
 
+    @Test fun `systems with their own icon don't show a relative's`() {
+        val pairs = listOf(
+            "msx2" to "msx", "amigacd32" to "amiga", "cdtv" to "amiga", "gx4000" to "cpc",
+            "lowresnx" to "fantasy", "lutro" to "fantasy", "uzebox" to "fantasy",
+            "fbneo" to "arcade", "segacd" to "genesis"
+        )
+        pairs.forEach { (system, relative) ->
+            assertNotNull(system, platformIcon(system))
+            assertTrue("$system shows the icon of $relative", platformIcon(system) != platformIcon(relative))
+        }
+    }
+
     @Test fun `presentation fields reach icons, labels and sorting`() {
         PlatformDefinitions.install(ok(doc(platforms = """[{"id":"atarilynx","displayName":"Atari Lynx",
             "scraperSystemId":28,"extensions":[".lnx"],"folderNames":["atarilynx"],"icon":"lynx","label":"LYNX",

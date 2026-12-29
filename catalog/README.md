@@ -39,6 +39,7 @@ test enforces this for every system the catalog adds:
 
 - `icon` — a key from the bundled icon set (`iconByKey` in `PlatformVisuals.kt`). If nothing fits,
   add a drawable in the app first; the catalog can't ship images.
+  Icons drawn for eOr come from `tools/system-icons`.
 - `label`, `pad` (`nes`/`handheld`/`arcade`/`gamepad`), `releaseYear`, `brand`, `kind`
   (`console`/`handheld`/`arcade`/`computer`/`mobile`/`other`), optional `coverAspect`.
 - `retroArchCore` that exists on the Android buildbot, and `emulators` for auto-detect.
