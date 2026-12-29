@@ -131,8 +131,8 @@ internal fun HomeScreen(
                                 .topCutoutPadding()
                                 .padding(
                                     start = 16.dp, end = 16.dp,
-                                    // The tabs' own touch area already leaves this gap above the buttons.
-                                    top = if (dualScreen && !inSystem) 0.dp else TopEdgeGap,
+                                    // With the tabs in this row, their 48dp touch area already leaves 4dp above the 40dp buttons.
+                                    top = if (dualScreen && !inSystem) TopEdgeGap - 4.dp else TopEdgeGap,
                                     // Inside a system there's no tab bar under the header, so give the
                                     // settings button / breadcrumb more breathing room above the grid.
                                     bottom = if (inSystem) 16.dp else if (dualScreen) 8.dp else 10.dp

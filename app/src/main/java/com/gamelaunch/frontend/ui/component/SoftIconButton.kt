@@ -52,8 +52,8 @@ import com.gamelaunch.frontend.ui.theme.softPill
 val SoftIconButtonSize = 40.dp
 val SoftIconButtonGap = 8.dp
 
-/** Space above a page's top buttons, about as small as the space under the button hints. */
-val TopEdgeGap = 4.dp
+/** Space above a page's top buttons: small, but enough that they and their glow stay clear of the edge. */
+val TopEdgeGap = 6.dp
 
 /**
  * Keeps a page's top clear of a camera cutout. The status bar needs no room because eOr hides it, but
