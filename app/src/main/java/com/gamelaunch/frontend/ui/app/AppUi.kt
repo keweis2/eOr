@@ -9,9 +9,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gamelaunch.frontend.domain.model.EmulatorUpdate
@@ -27,6 +27,7 @@ import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
 import com.gamelaunch.frontend.ui.dualscreen.LocalExternalAppSessionActive
 import com.gamelaunch.frontend.ui.navigation.Screen
 import com.gamelaunch.frontend.ui.navigation.backOrHome
+import com.gamelaunch.frontend.ui.navigation.returnToSystems
 import com.gamelaunch.frontend.ui.singlescreen.SingleScreenUi
 import com.gamelaunch.frontend.ui.systemui.SystemNavigationLockHost
 import com.gamelaunch.frontend.ui.welcomeback.WelcomeBackCard
@@ -60,6 +61,7 @@ fun AppUi(
     onWentBack: () -> Unit = {},
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val dualScreen = mode == AppUiMode.DUAL_SCREEN && artworkActive
     CompositionLocalProvider(
         LocalDualScreenActive provides dualScreen,
@@ -89,11 +91,7 @@ fun AppUi(
                             if (current != Screen.Home.route &&
                                 current != Screen.Onboarding.route
                             ) {
-                                navController.navigate(Screen.Home.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        inclusive = true
-                                    }
-                                }
+                                navController.returnToSystems(context)
                             }
                             // Consume the request so a later recomposition that re-subscribes
                             // this effect can't replay the navigation.

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
@@ -31,13 +32,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +76,27 @@ import androidx.compose.material3.ElevatedCard
 /** How much larger the selected system card is than the others. */
 private const val SelectedCardScale = 1.16f
 
+private val SystemCardGap = 16.dp
+
+/** Times the list of systems is repeated to make the row a loop: more than anyone will scroll through. */
+private const val SYSTEM_LAPS = 10_000
+
+/** Whether [count] cards are enough to loop without the same system being on screen twice. */
+internal fun systemsLoop(count: Int, card: Float, gap: Float, width: Float): Boolean =
+    count > 1 && count * (card + gap) >= width + card
+
+/** The place nearest to [from] that shows item [index] of a loop of [count] items. */
+internal fun nearestLoopPosition(from: Int, index: Int, count: Int): Int {
+    val forward = (index - from).mod(count)
+    return if (forward <= count / 2) from + forward else from + forward - count
+}
+
+/** The item in the middle of the row, or null before it's laid out. */
+private fun LazyListState.centerItemIndex(): Int? {
+    val middle = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+    return layoutInfo.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2 - middle) }?.index
+}
+
 @Composable
 fun SystemSelectionContent(
     platforms: List<String>,
@@ -102,18 +125,7 @@ private fun SystemCarousel(
     val focused = platforms.getOrNull(focusedIndex)
 
     // Load the preview covers for whichever system is focused.
-    LaunchedEffect(focusedIndex) { focused?.let(onSystemFocused) }
-
-    val listState = rememberLazyListState()
-    LaunchedEffect(focusedIndex) {
-        if (focusedIndex !in platforms.indices) return@LaunchedEffect
-        val layout   = listState.layoutInfo
-        val viewport = layout.viewportEndOffset - layout.viewportStartOffset
-        val itemSize = layout.visibleItemsInfo.firstOrNull { it.index == focusedIndex }?.size
-            ?: layout.visibleItemsInfo.firstOrNull()?.size ?: 0
-        val center   = ((viewport - itemSize) / 2).coerceAtLeast(0)
-        listState.animateScrollToItem(focusedIndex, -center)
-    }
+    LaunchedEffect(focused) { focused?.let(onSystemFocused) }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         // Adapt to the screen's aspect ratio: derive the preview cover size and the carousel
@@ -140,6 +152,34 @@ private fun SystemCarousel(
 
         val cardColors = cardSoftColors()
 
+        // The row is a loop: the first system follows the last one, whether you press or swipe. It's drawn
+        // as many laps of the same list, starting in the middle one. When the cards are too few to fill
+        // the row, a loop would show the same system twice, so there is one lap and only the selection
+        // goes around.
+        val count = platforms.size
+        val sidePadding = if (isWide) 40.dp else 24.dp
+        val loops = systemsLoop(count, cardSize.value, SystemCardGap.value, maxW.value)
+        val laps = if (loops) SYSTEM_LAPS else 1
+        val centerOffset = with(LocalDensity.current) { ((maxW - cardSize) / 2 - sidePadding).roundToPx() }
+        // The place in the row the selection is at. Starts there too, so coming back to Home shows the
+        // system you left from right away.
+        val position = remember(count, loops) { mutableIntStateOf(count * (laps / 2) + focusedIndex) }
+        val listState = remember(count, loops) { LazyListState(position.intValue, -centerOffset) }
+        // After a swipe, the selection moves to the copy nearest to what is on screen, not back across it.
+        val swiped = remember(listState) { mutableStateOf(false) }
+        LaunchedEffect(listState) {
+            listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) swiped.value = true }
+        }
+        LaunchedEffect(listState, focusedIndex, centerOffset) {
+            if (focusedIndex !in platforms.indices) return@LaunchedEffect
+            position.intValue = if (loops) {
+                val from = if (swiped.value) listState.centerItemIndex() ?: position.intValue else position.intValue
+                nearestLoopPosition(from, focusedIndex, count)
+            } else focusedIndex
+            swiped.value = false
+            listState.animateScrollToItem(position.intValue, -centerOffset)
+        }
+
         Column(Modifier.fillMaxSize()) {
 
             // ── Preview (top): the fanned box art. On dual-screen it's rendered on the top panel
@@ -157,16 +197,17 @@ private fun SystemCarousel(
             // dual-screen so it fills the space the fan used to take.
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = if (isWide) 40.dp else 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(horizontal = sidePadding),
+                horizontalArrangement = Arrangement.spacedBy(SystemCardGap),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = if (showPreviewArt) Modifier.fillMaxWidth().padding(bottom = if (short) 10.dp else 22.dp)
                            else Modifier.weight(1f).fillMaxWidth()
             ) {
-                itemsIndexed(platforms, key = { _, id -> id }) { index, platformId ->
+                items(count * laps, key = { "${it / count}:${platforms[it % count]}" }) { index ->
+                    val platformId = platforms[index % count]
                     SystemCard(
                         platformId = platformId,
-                        isFocused = index == focusedIndex,
+                        isFocused = index % count == focusedIndex,
                         colors = cardColors,
                         modifier = Modifier.width(cardSize).height(cardHeight),
                         // Room for the widest and the tallest icons; each keeps its own shape within it.
