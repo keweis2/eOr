@@ -10,12 +10,15 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +32,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -41,6 +45,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -53,6 +59,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -202,6 +209,13 @@ internal fun rememberDpadEditableField(onDone: () -> Unit = {}): DpadEditableFie
         }
     }
 
+    // The page moves out of the keyboard's way, and back when typing ends.
+    val page = LocalSettingsPageState.current
+    if (editing) DisposableEffect(page) {
+        page?.typing = true
+        onDispose { page?.typing = false }
+    }
+
     val activate = remember { { editing = true } }
     val modifier = Modifier
         .focusRequester(focusRequester)
@@ -267,6 +281,7 @@ private val FieldShape = RoundedCornerShape(14.dp)
  * A text field for a settings page: the highlight can pass over it, and A or a tap starts typing.
  * [onDone] runs when typing ends.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SettingsTextField(
     label: String,
@@ -281,6 +296,17 @@ internal fun SettingsTextField(
     val page = LocalSettingsPageState.current
     val setting = remember(label) {
         FocusedSetting(key = "field:$label", title = label, help = "Opens the keyboard.", value = null, action = "Type")
+    }
+    // With the keyboard open, the button that uses the text should be in sight too. On a screen too
+    // low for both, the field wins.
+    val inView = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val below = with(LocalDensity.current) { 64.dp.toPx() }
+    val show: suspend () -> Unit = remember(below) {
+        {
+            inView.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + below))
+            inView.bringIntoView()
+        }
     }
     // Typing starts behind the text that is already there, not in front of it.
     var text by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -310,11 +336,14 @@ internal fun SettingsTextField(
             unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
         ),
         modifier = modifier
+            .bringIntoViewRequester(inView)
+            .onSizeChanged { size = it }
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .onFocusChanged {
                 if (it.isFocused) {
                     page?.adjust = null
+                    page?.showCurrent = show
                     page?.current = setting
                 } else if (page?.current?.key == setting.key) {
                     page.current = null

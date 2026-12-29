@@ -98,6 +98,8 @@ internal class SettingsPageState(lastKey: MutableState<String?>) {
     var adjust: ((Int) -> Unit)? = null
     /** Scrolls to the row with the highlight. */
     var showCurrent: (suspend () -> Unit)? = null
+    /** True while the player types in a field here, so the page keeps clear of the keyboard. */
+    var typing by mutableStateOf(false)
     val requesters = mutableMapOf<String, FocusRequester>()
 }
 

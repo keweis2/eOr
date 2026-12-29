@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -237,6 +238,17 @@ class SaveSyncViewModel @Inject constructor(
         }
     }
 
+    /** A save can clash at any moment while syncing, so the open page looks again now and then. */
+    suspend fun watchConflicts() {
+        while (true) {
+            delay(CONFLICT_CHECK_MS)
+            val ui = _uiState.value
+            if (ui.loading || !ui.enabled || ui.usesOwnSyncthing) continue
+            val conflicts = withContext(Dispatchers.IO) { saveFilesManager.findConflicts(readyFolders(ui.statuses)) }
+            _uiState.update { if (it.enabled && !it.usesOwnSyncthing) it.copy(conflicts = conflicts) else it }
+        }
+    }
+
     fun resolveConflict(conflict: ConflictFile, keep: Boolean) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { saveFilesManager.resolveConflict(conflict.path, keep) }
@@ -260,4 +272,8 @@ class SaveSyncViewModel @Inject constructor(
                 )
             }
         }
+
+    private companion object {
+        const val CONFLICT_CHECK_MS = 5_000L
+    }
 }

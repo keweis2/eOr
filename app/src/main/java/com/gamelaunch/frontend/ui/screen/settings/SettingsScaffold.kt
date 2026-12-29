@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -51,6 +53,7 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -212,6 +215,10 @@ internal fun SettingsDetailScaffold(
         while (steps++ < 300 && focusManager.moveFocus(other)) Unit
     }
 
+    // On a square screen the keyboard leaves little room. Save it for the field.
+    val density = LocalDensity.current
+    val tight = page.typing && with(density) { (view.height - WindowInsets.ime.getBottom(density)).toDp() } < 200.dp
+
     ThemedScreen {
         CompositionLocalProvider(LocalFocusedAction provides focusedAction, LocalSettingsPageState provides page) {
             Box(
@@ -265,8 +272,9 @@ internal fun SettingsDetailScaffold(
                     }
             ) {
                 AmbientBackground(patternSubdued = true) {
-                    Column(Modifier.fillMaxSize().topCutoutPadding()) {
-                        Row(
+                    // Only while typing: some devices report a keyboard at launch that isn't there.
+                    Column(Modifier.fillMaxSize().then(if (page.typing) Modifier.imePadding() else Modifier).topCutoutPadding()) {
+                        if (!tight) Row(
                             Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = TopEdgeGap).heightIn(min = 40.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -304,7 +312,8 @@ internal fun SettingsDetailScaffold(
                                 SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter)) { Snackbar(it) }
                             }
                         }
-                        ButtonHintRow(settingsButtonHints(current, place?.openCategory != null, place?.backLabel.takeIf { onBack != null }), Modifier.padding(bottom = 2.dp))
+                        // The keyboard takes the buttons, and leaves little room on a small screen.
+                        if (!page.typing || !imeVisible) ButtonHintRow(settingsButtonHints(current, place?.openCategory != null, place?.backLabel.takeIf { onBack != null }), Modifier.padding(bottom = 2.dp))
                     }
                 }
             }

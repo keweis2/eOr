@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,8 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.gamelaunch.frontend.domain.sync.SyncReadiness
 import com.gamelaunch.frontend.ui.component.QrCode
 import com.journeyapps.barcodescanner.ScanContract
@@ -33,6 +37,7 @@ internal fun SaveSyncSettings(vm: SaveSyncViewModel, onBack: () -> Unit, open: (
         vm.refreshOwnSyncthing()
         onPauseOrDispose { }
     }
+    WatchConflicts(vm)
     SettingsDetailScaffold(SettingsCategory.SAVE_SYNC.title, onBack, help = SettingsCategory.SAVE_SYNC.summary) {
         if (ui.loading) {
             // Wait for the saved choice, so eOr's own switch doesn't flash up for someone who opted out.
@@ -73,7 +78,7 @@ internal fun SaveSyncSettings(vm: SaveSyncViewModel, onBack: () -> Unit, open: (
                 ) { open(SettingsPage.SYNC_EMULATORS) }
                 if (ui.conflicts.isNotEmpty()) {
                     LinkRow(
-                        "Conflicts", "${count(ui.conflicts.size, "save")} need your choice",
+                        "Conflicts", "${count(ui.conflicts.size, "save")} ${if (ui.conflicts.size == 1) "needs" else "need"} your choice",
                         help = "The same save changed on two devices. Pick the one to keep.",
                     ) { open(SettingsPage.SYNC_CONFLICTS) }
                 }
@@ -176,10 +181,18 @@ internal fun SyncEmulatorsSettings(vm: SaveSyncViewModel, onBack: () -> Unit) {
     }
 }
 
+/** Keeps the list of clashes up to date while the page is on screen. */
+@Composable
+private fun WatchConflicts(vm: SaveSyncViewModel) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(vm, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.watchConflicts() } }
+}
+
 /** Syncthing keeps a copy when the same save changed on two devices. The player picks one. */
 @Composable
 internal fun SyncConflictsSettings(vm: SaveSyncViewModel, onBack: () -> Unit) {
     val ui by vm.uiState.collectAsStateWithLifecycle()
+    WatchConflicts(vm)
     SettingsDetailScaffold(
         SettingsPage.SYNC_CONFLICTS.title, onBack, help = "The same save changed on two devices. Pick the one to keep.",
     ) {
@@ -226,7 +239,7 @@ internal fun OwnSyncthingSettings(vm: SaveSyncViewModel, onBack: () -> Unit) {
                     "Syncthing-Fork isn't installed", "Get", "The version of Syncthing eOr works with",
                 ) { vm.openOwnSyncthing() }
                 !ui.ownSyncthingCanBeAsked -> ActionRow(
-                    "Android won't let eOr start it yet", "Fix", "Show all apps, choose Syncthing-Fork, then Don't optimize",
+                    "Android won't let eOr start it yet", "Fix", "Open its battery page and choose Unrestricted. You may have to tap Allow background usage first",
                 ) { vm.openBatterySettings() }
                 else -> {
                     LinkRow("Open Syncthing-Fork") { vm.openOwnSyncthing() }
