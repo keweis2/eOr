@@ -98,6 +98,20 @@ internal fun HomeScreen(
     val patternSubdued = state.topTab != TopTab.GAMES || state.gameViewActive
     val softColors = tabSoftColors(patternSubdued)
 
+    val tabBar: @Composable (Modifier) -> Unit = { tabModifier ->
+        HomeTabBar(
+            tabs = visibleHomeTabs(state, showAppsTab),
+            selected = state.topTab,
+            colors = softColors,
+            onSelect = { tab ->
+                actions.selectTopTab(tab)
+                if (tab == TopTab.APPS) actions.refreshApps()
+            },
+            modifier = tabModifier,
+            inline = dualScreen,
+        )
+    }
+
     Scaffold(containerColor = bgColor) { _ ->
         Box(modifier = modifier) {
             AmbientBackground(
@@ -118,7 +132,7 @@ internal fun HomeScreen(
                                     start = 16.dp, end = 16.dp, top = if (dualScreen) 8.dp else 16.dp,
                                     // Inside a system there's no tab bar under the header, so give the
                                     // settings button / breadcrumb more breathing room above the grid.
-                                    bottom = if (state.topTab == TopTab.GAMES && state.gameViewActive) 16.dp else 10.dp
+                                    bottom = if (inSystem) 16.dp else if (dualScreen) 8.dp else 10.dp
                                 ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -142,6 +156,9 @@ internal fun HomeScreen(
                                     Text("Or", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = textPrimary, letterSpacing = 2.sp)
                                 }
                             }
+
+                            // With two screens the top one has the logo and status icons, which leaves room here.
+                            if (dualScreen && !inSystem) tabBar(Modifier.weight(1f))
 
                             // Launch auto-scan found new ROMs and is adding them — small live indicator.
                             // Shown only on the system grid / non-game views so it never crowds the
@@ -201,6 +218,8 @@ internal fun HomeScreen(
                                 } else if (!narrow) {
                                     Spacer(Modifier.weight(1f))
                                 }
+                            } else if (dualScreen) {
+                                Spacer(Modifier.width(SoftIconButtonGap))
                             } else {
                                 Spacer(Modifier.weight(1f))
                             }
@@ -225,18 +244,8 @@ internal fun HomeScreen(
                             }
                         }
 
-                        // Tabs sit above the content on single- and dual-screen alike, and hide inside a system.
-                        if (!inSystem) {
-                            HomeTabBar(
-                                tabs = visibleHomeTabs(state, showAppsTab),
-                                selected = state.topTab,
-                                colors = softColors,
-                                onSelect = { tab ->
-                                    actions.selectTopTab(tab)
-                                    if (tab == TopTab.APPS) actions.refreshApps()
-                                }
-                            )
-                        }
+                        // Under the header on a single screen. With two screens they are in it.
+                        if (!inSystem && !dualScreen) tabBar(Modifier)
                     }
 
                     // ── Content ────────────────────────────────────────────

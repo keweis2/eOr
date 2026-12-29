@@ -27,7 +27,19 @@ class HomeTabBarTest {
             val fit = fitTabs(screen - 20f, names, selected)
             assertEquals(6, fit.widths.size)
             assertTrue("$screen dp, tab $selected uses ${used(fit)}", used(fit) <= screen - 20f + 0.01f)
-            assertTrue("$screen dp, tab $selected: ${fit.widths}", fit.widths.all { it >= 26f })
+            assertTrue("$screen dp, tab $selected: ${fit.widths}", fit.widths.all { it >= 28f })
+            assertTrue(fit.selectedName)
+        }
+    }
+
+    @Test
+    fun `beside the buttons of a small second screen, every tab fits and most show their name`() {
+        // 427 dp wide, less the margins and three buttons.
+        for (selected in names.indices) {
+            val fit = fitTabs(251f, names, selected)
+            assertTrue("tab $selected uses ${used(fit)}", used(fit) <= 251.01f && fit.widths.all { it >= 28f })
+            assertEquals(selected != 4, fit.selectedName)
+            assertTrue(fit.selectedName || fit.selectedIcon)
         }
     }
 
@@ -36,7 +48,7 @@ class HomeTabBarTest {
         for (selected in names.indices) {
             val wide = fitTabs(1400f, names, selected)
             assertEquals(fitTabs(500f, names, selected), wide)
-            assertTrue(wide.selectedIcon)
+            assertTrue(wide.selectedIcon && wide.selectedName)
             wide.widths.forEachIndexed { i, width -> assertEquals(if (i == selected) names[i] + 52f else 48f, width, 0.01f) }
         }
     }

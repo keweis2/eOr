@@ -87,38 +87,41 @@ private const val TAB_ICON = 18f
 private const val ICON_GAP = 6f
 private const val ICON_TAB_MAX = 48f
 private const val ICON_TAB_COMFORT = 34f
-private const val ICON_TAB_MIN = 26f
+private const val ICON_TAB_MIN = 28f
+private const val NAME_PAD_MIN = 6f
 
 /**
  * How wide each tab is, in dp.
  *
- * @property selectedIcon whether the selected tab has room for its icon too.
+ * @property selectedIcon whether the selected tab has room for its icon.
+ * @property selectedName whether it has room for its name. Without it, only the pushed-in look marks the tab.
  */
-internal data class TabBarFit(val widths: List<Float>, val selectedIcon: Boolean)
+internal data class TabBarFit(val widths: List<Float>, val selectedIcon: Boolean, val selectedName: Boolean)
 
 /**
  * Fits every tab into [available] dp without scrolling. Only the selected tab shows its name, on every
- * screen, so it's clear which one is open. The rest are icons, as narrow as they need to be.
+ * screen, so it's clear which one is open. The rest are icons, as narrow as they need to be. A name
+ * that doesn't fit even then gives way to the icon.
  */
 internal fun fitTabs(available: Float, nameWidths: List<Float>, selected: Int): TabBarFit {
     val count = nameWidths.size
     val room = available - TAB_GAP * (count - 1).coerceAtLeast(0)
-    if (selected !in nameWidths.indices) {
-        val each = (room / count).coerceAtMost(ICON_TAB_MAX)
-        return TabBarFit(nameWidths.map { each }, true)
-    }
     val others = count - 1
+    if (selected !in nameWidths.indices || nameWidths[selected] + 2 * NAME_PAD_MIN > room - others * ICON_TAB_MIN) {
+        val each = (room / count).coerceAtMost(ICON_TAB_MAX)
+        return TabBarFit(nameWidths.map { each }, selectedIcon = true, selectedName = false)
+    }
     // The selected tab gives up its icon before the other tabs get too narrow to tap comfortably.
     val full = nameWidths[selected] + TAB_ICON + ICON_GAP + 2 * TAB_SIDE_PAD
     val withIcon = full + others * ICON_TAB_COMFORT <= room
     val wanted = if (withIcon) full else nameWidths[selected] + 2 * TAB_SIDE_PAD
     val selectedWidth = wanted.coerceAtMost(room - others * ICON_TAB_MIN)
     val iconWidth = if (others == 0) 0f else ((room - selectedWidth) / others).coerceAtMost(ICON_TAB_MAX)
-    return TabBarFit(nameWidths.indices.map { if (it == selected) selectedWidth else iconWidth }, withIcon)
+    return TabBarFit(nameWidths.indices.map { if (it == selected) selectedWidth else iconWidth }, withIcon, selectedName = true)
 }
 
 /**
- * Home's tabs, centred above the page's content: a raised pill for each tab, with the selected one
+ * Home's tabs, centred above the page's content, or at the left of the row they are [inline] with: a raised pill for each tab, with the selected one
  * pushed in. They have the page's own colour; a light tint and its name mark the selected tab too,
  * because soft shadows alone are hard to see on a small screen.
  */
@@ -129,6 +132,7 @@ internal fun HomeTabBar(
     colors: SoftColors,
     onSelect: (TopTab) -> Unit,
     modifier: Modifier = Modifier,
+    inline: Boolean = false,
 ) {
     val style = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer()
@@ -140,8 +144,8 @@ internal fun HomeTabBar(
         }
     }
     BoxWithConstraints(
-        modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 6.dp),
-        contentAlignment = Alignment.Center,
+        modifier.fillMaxWidth().then(if (inline) Modifier else Modifier.padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 6.dp)),
+        contentAlignment = if (inline) Alignment.CenterStart else Alignment.Center,
     ) {
         val selectedIndex = tabs.indexOf(selected)
         val fit = remember(maxWidth, nameWidths, selectedIndex) { fitTabs(maxWidth.value, nameWidths, selectedIndex) }
@@ -156,6 +160,7 @@ internal fun HomeTabBar(
                     tab = tab,
                     selected = index == selectedIndex,
                     showIcon = index != selectedIndex || fit.selectedIcon,
+                    showName = index == selectedIndex && fit.selectedName,
                     colors = colors,
                     onClick = { onSelect(tab) },
                     modifier = Modifier.width(fit.widths[index].dp),
@@ -170,6 +175,7 @@ private fun SoftTab(
     tab: TopTab,
     selected: Boolean,
     showIcon: Boolean,
+    showName: Boolean,
     colors: SoftColors,
     onClick: () -> Unit,
     modifier: Modifier,
@@ -204,8 +210,8 @@ private fun SoftTab(
         ) {
             Row(Modifier.clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
                 if (showIcon) Icon(tab.icon, contentDescription = null, tint = textColor, modifier = Modifier.size(TAB_ICON.dp))
-                if (showIcon && selected) Spacer(Modifier.width(ICON_GAP.dp))
-                if (selected) Text(
+                if (showIcon && showName) Spacer(Modifier.width(ICON_GAP.dp))
+                if (showName) Text(
                     tab.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
