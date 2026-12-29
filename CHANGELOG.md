@@ -6,6 +6,54 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ---
 
+## 3.5.0
+
+**eOr 3.5 gives Home and Settings a softer, friendlier look, adds search across your whole library, and makes Save Sync more dependable.**
+
+### A new look
+
+- **New Home tabs and system cards.** Both are soft and rounded, and take their color from your background. System cards show a large icon, and only the selected tab shows its name. On two-screen devices the tabs sit beside the top buttons ([#185](https://github.com/keweis2/eOr/pull/185), [#192](https://github.com/keweis2/eOr/pull/192), [#193](https://github.com/keweis2/eOr/pull/193), [#195](https://github.com/keweis2/eOr/pull/195)).
+- **41 better system icons,** so eOr's own icons and the icon pack now share one style ([#196](https://github.com/keweis2/eOr/pull/196)).
+- **Game pages match the box art.** The page and its Play button take their colors from the cover ([#183](https://github.com/keweis2/eOr/pull/183)).
+- **Sounds, vibration and a welcome back.** eOr now has soft menu sounds, a small buzz on Play and Favorite, and a card with your play time when you return from a game. Each has its own switch in Settings ([#183](https://github.com/keweis2/eOr/pull/183)).
+
+### Easier to use
+
+- **Search all your games.** Press **X** on Home or in a game list, or tap the magnifier. Typing needs the touch screen or a keyboard ([#185](https://github.com/keweis2/eOr/pull/185)).
+- **Simpler Settings.** Eight big cards on one screen lead to short pages, and all of it works with a controller. No option was removed, and your choices are kept ([#197](https://github.com/keweis2/eOr/pull/197)).
+- **Smooth grid scrolling.** Holding a direction now glides instead of stopping at every row. Titles show only on the selected cover; to bring them all back, turn on **Titles on every cover** in Settings › Home ([#187](https://github.com/keweis2/eOr/pull/187)).
+- **Button hints.** A slim row shows what the controller buttons do. It appears when you use a controller and hides when you touch the screen ([#183](https://github.com/keweis2/eOr/pull/183)).
+- **Clearer help when a game won't start.** eOr says what's wrong in plain words and takes you to the fix ([#183](https://github.com/keweis2/eOr/pull/183)).
+
+### Emulators and PC games
+
+- **PC games in DroidDeck.** eOr can start your PC games directly in DroidDeck. Settings › Games › PC games explains the setup ([#188](https://github.com/keweis2/eOr/pull/188)).
+- **Shorter emulator lists.** Each system lists only the emulators that fit it, with **Show all emulators** for unusual setups ([#189](https://github.com/keweis2/eOr/pull/189)).
+- **Your emulator choices stay put.** Uninstalling one system's emulator no longer resets your picks for other systems ([#190](https://github.com/keweis2/eOr/pull/190)).
+
+### Save Sync
+
+- **Already use Syncthing?** eOr can now leave syncing to your own Syncthing-Fork app and ask it to run when you open eOr or come back from a game. Look for **I already use Syncthing** in Settings › Save Sync ([#186](https://github.com/keweis2/eOr/pull/186)).
+- **Wi-Fi-only and charging-only now always apply.** Before, saves could keep syncing after Wi-Fi dropped or you unplugged the charger ([#194](https://github.com/keweis2/eOr/pull/194)).
+- **PSP saves get a safety copy.** The backup eOr makes before the first sync used to skip saves kept in subfolders. Open the Save Sync page once after updating to back them up ([#184](https://github.com/keweis2/eOr/pull/184)).
+- **More fixes.** Opening the Save Sync page no longer stops sharing with your linked devices, saves arrive properly on Android 7, and save conflicts show up within seconds while the page is open ([#186](https://github.com/keweis2/eOr/pull/186), [#198](https://github.com/keweis2/eOr/pull/198)).
+
+### Good to know
+
+- **Setup creates only a `ROMs` folder,** not one for every console. Add a folder per console yourself, such as `SNES` or `PS1`. Folders you already have stay as they are ([#181](https://github.com/keweis2/eOr/pull/181)).
+- **Custom themes:** your card colors no longer apply to the system cards on Home, which now follow the background ([#185](https://github.com/keweis2/eOr/pull/185)).
+- **Android 6 and 7** now show the eOr app icon ([#181](https://github.com/keweis2/eOr/pull/181)).
+
+### Monthly releases start now
+
+With this release, eOr moves to the **monthly schedule** we mentioned in 3.4. You can expect one release a month, with more time for testing in between. If something serious breaks, we'll still fix it sooner.
+
+### Updating
+
+Update in place as usual — your library, favourites and settings carry over. Most devices should download the full build; the lite build is for low-power devices like the RG DS.
+
+---
+
 ## 3.4.2
 
 **A quick fix for a crash when leaving Settings.**
