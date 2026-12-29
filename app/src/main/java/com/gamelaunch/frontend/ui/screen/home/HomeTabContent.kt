@@ -61,10 +61,10 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeTabContent(
         state.topTab == TopTab.GAMES && !state.gameViewActive ->
             SystemSelectionContent(
                 platforms       = state.platforms,
-                focusedIndex    = systemFocusIndex,
+                focusedIndex    = systemIndex(state.platforms),
                 previewArt      = state.systemPreviewArt,
                 onSystemFocused = actions.focusSystem,
-                onSystemClick   = { gridFocusIndex = 0; actions.enterSystem(it) },
+                onSystemClick   = { focusedSystem = it; gridFocusIndex = 0; actions.enterSystem(it) },
                 modifier        = Modifier.fillMaxSize(),
                 showPreviewArt  = !dualScreen
             )

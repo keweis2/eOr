@@ -1,5 +1,6 @@
 package com.gamelaunch.frontend.ui.navigation
 
+import android.content.Context
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -10,7 +11,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.hilt.navigation.HiltViewModelFactory
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavController
@@ -28,6 +31,7 @@ import com.gamelaunch.frontend.ui.perf.LocalReduceMotion
 import com.gamelaunch.frontend.ui.screen.detail.GameDetailScreen
 import com.gamelaunch.frontend.ui.screen.friends.FriendsViewModel
 import com.gamelaunch.frontend.ui.screen.home.HomeRoute
+import com.gamelaunch.frontend.ui.screen.home.HomeViewModel
 import com.gamelaunch.frontend.ui.screen.onboarding.OnboardingScreen
 import com.gamelaunch.frontend.ui.screen.scan.ScanScreen
 import com.gamelaunch.frontend.ui.screen.scrape.ScrapeProgressScreen
@@ -91,6 +95,20 @@ fun NavController.backOrHome() {
     if (currentDestination?.route != Screen.Home.route) {
         navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } }
     }
+}
+
+/**
+ * The device's Home button: close everything on top of eOr's Home and leave the open system, so its
+ * list of systems shows. This goes back to the Home that is already there instead of opening a new one,
+ * which would start over at the first system.
+ */
+fun NavController.returnToSystems(context: Context) {
+    if (!popBackStack(Screen.Home.route, inclusive = false)) {
+        navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } }
+        return
+    }
+    val home = getBackStackEntry(Screen.Home.route)
+    ViewModelProvider(home, HiltViewModelFactory(context, home))[HomeViewModel::class.java].exitToSystems()
 }
 
 @Composable

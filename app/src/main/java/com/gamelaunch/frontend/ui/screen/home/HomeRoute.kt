@@ -148,10 +148,6 @@ fun HomeRoute(
         val maxGameCols = sizing.maxGameCols
 
         // Keep focus in bounds when lists change
-        LaunchedEffect(state.platforms.size) {
-            if (state.platforms.isNotEmpty())
-                systemFocusIndex = systemFocusIndex.coerceIn(0, state.platforms.size - 1)
-        }
         LaunchedEffect(appsState.apps.size) {
             appFocusIndex = if (appsState.apps.isEmpty()) 0 else appFocusIndex.coerceIn(0, appsState.apps.size - 1)
         }
@@ -194,7 +190,10 @@ fun HomeRoute(
         fun cyclePlatform(delta: Int) {
             val idx  = state.platforms.indexOf(state.selectedPlatform)
             val next = state.platforms.getOrNull((idx + delta).coerceIn(0, state.platforms.size - 1))
-            next?.let { viewModel.selectPlatform(it) }
+            next?.let {
+                focusedSystem = it
+                viewModel.selectPlatform(it)
+            }
         }
 
         // Jump the game selection a whole page in the given direction, for whichever layout is active.
@@ -253,8 +252,8 @@ fun HomeRoute(
                     }
                     dualScreen && key == towardArtwork -> { viewModel.setFanActive(true); true }
                     else -> when (key) {
-                    Key.DirectionLeft  -> { systemFocusIndex = (systemFocusIndex - 1).coerceAtLeast(0); true }
-                    Key.DirectionRight -> { systemFocusIndex = (systemFocusIndex + 1).coerceAtMost(state.platforms.size - 1); true }
+                    Key.DirectionLeft  -> { moveSystem(state.platforms, -1); true }
+                    Key.DirectionRight -> { moveSystem(state.platforms, +1); true }
                     else -> false
                     }
                 }
@@ -530,7 +529,8 @@ fun HomeRoute(
                             GamepadA, Key.DirectionCenter, Key.Enter -> {
                                 if (dualScreen && state.fanActive) {
                                     state.fanGames.getOrNull(state.fanIndex)?.let { viewModel.launchGame(it.id) }
-                                } else state.platforms.getOrNull(systemFocusIndex)?.let {
+                                } else state.platforms.getOrNull(systemIndex(state.platforms))?.let {
+                                    focusedSystem = it
                                     gridFocusIndex = 0
                                     viewModel.enterSystem(it)
                                 }; true

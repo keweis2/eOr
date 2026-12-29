@@ -13,7 +13,7 @@ import org.junit.Test
 class HomeScreenStateTest {
     @Test fun `restoration retains cursors and clears transient overlays and focus`() {
         val state = HomeScreenState().apply {
-            systemFocusIndex = 1
+            focusedSystem = "gba"
             appFocusIndex = 2
             gridFocusIndex = 3
             recentFocusIndex = 4
@@ -27,8 +27,8 @@ class HomeScreenStateTest {
             SaverScope { true }.save(state)
         }
         val restored = HomeScreenState.Saver.restore(requireNotNull(saved))!!
-        assertEquals(listOf(1, 2, 3, 4, 5), listOf(
-            restored.systemFocusIndex, restored.appFocusIndex, restored.gridFocusIndex,
+        assertEquals(listOf("gba", 2, 3, 4, 5), listOf(
+            restored.focusedSystem, restored.appFocusIndex, restored.gridFocusIndex,
             restored.recentFocusIndex, restored.favFocusIndex,
         ))
         assertFalse(restored.showUnlock)
@@ -64,5 +64,25 @@ class HomeScreenStateTest {
         advanceTimeBy(500)
         assertEquals(listOf(Key.DirectionLeft), moves)
         state.stopRepeat()
+    }
+
+    @Test fun `moving past either end of the systems goes around`() {
+        val systems = listOf("nes", "snes", "gba")
+        val state = HomeScreenState()
+        assertEquals(0, state.systemIndex(systems))
+        state.moveSystem(systems, -1)
+        assertEquals("gba", state.focusedSystem)
+        state.moveSystem(systems, +1)
+        assertEquals("nes", state.focusedSystem)
+        state.moveSystem(emptyList(), +1)
+        assertEquals("nes", state.focusedSystem)
+    }
+
+    @Test fun `the system stays selected when the list changes order or loses others`() {
+        val state = HomeScreenState().apply { focusedSystem = "gba" }
+        assertEquals(2, state.systemIndex(listOf("nes", "snes", "gba")))
+        assertEquals(0, state.systemIndex(listOf("gba", "snes", "nes")))
+        assertEquals(1, state.systemIndex(listOf("nes", "gba")))
+        assertEquals(0, state.systemIndex(listOf("nes", "snes")))
     }
 }

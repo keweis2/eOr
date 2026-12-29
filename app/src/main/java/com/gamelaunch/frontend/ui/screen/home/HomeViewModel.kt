@@ -326,11 +326,8 @@ class HomeViewModel @Inject constructor(
         val platforms = _uiState.value.platforms
         val idx = platforms.indexOf(platformId)
         if (idx < 0) return
-        val neighbours = listOfNotNull(
-            platforms.getOrNull(idx - 1),
-            platforms.getOrNull(idx + 1),
-            platforms.getOrNull(idx + 2),
-        )
+        // The list is a loop, so the first and last systems are neighbours too.
+        val neighbours = listOf(-1, 1, 2).map { platforms[(idx + it).mod(platforms.size)] }.distinct() - platformId
         neighbours.forEach { pid ->
             val locked = isLocked.value
             if (!prefetchedSystems.add(pid to locked)) return@forEach
