@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,6 +30,8 @@ import com.gamelaunch.frontend.ui.component.ButtonHintRow
 import com.gamelaunch.frontend.ui.component.PagePopup
 import com.gamelaunch.frontend.ui.component.PagePopupCard
 import com.gamelaunch.frontend.ui.component.PopupButtonHints
+import com.gamelaunch.frontend.ui.component.TopEdgeGap
+import com.gamelaunch.frontend.ui.component.topCutoutPadding
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,9 +128,11 @@ internal fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .statusBarsPadding()
+                                .topCutoutPadding()
                                 .padding(
-                                    start = 16.dp, end = 16.dp, top = if (dualScreen) 8.dp else 16.dp,
+                                    start = 16.dp, end = 16.dp,
+                                    // The tabs' own touch area already leaves this gap above the buttons.
+                                    top = if (dualScreen && !inSystem) 0.dp else TopEdgeGap,
                                     // Inside a system there's no tab bar under the header, so give the
                                     // settings button / breadcrumb more breathing room above the grid.
                                     bottom = if (inSystem) 16.dp else if (dualScreen) 8.dp else 10.dp

@@ -8,8 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,6 +51,16 @@ import com.gamelaunch.frontend.ui.theme.softPill
  */
 val SoftIconButtonSize = 40.dp
 val SoftIconButtonGap = 8.dp
+
+/** Space above a page's top buttons, about as small as the space under the button hints. */
+val TopEdgeGap = 4.dp
+
+/**
+ * Keeps a page's top clear of a camera cutout. The status bar needs no room because eOr hides it, but
+ * before Android 11 its inset stays while it's hidden, so padding for it left a gap.
+ */
+@Composable
+fun Modifier.topCutoutPadding(): Modifier = windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
 
 /**
  * The app's round icon button, soft like the Home tabs: raised from the page in the page's own
