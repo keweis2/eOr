@@ -21,7 +21,11 @@ internal const val HOLD_REPEAT_MS = 75L
 
 /** Composition-owned focus and overlays. Only navigation cursors survive recreation. */
 internal class HomeScreenState {
-    var systemFocusIndex by mutableIntStateOf(0)
+    /**
+     * The system Home is on, or was last opened from. Its id, not its place in the list, because the
+     * list can change order (most played first, for example) while a system or a game is open.
+     */
+    var focusedSystem by mutableStateOf<String?>(null)
     var appFocusIndex by mutableIntStateOf(0)
     var gridFocusIndex by mutableIntStateOf(0)
     var recentFocusIndex by mutableIntStateOf(0)
@@ -42,6 +46,15 @@ internal class HomeScreenState {
         private set
     private var repeatJob: Job? = null
 
+    /** Where [focusedSystem] is in [platforms]: the first one until the player moves, or if it's gone. */
+    fun systemIndex(platforms: List<String>): Int = platforms.indexOf(focusedSystem).coerceAtLeast(0)
+
+    /** Moves one system left or right. The list is a loop: after the last comes the first. */
+    fun moveSystem(platforms: List<String>, delta: Int) {
+        if (platforms.isEmpty()) return
+        focusedSystem = platforms[(systemIndex(platforms) + delta).mod(platforms.size)]
+    }
+
     fun stopRepeat() {
         repeatJob?.cancel()
         repeatJob = null
@@ -61,14 +74,14 @@ internal class HomeScreenState {
     }
 
     companion object {
-        val Saver = listSaver<HomeScreenState, Int>(
-            save = { listOf(it.systemFocusIndex, it.appFocusIndex, it.gridFocusIndex, it.recentFocusIndex, it.favFocusIndex) },
+        val Saver = listSaver<HomeScreenState, Any?>(
+            save = { listOf(it.focusedSystem, it.appFocusIndex, it.gridFocusIndex, it.recentFocusIndex, it.favFocusIndex) },
             restore = { HomeScreenState().apply {
-                systemFocusIndex = it[0]
-                appFocusIndex = it[1]
-                gridFocusIndex = it[2]
-                recentFocusIndex = it[3]
-                favFocusIndex = it[4]
+                focusedSystem = it[0] as String?
+                appFocusIndex = it[1] as Int
+                gridFocusIndex = it[2] as Int
+                recentFocusIndex = it[3] as Int
+                favFocusIndex = it[4] as Int
             } },
         )
     }
