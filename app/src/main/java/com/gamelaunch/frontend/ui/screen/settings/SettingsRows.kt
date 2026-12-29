@@ -1,5 +1,8 @@
 package com.gamelaunch.frontend.ui.screen.settings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
@@ -93,12 +96,15 @@ internal class SettingsPageState(lastKey: MutableState<String?>) {
     var lastKey by lastKey
     var current by mutableStateOf<FocusedSetting?>(null)
     var adjust: ((Int) -> Unit)? = null
+    /** Scrolls to the row with the highlight. */
+    var showCurrent: (suspend () -> Unit)? = null
     val requesters = mutableMapOf<String, FocusRequester>()
 }
 
 internal val LocalSettingsPageState = compositionLocalOf<SettingsPageState?> { null }
 
 /** Makes a row the highlight can land on, and tells the page what it is while it has it. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.settingRow(
     setting: FocusedSetting,
@@ -111,6 +117,7 @@ internal fun Modifier.settingRow(
 ): Modifier {
     val page = LocalSettingsPageState.current
     val requester = remember { FocusRequester() }
+    val inView = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf(false) }
     val latestAdjust by rememberUpdatedState(adjust)
     DisposableEffect(page, setting.key) {
@@ -126,6 +133,7 @@ internal fun Modifier.settingRow(
     // The value can change while the row keeps the highlight.
     if (focused) SideEffect { page?.current = setting }
     return this
+        .bringIntoViewRequester(inView)
         .focusRequester(requester)
         .onFocusChanged {
             focused = it.isFocused
@@ -133,6 +141,7 @@ internal fun Modifier.settingRow(
             if (it.isFocused) {
                 page.lastKey = setting.key
                 page.current = setting
+                page.showCurrent = { inView.bringIntoView() }
                 page.adjust = if (adjust != null) ({ step -> latestAdjust?.invoke(step) }) else null
             } else if (page.current?.key == setting.key) {
                 page.current = null

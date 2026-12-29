@@ -191,6 +191,9 @@ internal fun SettingsDetailScaffold(
         if (place?.isCurrent?.invoke() != false) publish?.invoke(shown)
     }
 
+    // Rows can appear above the highlighted one, such as a theme that was just downloaded.
+    LaunchedEffect(scroll.maxValue) { if (page.current != null) page.showCurrent?.invoke() }
+
     fun move(direction: FocusDirection, repeat: Boolean) {
         if (focusManager.moveFocus(direction)) return
         val down = direction == FocusDirection.Down
@@ -310,7 +313,7 @@ internal fun SettingsDetailScaffold(
 }
 
 internal fun settingsButtonHints(current: FocusedSetting?, hasCategories: Boolean, backLabel: String?): List<ButtonHint> = buildList {
-    if (current?.adjustable == true) add(ButtonHint("◀ ▶", "Change")) else add(ButtonHint("A", current?.action ?: "Select"))
+    if (current != null) add(if (current.adjustable) ButtonHint("◀ ▶", "Change") else ButtonHint("A", current.action))
     if (hasCategories) add(ButtonHint("L1 R1", "Category"))
     if (backLabel != null) add(ButtonHint("B", backLabel))
 }
