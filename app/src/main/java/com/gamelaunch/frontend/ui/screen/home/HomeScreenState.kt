@@ -33,6 +33,8 @@ internal class HomeScreenState {
     var gridPageSize by mutableIntStateOf(0)
     var optionsFocusIndex by mutableIntStateOf(0)
     var showGameOptions by mutableStateOf(false)
+    /** The system "Replace artwork" was chosen for, while eOr asks if that's really wanted. */
+    var replaceArtworkFor by mutableStateOf<String?>(null)
     var showLockConfirm by mutableStateOf(false)
     var showUnlock by mutableStateOf(false)
     var unlockError by mutableStateOf<String?>(null)

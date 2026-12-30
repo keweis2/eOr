@@ -6,6 +6,7 @@ import com.gamelaunch.frontend.data.db.AppDatabase
 import com.gamelaunch.frontend.data.db.dao.GameMediaDao
 import com.gamelaunch.frontend.data.db.entity.GameMediaEntity
 import com.gamelaunch.frontend.domain.model.Game
+import com.gamelaunch.frontend.domain.model.isGameIcon
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.GameRepository
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
@@ -89,9 +90,20 @@ class ImportEsdeMediaUseCase @Inject constructor(
         return resolveEsdeMedia(game, platformDirs, index, prefer3dBoxes)
     }
 
-    /** Merge resolved ES-DE paths into the game's media row, keeping anything already stored. */
-    private suspend fun upsert(gameId: Long, media: ResolvedEsdeMedia) {
+    /**
+     * Merge resolved ES-DE paths into the game's media row, keeping anything ES-DE doesn't have. With
+     * [onlyMissing] the game's own files win too, so a scrape can't undo artwork that was replaced.
+     */
+    private suspend fun upsert(gameId: Long, found: ResolvedEsdeMedia, onlyMissing: Boolean) {
         val existing = gameMediaDao.getMediaForGame(gameId)
+        val media = if (!onlyMissing || existing == null) found else ResolvedEsdeMedia(
+            boxArt     = found.boxArt.takeIf { existing.boxArtLocalPath == null || isGameIcon(existing.boxArtLocalPath) },
+            screenshot = found.screenshot.takeIf { existing.screenshotLocalPath == null },
+            video      = found.video.takeIf { existing.videoLocalPath == null },
+            background = found.background.takeIf { existing.backgroundLocalPath == null },
+            wheelLogo  = found.wheelLogo.takeIf { existing.wheelLogoLocalPath == null },
+            miximage   = found.miximage.takeIf { existing.miximageLocalPath == null },
+        )
         val updated  = (existing ?: GameMediaEntity(gameId = gameId)).copy(
             boxArtLocalPath     = media.boxArt     ?: existing?.boxArtLocalPath,
             screenshotLocalPath = media.screenshot ?: existing?.screenshotLocalPath,
@@ -112,7 +124,8 @@ class ImportEsdeMediaUseCase @Inject constructor(
         games: List<Game>,
         index: MediaIndex,
         descIndex: Map<String, String>,
-        prefer3dBoxes: Boolean
+        prefer3dBoxes: Boolean,
+        onlyMissing: Boolean = false
     ): Set<Long> = appDatabase.withTransaction {
         val matched = mutableSetOf<Long>()
         games.forEach { game ->
@@ -120,7 +133,7 @@ class ImportEsdeMediaUseCase @Inject constructor(
             if (index.isNotEmpty()) {
                 val media = resolve(game, index, prefer3dBoxes)
                 if (media.hasAny) {
-                    upsert(game.id, media)
+                    upsert(game.id, media, onlyMissing)
                     got = true
                 }
             }
@@ -147,7 +160,7 @@ class ImportEsdeMediaUseCase @Inject constructor(
             val index = buildIndex(mediaRoots(mediaFolderPath))
             val descIndex = buildDescriptionIndex(mediaFolderPath)
             if (index.isEmpty() && descIndex.isEmpty()) return@withContext emptySet()
-            applyToGames(games, index, descIndex, settingsRepository.prefer3dBoxes.first())
+            applyToGames(games, index, descIndex, settingsRepository.prefer3dBoxes.first(), onlyMissing = true)
         }
 
     /**

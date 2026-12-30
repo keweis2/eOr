@@ -71,7 +71,7 @@ internal fun HomeScreen(
     onGameClick: (Long) -> Unit,
     onGameLongClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
-    onScrapeSystem: (String) -> Unit,
+    onScrapeSystem: (platformId: String, replace: Boolean) -> Unit,
     onEnterLockedMode: () -> Unit,
     onUnlock: () -> Unit,
     emptyPage: HomeEmptyPage? = null,
@@ -299,7 +299,11 @@ internal fun HomeScreen(
                     onPickSort   = actions.setGameSort,
                     onScrapeArtwork = {
                         showGameOptions = false
-                        state.selectedPlatform?.let(onScrapeSystem)
+                        state.selectedPlatform?.let { onScrapeSystem(it, false) }
+                    },
+                    onReplaceArtwork = {
+                        showGameOptions = false
+                        replaceArtworkFor = state.selectedPlatform
                     },
                     onClose      = { showGameOptions = false }
                 )

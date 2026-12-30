@@ -26,5 +26,12 @@ interface MediaRepository {
     suspend fun downloadAndCacheScreenshot(gameId: Long, url: String): String?
     suspend fun downloadAndCacheWheelLogo(gameId: Long, url: String): String?
     suspend fun downloadAndCacheMiximage(gameId: Long, url: String): String?
+    /**
+     * Downloads every remote URL set in [media] and swaps it in for what the game has now. Anything
+     * that doesn't download keeps its current file. Only eOr's own old files are deleted.
+     */
+    suspend fun replaceMedia(media: GameMedia, threeD: Boolean = false)
+    /** The kinds of media the user added to this game by hand, which a replace must leave alone. */
+    suspend fun addedByHand(gameId: Long): Set<MediaUploadType>
     suspend fun deleteMediaForGame(gameId: Long)
 }

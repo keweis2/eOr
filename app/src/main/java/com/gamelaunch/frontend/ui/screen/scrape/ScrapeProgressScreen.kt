@@ -62,7 +62,7 @@ fun ScrapeProgressScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Scraping Game Data") },
+                title = { Text(if (viewModel.replacing) "Replacing Artwork" else "Scraping Game Data") },
                 navigationIcon = { TopBarBackButton(onBack) }
             )
         }
@@ -125,7 +125,8 @@ fun ScrapeProgressScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Checking your library for artwork it already has and working out what still needs scraping.",
+                            if (viewModel.replacing) "Getting the list of games in this system."
+                            else "Checking your library for artwork it already has and working out what still needs scraping.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -165,6 +166,14 @@ fun ScrapeProgressScreen(
                     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
                 } else if (batch.isFinished) {
                     Text("Scraping complete!", style = MaterialTheme.typography.titleMedium)
+                    if (viewModel.replacing && batch.succeeded < batch.total) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Games with nothing new kept the artwork they had.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
                 }

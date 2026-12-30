@@ -39,6 +39,9 @@ class ScrapeViewModel @Inject constructor(
     // that system); null for the whole-library scrape (Settings › Artwork).
     private val platformId: String? = savedStateHandle[Screen.ScrapeProgress.ARG_PLATFORM_ID]
 
+    /** Opened with "Replace artwork": also look up games that already have artwork. */
+    val replacing: Boolean = savedStateHandle[Screen.ScrapeProgress.ARG_REPLACE] ?: false
+
     private var scrapeJob: Job? = null
 
     // Whether the user has ScreenScraper credentials set (best results).
@@ -62,7 +65,7 @@ class ScrapeViewModel @Inject constructor(
             _uiState.update { it.copy(isRunning = true) }
             scrapeJob = launch {
                 try {
-                    batchScrapeUseCase(config, platformId).collect { state ->
+                    batchScrapeUseCase(config, platformId, replacing).collect { state ->
                         _uiState.update { it.copy(batchState = state) }
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
