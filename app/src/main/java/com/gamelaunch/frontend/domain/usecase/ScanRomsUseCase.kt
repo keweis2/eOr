@@ -312,7 +312,7 @@ class ScanRomsUseCase @Inject constructor(
      * automatic change detection use the same rules.
      */
     private fun shouldExcludeFromLibrary(file: File, platformId: String?): Boolean = when (platformId) {
-        "switch" -> NspPackageClassifier.isSupplemental(file)
+        "switch" -> NspPackageClassifier.isSupplemental(file) || SwitchFirmwareClassifier.isFirmware(file)
         "3ds" -> ThreeDsPackageClassifier.isSupplemental(file)
         else -> false
     }
