@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 9,
+  "revision": 10,
   "minAppVersionCode": 48,
   "platforms": [
     {
@@ -227,7 +227,7 @@
     {
       "id": "ps3",
       "displayName": "PlayStation 3",
-      "scraperSystemId": 80,
+      "scraperSystemId": 59,
       "extensions": [
         ".iso",
         ".pkg",

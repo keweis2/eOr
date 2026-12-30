@@ -1,22 +1,23 @@
 package com.gamelaunch.frontend
 
+import com.gamelaunch.frontend.data.catalog.CatalogParser
+import com.gamelaunch.frontend.data.network.dto.GameInfoDto
+import com.gamelaunch.frontend.data.network.dto.NameDto
+import com.gamelaunch.frontend.data.repository.GameNotFoundException
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.ScraperConfig
+import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.platform.Ps3GameNames
 import com.gamelaunch.frontend.domain.repository.ScraperRepository
 import com.gamelaunch.frontend.domain.usecase.ScrapeGameUseCase
+import com.gamelaunch.frontend.domain.usecase.ScrapeResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -83,22 +84,54 @@ class Ps3GameNamesTest {
         assertNull(Ps3GameNames.resolve("vita", file("vita/Terraria/$random")))
     }
 
-    @Test fun `scraping looks for the game, not for EBOOT`() = runTest {
-        val screenScraper: ScraperRepository = mock()
-        whenever(screenScraper.scrapeGame(any(), any(), any(), anyOrNull(), anyOrNull()))
-            .thenReturn(Result.failure(Exception("not found")))
+    /** Scrapes with a ScreenScraper that only knows [known]; returns the names it was asked for. */
+    private suspend fun askedFor(path: String, title: String, known: String? = null): Pair<List<String>, ScrapeResult> {
+        val asked = mutableListOf<String>()
+        // Not a mock: Mockito can't answer a suspend function with a Result.
+        val screenScraper = object : ScraperRepository {
+            override suspend fun scrapeGame(
+                config: ScraperConfig, systemId: Int, romName: String, md5: String?, crc: String?
+            ): Result<GameInfoDto> {
+                assertEquals(59, systemId)
+                asked += romName
+                return if (romName == known) Result.success(GameInfoDto(id = "5", names = listOf(NameDto("wor", "Found"))))
+                else Result.failure(GameNotFoundException(romName))
+            }
+            override suspend fun validateCredentials(config: ScraperConfig) = Result.success(true)
+        }
         val scrape = ScrapeGameUseCase(screenScraper, mock(), mock(), mock(), mock(), mock(), mock())
-        suspend fun scraped(path: String, title: String) = scrape(
+        val result = scrape(
             Game(id = 1, title = title, romPath = path, romFilename = File(path).name, platformId = "ps3"),
             ScraperConfig(ssid = "me", sspassword = "pw", devid = "d", devpassword = "p")
         )
+        return asked to result
+    }
 
-        scraped("/r/ps3/Skate 3 (USA)/PS3_GAME/USRDIR/EBOOT.BIN", "Skate 3")
-        scraped("/r/ps3/BLUS30464/PS3_GAME/USRDIR/EBOOT.BIN", "Fight Night")
-        scraped("/r/ps3/flOw.pkg", "flOw")
+    @Test fun `scraping looks for the game, not for EBOOT`() = runTest {
+        val (asked, result) = askedFor("/r/ps3/Skate 3 (USA)/PS3_GAME/USRDIR/EBOOT.BIN", "Skate 3", "Skate 3 (USA).BIN")
+        assertEquals(listOf("Skate 3 (USA).BIN"), asked)
+        assertEquals(ScrapeResult.Success(1, "Found"), result)
+        assertEquals("Fight Night.BIN", askedFor("/r/ps3/BLUS30464/PS3_GAME/USRDIR/EBOOT.BIN", "Fight Night").first.first())
+        assertEquals("flOw.pkg", askedFor("/r/ps3/flOw.pkg", "flOw").first.first())
+    }
 
-        for (name in listOf("Skate 3 (USA).BIN", "Fight Night.BIN", "flOw.pkg")) {
-            verify(screenScraper).scrapeGame(any(), any(), eq(name), anyOrNull(), anyOrNull())
-        }
+    @Test fun `scraping also tries the names ScreenScraper may list the game under`() = runTest {
+        val (creed) = askedFor("/r/ps3/Creed 3 - Digital Version/$random", "Creed 3", "Creed 3.pkg")
+        assertEquals(listOf("Creed 3 - Digital Version.pkg", "Creed 3.pkg"), creed)
+        val (war) = askedFor("/r/ps3/God of War/$random", "God of War", "God of War HD.pkg")
+        assertEquals(listOf("God of War.pkg", "God of War HD.pkg"), war)
+    }
+
+    @Test fun `a game nobody knows is reported by its name`() = runTest {
+        val (asked, result) = askedFor("/r/ps3/Okami HD/$random", "Okami HD")
+        assertEquals(listOf("Okami HD.pkg"), asked)
+        assertEquals(ScrapeResult.NotFound(1, "Okami HD"), result)
+    }
+
+    @Test fun `PlayStation 3 has its own number at ScreenScraper, also in the downloaded list`() {
+        assertEquals(59, PlatformDefinitions.byId.getValue("ps3").scraperSystemId)
+        val catalog = File("../catalog/catalog.json").readText()
+        val parsed = CatalogParser.parse(catalog, Int.MAX_VALUE) as CatalogParser.Result.Ok
+        assertEquals(59, parsed.catalog.byId.getValue("ps3").scraperSystemId)
     }
 }

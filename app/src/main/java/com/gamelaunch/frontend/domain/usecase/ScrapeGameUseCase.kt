@@ -4,6 +4,7 @@ import com.gamelaunch.frontend.util.LegacyTls
 import com.gamelaunch.frontend.data.network.SteamGridDbScraper
 import com.gamelaunch.frontend.data.network.SteamStoreScraper
 import com.gamelaunch.frontend.data.network.dto.GameInfoDto
+import com.gamelaunch.frontend.data.repository.GameNotFoundException
 import com.gamelaunch.frontend.data.repository.RateLimitException
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.GameMedia
@@ -253,19 +254,25 @@ class ScrapeGameUseCase @Inject constructor(
 
         scrapeSteamStore(game, config, replace)?.let { return it }
 
-        val lookupName = Ps3GameNames.scrapeFileName(game.platformId, game.romPath, game.romFilename, game.title)
+        val lookupNames = Ps3GameNames.scrapeFileNames(game.platformId, game.romPath, game.romFilename, game.title)
 
         // ── ScreenScraper (default/preferred — requires user to have a free SS account) ──
         // Dev credentials (devid/devpassword) are compiled in from local.properties.
         // User credentials (ssid/sspassword) must be set in Settings.
         // Falls through to libretro → LaunchBox only on 404 or other non-429 error.
         if (config.isConfigured) {
-            val ssResult = scraperRepository.scrapeGame(
+            val md5 = game.md5 ?: hashAndStore(game)
+            suspend fun ask(name: String) = scraperRepository.scrapeGame(
                 config   = config,
                 systemId = platform.scraperSystemId,
-                romName  = lookupName,
-                md5      = game.md5 ?: hashAndStore(game)
+                romName  = name,
+                md5      = md5
             )
+            var ssResult = ask(lookupNames.first())
+            for (name in lookupNames.drop(1)) {
+                if (ssResult.exceptionOrNull() !is GameNotFoundException) break
+                ssResult = ask(name)
+            }
 
             ssResult.onSuccess { gameInfo ->
                 // When metadata scraping is off, keep the existing title and don't overwrite
@@ -318,7 +325,7 @@ class ScrapeGameUseCase @Inject constructor(
         // It contributes no metadata, so only bother when the user actually wants artwork.
         if (config.scrapeBoxArt || config.scrapeScreenshots) {
             val thumbs = runCatching {
-                libretroThumbnailScraper.fetch(lookupName, game.platformId)
+                libretroThumbnailScraper.fetch(lookupNames.first(), game.platformId)
             }.getOrNull()
 
             if (thumbs != null) {
@@ -370,6 +377,6 @@ class ScrapeGameUseCase @Inject constructor(
             return ScrapeResult.Success(game.id, if (config.scrapeMetadata) lbMedia.title else game.title)
         }
 
-        return ScrapeResult.NotFound(game.id, game.romFilename)
+        return ScrapeResult.NotFound(game.id, if (game.platformId == "ps3") game.title else game.romFilename)
     }
 }
