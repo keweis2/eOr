@@ -71,6 +71,7 @@ import coil.request.ImageRequest
 import com.gamelaunch.frontend.R
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
+import com.gamelaunch.frontend.ui.screen.detail.FadingArtWash
 import com.gamelaunch.frontend.ui.screen.home.SystemPreviewFan
 import com.gamelaunch.frontend.ui.theme.AmbientBackground
 import com.gamelaunch.frontend.ui.theme.AppTheme
@@ -161,6 +162,7 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus) {
             // Its large gradients are kept as one finished layer, so a frame of the float above
             // doesn't have to paint them again.
             AmbientBackground(Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {}
+            FadingArtWash(state.wash)
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),

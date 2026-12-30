@@ -136,11 +136,17 @@ private inline fun readable(start: Float, step: Float, other: Color, color: (Flo
     return color(l)
 }
 
-/** Colors from the cover at [art] (a file path or URL), or null until it loads or if it has none. */
+/** What the cover at [art] gave: [hues] is null if it has no real color or didn't load. */
+private data class ReadCover(val art: String, val hues: BoxArtHues?)
+
+/** [colors] is null until the cover loads and if it has none; [ready] tells the two apart. */
+internal data class CoverColors(val colors: BoxArtColors?, val ready: Boolean)
+
+/** Colors from the cover at [art] (a file path or URL). */
 @Composable
-internal fun rememberBoxArtColors(art: String?, dark: Boolean): BoxArtColors? {
+internal fun rememberBoxArtColors(art: String?, dark: Boolean): CoverColors {
     val context = LocalContext.current
-    val hues by produceState<BoxArtHues?>(null, art) {
+    val cover by produceState<ReadCover?>(null, art) {
         value = null
         if (art == null) return@produceState
         val request = ImageRequest.Builder(context)
@@ -150,12 +156,13 @@ internal fun rememberBoxArtColors(art: String?, dark: Boolean): BoxArtColors? {
             .memoryCacheKey("$art#colors")
             .build()
         val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
-            ?: return@produceState
-        value = withContext(Dispatchers.Default) {
+        value = ReadCover(art, if (bitmap == null) null else withContext(Dispatchers.Default) {
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             boxArtHues(pixels)
-        }
+        })
     }
-    return remember(hues, dark) { hues?.let { boxArtColors(it, dark) } }
+    val hues = cover?.hues
+    val colors = remember(hues, dark) { hues?.let { boxArtColors(it, dark) } }
+    return CoverColors(colors, ready = art == null || cover?.art == art)
 }

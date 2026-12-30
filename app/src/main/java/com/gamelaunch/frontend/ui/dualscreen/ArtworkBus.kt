@@ -4,6 +4,7 @@ import com.gamelaunch.frontend.BuildConfig
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.theme.EorTheme
 import com.gamelaunch.frontend.ui.theme.EorThemes
+import com.gamelaunch.frontend.ui.screen.detail.ArtWash
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +55,9 @@ data class ArtworkUiState(
     /** Which media the top panel renders in GAME mode (marquee / screenshot / miximage). */
     val topImageType: TopScreenImage = TopScreenImage.MARQUEE,
     /** In IDLE mode, which non-game home section is active, so the top panel shows its icon. */
-    val idleSection: TopScreenSection = TopScreenSection.BRANDING
+    val idleSection: TopScreenSection = TopScreenSection.BRANDING,
+    /** The colors of the open game's page, shown behind the picture; null everywhere else. */
+    val wash: ArtWash? = null,
 )
 
 /**
