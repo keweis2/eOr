@@ -7,10 +7,12 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.util.LruCache
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -179,6 +181,10 @@ fun Modifier.softCard(colors: SoftColors, depth: Dp, selected: Boolean): Modifie
 
 /** [color] itself, only much lighter: a pale color becomes white. */
 internal fun brighter(color: Color): Color = lerp(color, Color.White, 0.8f + 0.2f * color.luminance())
+
+/** The soft card of a list row or panel, whose content and taps stay within its corners. */
+fun Modifier.softCardSurface(colors: SoftColors, selected: Boolean = false): Modifier =
+    softCard(colors, depth = 4.dp, selected = selected).clip(RoundedCornerShape(SoftCardCorner))
 
 /** Corner of a soft card, in percent of its shorter side. */
 internal const val SoftCardCorner = 22
