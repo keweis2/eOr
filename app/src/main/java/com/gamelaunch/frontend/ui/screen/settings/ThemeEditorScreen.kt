@@ -63,22 +63,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamelaunch.frontend.ui.theme.AmbientBackground
-import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.EorTheme
 import com.gamelaunch.frontend.ui.theme.FocusRing
 import com.gamelaunch.frontend.ui.theme.IceWhite
-import com.gamelaunch.frontend.ui.theme.LocalCardColorScheme
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
 import com.gamelaunch.frontend.ui.theme.LocalEorTheme
 import com.gamelaunch.frontend.ui.theme.LocalThemeWallpaper
 import com.gamelaunch.frontend.ui.theme.ThemeDraft
 import com.gamelaunch.frontend.ui.theme.TileText
 import com.gamelaunch.frontend.ui.theme.glassChip
-import com.gamelaunch.frontend.ui.theme.glassTile
+import com.gamelaunch.frontend.ui.theme.cardSoftColors
 import com.gamelaunch.frontend.ui.theme.prefersDarkText
-import com.gamelaunch.frontend.ui.theme.tileColor
-import com.gamelaunch.frontend.ui.theme.tileContainerColor
-import com.gamelaunch.frontend.ui.theme.tileTextPrimary
+import com.gamelaunch.frontend.ui.theme.softCardSurface
 import kotlin.math.roundToInt
 
 /** The colours the editor lets you change, in screen order. */
@@ -87,7 +83,6 @@ private enum class ColorField(val label: String) {
     ACCENT2("Second accent"),
     ACCENT3("Highlight"),
     BACKGROUND("Background (dark mode)"),
-    TILE("Tile colour"),
     FOCUS_DARK("Focus outline (dark mode)"),
     FOCUS_LIGHT("Focus outline (light mode)");
 
@@ -96,7 +91,6 @@ private enum class ColorField(val label: String) {
         ACCENT2 -> d.accent2
         ACCENT3 -> d.accent3
         BACKGROUND -> d.background
-        TILE -> d.tileColor
         FOCUS_DARK -> d.focusDark
         FOCUS_LIGHT -> d.focusLight
     }
@@ -106,7 +100,6 @@ private enum class ColorField(val label: String) {
         ACCENT2 -> d.copy(accent2 = c)
         ACCENT3 -> d.copy(accent3 = c)
         BACKGROUND -> d.copy(background = c)
-        TILE -> d.copy(tileColor = c)
         FOCUS_DARK -> d.copy(focusDark = c)
         FOCUS_LIGHT -> d.copy(focusLight = c)
     }
@@ -124,15 +117,12 @@ fun ThemeEditorScreen(onBack: () -> Unit, viewModel: ThemeEditorViewModel) {
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
     val preview = state.preview
 
-    CompositionLocalProvider(
-        LocalEorTheme provides preview,
-        LocalCardColorScheme provides preview.cards
-    ) {
+    CompositionLocalProvider(LocalEorTheme provides preview) {
         SettingsDetailScaffold(
             title = if (state.isNew) "Make your own theme" else "Change your theme",
             onBack = onBack,
             scrollable = false,
-            help = "Change the colors, the cards and the picture behind Home.",
+            help = "Change the colors and the picture behind Home.",
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 if (maxWidth >= 640.dp) {
@@ -182,30 +172,6 @@ private fun ColumnScope.EditorControls(state: ThemeEditorState, viewModel: Theme
             ColorRow(field, draft, open == field, onToggle = { open = if (open == field) null else field }) { c ->
                 viewModel.update { field.set(it, c) }
             }
-        }
-    }
-
-    SettingsSectionHeader("Home tiles")
-    SettingsCard {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf(
-                CardColorScheme.RAINBOW to "Rainbow",
-                CardColorScheme.BLACK_WHITE to "Greys",
-                CardColorScheme.MONOCHROME to "One colour"
-            ).forEach { (scheme, label) ->
-                ChoiceChip(
-                    label = label,
-                    selected = draft.tiles == scheme,
-                    onClick = { viewModel.update { it.copy(tiles = scheme) } },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        if (draft.tiles == CardColorScheme.MONOCHROME) {
-            Spacer(Modifier.height(8.dp))
-            ColorRow(ColorField.TILE, draft, open == ColorField.TILE, onToggle = {
-                open = if (open == ColorField.TILE) null else ColorField.TILE
-            }) { c -> viewModel.update { it.copy(tileColor = c) } }
         }
         Spacer(Modifier.height(4.dp))
         CardSwitchRow(
@@ -563,21 +529,19 @@ internal fun MiniHome(theme: EorTheme, dark: Boolean) {
             }
         }
         Spacer(Modifier.weight(1f))
+        val cardColors = cardSoftColors()
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             listOf("Apps", "Friends", "Awards").forEachIndexed { i, label ->
-                val color = tileColor(i)
-                val focused = i == 0
-                val fill = tileContainerColor(color, selected = focused)
                 Column(
                     Modifier
                         .weight(1f)
                         .height(86.dp)
-                        .glassTile(RoundedCornerShape(14.dp), color, selected = focused)
+                        .softCardSurface(cardColors, selected = i == 0)
                         .padding(8.dp),
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = tileTextPrimary(fill), maxLines = 1)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = cardColors.text, maxLines = 1)
                 }
             }
         }

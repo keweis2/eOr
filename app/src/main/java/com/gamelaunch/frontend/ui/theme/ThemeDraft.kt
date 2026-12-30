@@ -16,9 +16,6 @@ data class ThemeDraft(
     val accent3: Color,
     /** Dark-mode background; the other dark surfaces are derived from it. */
     val background: Color,
-    val tiles: CardColorScheme,
-    /** Tile colour when [tiles] is MONOCHROME. */
-    val tileColor: Color,
     /**
      * Colour glows: in dark mode for a plain theme; over the photo (both modes) for a theme with a
      * background image, where that photo setting is the one that decides whether glows show.
@@ -52,7 +49,6 @@ data class ThemeDraft(
             },
             wallpaper = wallpaper?.copy(glows = glows),
             lightGlows = if (accentsSame) base.lightGlows else listOf(accent, accent2, accent3, accent2),
-            cards = CardColorConfig(tiles, tileColor),
             focusDark = focusDark,
             focusLight = focusLight
         )
@@ -65,8 +61,6 @@ data class ThemeDraft(
             accent2 = theme.accent2,
             accent3 = theme.accent3,
             background = theme.darkSurfaces.background,
-            tiles = theme.cards.scheme,
-            tileColor = theme.cards.monochromeSeed,
             glows = theme.wallpaper?.glows ?: theme.darkGlows.isNotEmpty(),
             focusDark = theme.focusDark,
             focusLight = theme.focusLight,

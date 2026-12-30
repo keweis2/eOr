@@ -2,7 +2,6 @@ package com.gamelaunch.frontend.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 
 /**
  * An accent theme: the brand colours eOr paints highlights, focus rings, buttons and Material's
@@ -31,8 +30,6 @@ data class EorTheme(
      */
     val darkGlows: List<Color> = listOf(accent, accent2, accent3),
     val lightGlows: List<Color> = listOf(accent, accent2, accent3, accent2),
-    /** Home-tile colours (what used to be the separate "Card colors" setting). */
-    val cards: CardColorConfig = CardColorConfig(CardColorScheme.MONOCHROME, accent),
     /** Outline on the focused / selected item (tiles, cards, settings rows), per brightness. */
     val focusDark: Color = accent,
     val focusLight: Color = accent,
@@ -127,7 +124,6 @@ object EorThemes {
         // The original hand-tuned glow colours.
         darkGlows = listOf(Color(0xFF3D6FFF), Color(0xFF7B4FFF), Color(0xFF00CFFF)),
         lightGlows = listOf(Color(0xFF6FC4FF), Color(0xFFB58CFF), Color(0xFF59E0B8), Color(0xFFFF9CC0)),
-        cards = CardColorConfig(CardColorScheme.RAINBOW),
         // Neutral outline: black in dark mode, white in light mode.
         focusDark = Color.Black,
         focusLight = Color.White
@@ -142,55 +138,48 @@ object EorThemes {
         focusDark = Color.White
     )
 
-    /** Neutral greys throughout — the old "B & W" card colours as a whole theme. */
+    /** Neutral greys throughout. */
     val BlackAndWhite = EorTheme(
         id = "bw", name = "Black & White",
         accent = Color(0xFF9AA0AC), accent2 = Color(0xFF5F6470), accent3 = Color(0xFFC5CAD3),
         dark = EorTheme.Tones(Color(0xFFD5D8DE), Color(0xFF2B2F36), Color(0xFF41454D), Color(0xFFE8EAEF)),
         light = EorTheme.Tones(Color(0xFF4A4F59), Color.White, Color(0xFFE1E3E8), Color(0xFF1B1E24)),
         darkGlows = listOf(Color(0xFF9AA0AC), Color(0xFF5F6470), Color(0xFFC5CAD3)),
-        lightGlows = listOf(Color(0xFFC5CAD3), Color(0xFF9AA0AC), Color(0xFFB8BDC7), Color(0xFF868D9B)),
-        cards = CardColorConfig(CardColorScheme.BLACK_WHITE)
+        lightGlows = listOf(Color(0xFFC5CAD3), Color(0xFF9AA0AC), Color(0xFFB8BDC7), Color(0xFF868D9B))
     )
 
-    /** Blue tiles — the old Monochrome card colour's default seed as a theme. */
     val Ocean = EorTheme(
         id = "ocean", name = "Ocean",
         accent = Color(0xFF3E8BFF), accent2 = Color(0xFF00B4D8), accent3 = Color(0xFF8EC5FF),
-        dark = BlueDark, light = BlueLight,
-        cards = CardColorConfig(CardColorScheme.MONOCHROME, Color(0xFF3E7BFF))
+        dark = BlueDark, light = BlueLight
     )
 
     val Violet = EorTheme(
         id = "violet", name = "Violet",
         accent = Color(0xFF9C6BFF), accent2 = Color(0xFFFF6BCB), accent3 = Color(0xFFC9A8FF),
         dark = EorTheme.Tones(Color(0xFFD3BBFF), Color(0xFF3B1D71), Color(0xFF523789), Color(0xFFEBDDFF)),
-        light = EorTheme.Tones(Color(0xFF6B4BB5), Color.White, Color(0xFFEBDDFF), Color(0xFF250059)),
-        cards = CardColorConfig(CardColorScheme.MONOCHROME, Color(0xFF7C4DFF))
+        light = EorTheme.Tones(Color(0xFF6B4BB5), Color.White, Color(0xFFEBDDFF), Color(0xFF250059))
     )
 
     val Emerald = EorTheme(
         id = "emerald", name = "Emerald",
         accent = Color(0xFF2ECC8F), accent2 = Color(0xFF29B6F6), accent3 = Color(0xFF9BE7C4),
         dark = EorTheme.Tones(Color(0xFF7DDBAE), Color(0xFF003824), Color(0xFF005236), Color(0xFF99F7C9)),
-        light = EorTheme.Tones(Color(0xFF006C48), Color.White, Color(0xFF99F7C9), Color(0xFF002114)),
-        cards = CardColorConfig(CardColorScheme.MONOCHROME, Color(0xFF2ECC71))
+        light = EorTheme.Tones(Color(0xFF006C48), Color.White, Color(0xFF99F7C9), Color(0xFF002114))
     )
 
     val Sunset = EorTheme(
         id = "sunset", name = "Sunset",
         accent = Color(0xFFFF8A3D), accent2 = Color(0xFFFF4F8B), accent3 = Color(0xFFFFC46B),
         dark = EorTheme.Tones(Color(0xFFFFB68C), Color(0xFF532200), Color(0xFF753400), Color(0xFFFFDBC9)),
-        light = EorTheme.Tones(Color(0xFF9A4600), Color.White, Color(0xFFFFDBC9), Color(0xFF321200)),
-        cards = CardColorConfig(CardColorScheme.MONOCHROME, Color(0xFFFF9F1C))
+        light = EorTheme.Tones(Color(0xFF9A4600), Color.White, Color(0xFFFFDBC9), Color(0xFF321200))
     )
 
     val Rose = EorTheme(
         id = "rose", name = "Rose",
         accent = Color(0xFFFF5C8A), accent2 = Color(0xFFB07BFF), accent3 = Color(0xFFFFA3C0),
         dark = EorTheme.Tones(Color(0xFFFFB1C3), Color(0xFF65002E), Color(0xFF8E0D45), Color(0xFFFFD9E0)),
-        light = EorTheme.Tones(Color(0xFFB02A5B), Color.White, Color(0xFFFFD9E0), Color(0xFF3F0019)),
-        cards = CardColorConfig(CardColorScheme.MONOCHROME, Color(0xFFFF4D8D))
+        light = EorTheme.Tones(Color(0xFFB02A5B), Color.White, Color(0xFFFFD9E0), Color(0xFF3F0019))
     )
 
     val All: List<EorTheme> = listOf(Default, Oled, BlackAndWhite, Ocean, Violet, Emerald, Sunset, Rose)
@@ -198,8 +187,8 @@ object EorThemes {
     fun byId(id: String?): EorTheme = All.firstOrNull { it.id == id } ?: Default
 
     /**
-     * The theme closest to a pre-theme "Card colors" choice, so upgrading keeps someone's tiles
-     * looking the same: Rainbow → Default, B & W → Black & White, Monochrome → the coloured theme
+     * The theme closest to a pre-theme "Card colors" choice, so upgrading keeps the look close to
+     * what someone had: Rainbow → Default, B & W → Black & White, Monochrome → the coloured theme
      * nearest in hue to the chosen swatch.
      */
     fun forLegacyCardColors(scheme: CardColorScheme, monoSeedArgb: Int): EorTheme = when (scheme) {
@@ -208,9 +197,15 @@ object EorThemes {
         CardColorScheme.MONOCHROME -> {
             val hue = hueOf(monoSeedArgb)
             if (hue == null) BlackAndWhite
-            else listOf(Ocean, Violet, Emerald, Sunset, Rose).minBy { hueDistance(hue, hueOf(it.cards.monochromeSeed.toArgb())!!) }
+            else LegacyCardSeeds.minBy { (_, seed) -> hueDistance(hue, hueOf(seed)!!) }.first
         }
     }
+
+    /** The card color each theme stood for. */
+    private val LegacyCardSeeds = listOf(
+        Ocean to 0xFF3E7BFF.toInt(), Violet to 0xFF7C4DFF.toInt(), Emerald to 0xFF2ECC71.toInt(),
+        Sunset to 0xFFFF9F1C.toInt(), Rose to 0xFFFF4D8D.toInt()
+    )
 
     /** Hue in degrees, or null for an (almost) grey colour. */
     internal fun hueOf(argb: Int): Float? {

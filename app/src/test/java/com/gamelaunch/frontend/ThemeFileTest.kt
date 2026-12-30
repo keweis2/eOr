@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import com.gamelaunch.frontend.data.theme.CustomThemeRepository
 import com.gamelaunch.frontend.data.theme.ThemeFile
 import com.gamelaunch.frontend.data.theme.ThemeFileException
-import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.EorTheme
 import com.gamelaunch.frontend.ui.theme.EorThemes
 import kotlinx.coroutines.test.runTest
@@ -51,8 +50,6 @@ class ThemeFileTest {
         assertEquals("custom-synthwave", t.id)
         assertEquals(Color(0xFFFF2E97), t.accent)
         assertEquals(t.accent, t.accent2)
-        assertEquals(CardColorScheme.MONOCHROME, t.cards.scheme)
-        assertEquals(t.accent, t.cards.monochromeSeed)
         assertEquals(EorTheme.Surfaces.Navy, t.darkSurfaces)
         assertEquals(3, t.darkGlows.size)
         assertNotEquals(t.dark.primary, t.light.primary)   // tones derived for each brightness
@@ -72,19 +69,21 @@ class ThemeFileTest {
         assertEquals("Nested", ThemeFile.read(body.toByteArray()).name)
     }
 
-    @Test fun `options for background, tiles and focus`() {
+    @Test fun `options for background and focus`() {
         val t = ThemeFile.read(json("""
-            {"name":"Night","accent":"#8888FF","darkBackground":"oled","tiles":"rainbow",
+            {"name":"Night","accent":"#8888FF","darkBackground":"oled",
              "focus":{"dark":"#FFFFFF","light":"#000000"}}"""))
         assertEquals(EorTheme.Surfaces.Oled, t.darkSurfaces)
         assertEquals(emptyList<Color>(), t.darkGlows)      // OLED means no glows unless asked
-        assertEquals(CardColorScheme.RAINBOW, t.cards.scheme)
         assertEquals(Color.White, t.focusDark)
         assertEquals(Color.Black, t.focusLight)
-        assertEquals(CardColorScheme.BLACK_WHITE,
-            ThemeFile.read(json("""{"name":"G","accent":"#808080","tiles":"grey"}""")).cards.scheme)
-        assertEquals(Color(0xFF123456),
-            ThemeFile.read(json("""{"name":"T","accent":"#808080","tiles":"#123456"}""")).cards.monochromeSeed)
+    }
+
+    @Test fun `card colors in older theme files are ignored`() {
+        val plain = ThemeFile.read(json("""{"name":"T","accent":"#808080"}"""))
+        listOf("rainbow", "grey", "accent", "#123456").forEach {
+            assertEquals(plain, ThemeFile.read(json("""{"name":"T","accent":"#808080","tiles":"$it"}""")))
+        }
     }
 
     @Test fun `bad files are rejected with a readable reason`() {

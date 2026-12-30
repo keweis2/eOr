@@ -19,8 +19,7 @@ images on import, and older eOr versions only accept files up to 1 MB — they i
   "accent": "#FF2E97",
   "accent2": "#7A5CFF",
   "accent3": "#00E5FF",
-  "darkBackground": "navy",
-  "tiles": "accent"
+  "darkBackground": "navy"
 }
 ```
 
@@ -30,7 +29,7 @@ images on import, and older eOr versions only accept files up to 1 MB — they i
 | `dark`, `light` | optional Material primary tones: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer` |
 | `darkBackground` | `"navy"` (default), `"oled"` (true black), or an object: `background`, `surface`, `card`, `border`, `containerLowest`, `containerLow`, `container`, `containerHigh`, `containerHighest`, `outlineVariant`, `chip`, `chipBorder` |
 | `darkGlows`, `lightGlows` | up to 4 colours for the soft background glows (`[]` = none) |
-| `tiles` | `"accent"` (default), `"rainbow"`, `"grey"`, or a `#RRGGBB` tile colour |
+| `tiles` | no longer used: cards follow the background. Older eOr versions still read it: `"accent"` (default), `"rainbow"`, `"grey"`, or a `#RRGGBB` tile colour |
 | `focus` | `{"dark": "#…", "light": "#…"}` — outline on the selected item |
 | `wallpaper` | optional background photo: `{"image": "wallpaper.jpg", "dimDark": 0.55, "dimLight": 0.35, "blur": 0.25, "glows": false}` — `image` is a JPEG/PNG/WebP in the same zip; `dim*` (0–1) is how much plain background colour covers it so text stays readable; `blur` is 0–1; `glows` keeps the colour glows on top |
 

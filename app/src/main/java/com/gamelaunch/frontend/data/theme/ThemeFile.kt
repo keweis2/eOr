@@ -8,8 +8,6 @@ import com.gamelaunch.frontend.data.network.dto.ThemeFocusDto
 import com.gamelaunch.frontend.data.network.dto.ThemeSurfacesDto
 import com.gamelaunch.frontend.data.network.dto.ThemeTonesDto
 import com.gamelaunch.frontend.data.network.dto.ThemeWallpaperDto
-import com.gamelaunch.frontend.ui.theme.CardColorConfig
-import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.EorTheme
 import com.gamelaunch.frontend.ui.theme.ThemeDraft
 import com.google.gson.GsonBuilder
@@ -114,11 +112,6 @@ object ThemeFile {
             darkBackground = gson.toJsonTree(surfacesDto(theme.darkSurfaces)),
             darkGlows = theme.darkGlows.map(::hex),
             lightGlows = theme.lightGlows.map(::hex),
-            tiles = when (theme.cards.scheme) {
-                CardColorScheme.RAINBOW -> "rainbow"
-                CardColorScheme.BLACK_WHITE -> "grey"
-                CardColorScheme.MONOCHROME -> hex(theme.cards.monochromeSeed)
-            },
             focus = ThemeFocusDto(dark = hex(theme.focusDark), light = hex(theme.focusLight)),
             wallpaper = theme.wallpaper?.takeIf { hasImage }?.let {
                 ThemeWallpaperDto(WALLPAPER_ENTRY, it.dimDark, it.dimLight, it.blur, it.glows)
@@ -185,12 +178,6 @@ object ThemeFile {
         val accent3 = color(d.accent3, "accent3") ?: lerp(accent, Color.White, 0.35f)
 
         val surfaces = surfaces(d.darkBackground)
-        val tiles = when (val t = d.tiles?.trim()?.lowercase()) {
-            null, "accent" -> CardColorConfig(CardColorScheme.MONOCHROME, accent)
-            "rainbow" -> CardColorConfig(CardColorScheme.RAINBOW)
-            "grey", "gray", "bw", "black-white" -> CardColorConfig(CardColorScheme.BLACK_WHITE)
-            else -> CardColorConfig(CardColorScheme.MONOCHROME, color(t, "tiles")!!)
-        }
         val darkGlows = d.darkGlows?.let { glows(it, "darkGlows") }
             ?: if (surfaces == EorTheme.Surfaces.Oled) emptyList() else listOf(accent, accent2, accent3)
         val lightGlows = d.lightGlows?.let { glows(it, "lightGlows") } ?: listOf(accent, accent2, accent3, accent2)
@@ -206,7 +193,6 @@ object ThemeFile {
             darkSurfaces = surfaces,
             darkGlows = darkGlows,
             lightGlows = lightGlows,
-            cards = tiles,
             focusDark = color(d.focus?.dark, "focus.dark") ?: accent,
             focusLight = color(d.focus?.light, "focus.light") ?: accent,
             wallpaper = d.wallpaper?.let { w ->

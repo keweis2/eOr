@@ -159,8 +159,7 @@ fun AppTheme(
     CompositionLocalProvider(
         LocalDarkMode provides darkMode,
         LocalEorTheme provides theme,
-        LocalThemeWallpaper provides wallpaper,
-        LocalCardColorScheme provides theme.cards
+        LocalThemeWallpaper provides wallpaper
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

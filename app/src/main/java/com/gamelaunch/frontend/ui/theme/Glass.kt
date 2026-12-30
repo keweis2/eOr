@@ -1,36 +1,26 @@
 package com.gamelaunch.frontend.ui.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import android.graphics.Color as AndroidColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -48,8 +38,7 @@ val TileText  = Color(0xFF20242E)   // dark slate for labels on light/pastel til
 val TileSub   = Color(0xFF5A6173)   // muted slate for subtitles
 val BrandBlue = Color(0xFF3E7BFF)   // accent for selected chips / branding
 
-// Cheerful 3DS-ish tile palette — assigned per tile so the grid reads colourful. This is the
-// "Rainbow" card-colour scheme (the default); the other schemes are derived in [tilePalette].
+// Cheerful 3DS-ish colours, for the confetti.
 val TilePalette = listOf(
     Color(0xFF4FB7F5), // sky
     Color(0xFF7C8CFF), // periwinkle
@@ -61,39 +50,7 @@ val TilePalette = listOf(
     Color(0xFF53CFE0), // teal
 )
 
-// Black-and-white scheme: neutral greys, one per tile position, varied in lightness so the grid
-// keeps the rainbow's positional variety without any hue. glassTile still lightens them in light
-// mode / darkens them in dark mode, so these are mid-greys chosen to read well after that treatment.
-private val GreyTilePalette = listOf(
-    Color(0xFFB8BDC7),
-    Color(0xFF9AA0AC),
-    Color(0xFFC5CAD3),
-    Color(0xFF868D9B),
-    Color(0xFFAEB4BF),
-    Color(0xFF757C8A),
-    Color(0xFFCFD3DB),
-    Color(0xFF9199A6),
-)
-
-/**
- * Eight shades of a single [seed] hue for the Monochrome scheme: the seed's hue is held constant
- * while saturation and brightness step across the set, so the grid keeps depth and per-tile variety
- * while reading as one colour. A near-greyscale seed (no usable hue) falls back to [GreyTilePalette].
- */
-private fun monochromePalette(seed: Color): List<Color> {
-    val hsv = FloatArray(3)
-    AndroidColor.colorToHSV(seed.toArgb(), hsv)
-    if (hsv[1] < 0.05f) return GreyTilePalette
-    val hue = hsv[0]
-    return List(8) { i ->
-        val t = i / 7f
-        val sat   = 0.80f + (0.42f - 0.80f) * t
-        val value = 0.96f + (0.60f - 0.96f) * t
-        Color(AndroidColor.HSVToColor(floatArrayOf(hue, sat, value)))
-    }
-}
-
-/** How the home tiles (systems, apps, friends, achievements) are coloured. */
+/** The old "Card colors" choices, from before themes. Only read to pick the closest theme, see [EorThemes.forLegacyCardColors]. */
 enum class CardColorScheme {
     RAINBOW, BLACK_WHITE, MONOCHROME;
     companion object {
@@ -102,74 +59,12 @@ enum class CardColorScheme {
     }
 }
 
-/** The user's tile-colour choice: a [scheme] plus the seed colour used when it is [MONOCHROME]. */
-data class CardColorConfig(
-    val scheme: CardColorScheme = CardColorScheme.RAINBOW,
-    val monochromeSeed: Color = BrandBlue
-)
-
-/** Curated seed colours offered for the Monochrome scheme (dpad-friendly swatches in Settings). */
-val MonochromeSeeds = listOf(
-    Color(0xFF3E7BFF), // blue (default)
-    Color(0xFF7C4DFF), // violet
-    Color(0xFFB07BFF), // lavender
-    Color(0xFFFF4D8D), // pink
-    Color(0xFFFF5A5A), // red
-    Color(0xFFFF9F1C), // orange
-    Color(0xFFFFC93C), // amber
-    Color(0xFF2ECC71), // green
-    Color(0xFF17C3B2), // teal
-    Color(0xFF00B4D8), // cyan
-)
-
-/** Provided at the root by MainActivity; read by [tileColor] to colour the home tiles. */
-val LocalCardColorScheme = compositionLocalOf { CardColorConfig() }
-
-/** The full tile palette for the active [config]'s scheme. */
-fun tilePalette(config: CardColorConfig): List<Color> = when (config.scheme) {
-    CardColorScheme.RAINBOW     -> TilePalette
-    CardColorScheme.BLACK_WHITE -> GreyTilePalette
-    CardColorScheme.MONOCHROME  -> monochromePalette(config.monochromeSeed)
-}
-
-/** Per-tile colour for [index], honouring the user's card-colour scheme ([LocalCardColorScheme]). */
-@Composable
-fun tileColor(index: Int): Color {
-    val config = LocalCardColorScheme.current
-    val palette = remember(config) { tilePalette(config) }
-    return palette[index % palette.size]
-}
-
-// ── Text drawn on top of a coloured glass tile ──────────────────────────────
-// On a [glassTile] the background is a shade of the tile's colour, not the ambient background, so
-// on-background greys don't have enough contrast. Text picks whichever of light (IceWhite) or dark
-// (TileText) reads better on the tile's actual fill: focused tiles brighten to the full colour,
-// and light colours (greys, lime, amber, mint…) made white text nearly unreadable there.
-
 /** True if dark text has more contrast than light text on [background] (WCAG contrast ratio). */
 fun prefersDarkText(background: Color): Boolean {
     val bg = background.luminance()
     val onLight = (IceWhite.luminance() + 0.05f) / (bg + 0.05f)
     val onDark = (bg + 0.05f) / (TileText.luminance() + 0.05f)
     return onDark > onLight
-}
-
-/**
- * Primary (title) colour for text on a coloured glass tile filled with [background]
- * (pass `tileContainerColor(...)`). Without it, falls back to light/dark mode alone.
- */
-@Composable
-fun tileTextPrimary(background: Color? = null): Color = when {
-    background != null -> if (prefersDarkText(background)) TileText else IceWhite
-    LocalDarkMode.current -> IceWhite
-    else -> TileText
-}
-
-/** Secondary (subtitle/label) colour for text on a coloured glass tile filled with [background]. */
-@Composable
-fun tileTextSecondary(background: Color? = null): Color {
-    val dark = if (background != null) prefersDarkText(background) else !LocalDarkMode.current
-    return if (dark) TileSub else IceWhite.copy(alpha = 0.78f)
 }
 
 // "Back-ease" bezier — overshoots past the target then settles, for a natural little bounce.
@@ -271,62 +166,6 @@ private fun DrawScope.drawWallpaper(image: ImageBitmap) {
         dstSize = IntSize(size.width.toInt(), size.height.toInt()),
         filterQuality = FilterQuality.Low
     )
-}
-
-/**
- * Opaque fill for a home tile of [color] — the same shade [glassTile] paints. Material 3 cards use
- * this as their container colour so they still honour the card-colour scheme ([tileColor]). Dark
- * mode darkens unselected tiles toward black; light mode lightens them toward a pastel.
- */
-@Composable
-fun tileContainerColor(color: Color, selected: Boolean = false): Color =
-    if (LocalDarkMode.current) {
-        if (selected) lerp(color, Color.Black, 0.10f) else lerp(color, Color.Black, 0.55f)
-    } else {
-        if (selected) color else lerp(color, Color.White, 0.45f)
-    }
-
-/**
- * Colourful glass tile: a solid colour fill with a soft top-to-bottom sheen, a thin bright edge
- * highlight and a soft floating shadow (colour-tinted when focused). In light mode unselected tiles
- * use a light pastel shade; in dark mode they use a darker shade of the same colour so the cards
- * match the dark theme. Focused tiles deepen to the full colour and lift, 3DS-style. The fill is
- * opaque so the shadow never bleeds through.
- */
-@Composable
-fun Modifier.glassTile(
-    shape: Shape,
-    color: Color,
-    selected: Boolean = false
-): Modifier {
-    val dark = LocalDarkMode.current
-
-    val base = tileContainerColor(color, selected)
-    val sheen        = lerp(base, Color.White, if (dark) 0.08f else 0.15f)
-    val borderTop    = if (selected) FocusRing else Color.White.copy(alpha = if (dark) 0.20f else 0.4f)
-    val borderBottom = if (selected) FocusRing else Color.White.copy(alpha = if (dark) 0.06f else 0.15f)
-    val restShadow   = if (dark) Color(0xFF000820) else Color(0xFF2A3550)
-    val reduce       = LocalReduceMotion.current
-    val selElevation  = if (reduce) 8.dp else 14.dp
-    val restElevation = if (reduce) 2.dp else 4.dp
-
-    return this
-        .shadow(
-            elevation = if (selected) selElevation else restElevation,
-            shape = shape,
-            ambientColor = if (selected) color else restShadow,
-            spotColor = if (selected) color else restShadow,
-            clip = false
-        )
-        .clip(shape)
-        .background(
-            Brush.verticalGradient(listOf(sheen, base))
-        )
-        .border(
-            width = if (selected) 2.dp else 1.dp,
-            brush = Brush.verticalGradient(listOf(borderTop, borderBottom)),
-            shape = shape
-        )
 }
 
 /**
