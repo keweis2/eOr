@@ -13,14 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.repository.MediaRepository
 import com.gamelaunch.frontend.domain.repository.PlaytimeRepository
@@ -120,7 +119,6 @@ internal fun NowPlayingPanel(game: NowPlayingGame, modifier: Modifier = Modifier
     val elapsed = (now - game.startedAtMs).coerceAtLeast(0L)
     val reduceMotion = LocalReduceMotion.current
     val media = details?.media
-    val packageName = game.romPath.takeIf { it.startsWith("package:") }?.removePrefix("package:")
 
     val appear by animateFloatAsState(
         targetValue = if (details != null) 1f else 0f,
@@ -156,40 +154,57 @@ internal fun NowPlayingPanel(game: NowPlayingGame, modifier: Modifier = Modifier
         )
 
         val (shiftX, shiftY) = burnInShiftDp(elapsed)
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .offset(shiftX.dp, shiftY.dp)
-                .alpha(appear)
-                .padding(horizontal = 40.dp, vertical = 32.dp),
+        NowPlayingContent(
+            game, media, elapsed, details?.previousPlaytimeMs ?: 0L,
+            Modifier.offset(shiftX.dp, shiftY.dp).alpha(appear),
+        )
+    }
+}
+
+/** The game's picture beside its details. The picture never takes more than its share of the width. */
+@Composable
+internal fun NowPlayingContent(
+    game: NowPlayingGame,
+    media: GameMedia?,
+    elapsedMs: Long,
+    previousPlaytimeMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    val packageName = game.romPath.takeIf { it.startsWith("package:") }?.removePrefix("package:")
+    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 32.dp)) {
+        val artMaxHeight = maxHeight * 0.78f
+        val artMaxWidth = maxWidth * 0.42f
+        Row(
+            Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(36.dp),
         ) {
-            val artHeight = maxHeight * 0.78f
-            val artMaxWidth = maxWidth * 0.42f
-            Row(
-                Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(36.dp),
-            ) {
-                AsyncGameArtwork(
-                    localPath = media?.boxArtLocalPath,
-                    remoteUrl = media?.boxArtRemoteUrl,
-                    contentDescription = game.title,
-                    packageName = packageName,
-                    contentScale = ContentScale.Fit,
-                    fullRes = true,
-                    modifier = Modifier
-                        .heightIn(max = artHeight)
-                        .fillMaxHeight()
-                        .widthIn(max = artMaxWidth)
-                        .aspectRatio(boxArtAspectRatio(game.platformId), matchHeightConstraintsFirst = true)
-                        .shadow(18.dp, RoundedCornerShape(10.dp))
-                        .clip(RoundedCornerShape(10.dp)),
-                )
-                NowPlayingInfo(game, media, elapsed, details?.previousPlaytimeMs ?: 0L, Modifier.weight(1f))
-            }
+            AsyncGameArtwork(
+                localPath = media?.boxArtLocalPath,
+                remoteUrl = media?.boxArtRemoteUrl,
+                contentDescription = game.title,
+                packageName = packageName,
+                contentScale = ContentScale.Fit,
+                fullRes = true,
+                // Only upper limits here: with a fixed height, aspectRatio can't shrink a wide
+                // cover to fit and draws it over the text instead.
+                modifier = Modifier
+                    .sizeIn(maxWidth = artMaxWidth, maxHeight = artMaxHeight)
+                    .aspectRatio(boxArtAspectRatio(game.platformId), matchHeightConstraintsFirst = true)
+                    .testTag(NOW_PLAYING_ART_TAG)
+                    .shadow(18.dp, RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(10.dp)),
+            )
+            NowPlayingInfo(
+                game, media, elapsedMs, previousPlaytimeMs,
+                Modifier.weight(1f).testTag(NOW_PLAYING_INFO_TAG),
+            )
         }
     }
 }
+
+internal const val NOW_PLAYING_ART_TAG = "nowPlayingArt"
+internal const val NOW_PLAYING_INFO_TAG = "nowPlayingInfo"
 
 @Composable
 private fun NowPlayingInfo(
