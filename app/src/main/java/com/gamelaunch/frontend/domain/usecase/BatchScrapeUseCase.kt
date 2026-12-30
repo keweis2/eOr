@@ -9,7 +9,9 @@ import com.gamelaunch.frontend.domain.repository.MediaRepository
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -26,8 +28,31 @@ data class BatchScrapeState(
     val currentGameTitle: String = "",
     val isFinished: Boolean = false,
     val storageFull: Boolean = false,
+    /** The latest results, newest last. */
     val results: List<ScrapeResult> = emptyList()
 )
+
+enum class ScrapeOutcome { FOUND, NOT_FOUND, ERROR }
+
+/** Lets a long scrape wait for a connection, and go on later where it stopped. */
+interface ScrapeCheckpoint {
+    /** Games an earlier, interrupted run of the same scrape is done with. */
+    val finished: Map<Long, ScrapeOutcome>
+
+    /**
+     * Returns when there is a connection. True if there was none, or the device slept, since the
+     * last call: games that just ended without a result may only have failed because of that.
+     */
+    suspend fun awaitReady(): Boolean
+
+    fun onGameFinished(gameId: Long, outcome: ScrapeOutcome)
+
+    object None : ScrapeCheckpoint {
+        override val finished = emptyMap<Long, ScrapeOutcome>()
+        override suspend fun awaitReady() = false
+        override fun onGameFinished(gameId: Long, outcome: ScrapeOutcome) = Unit
+    }
+}
 
 /** True when a throwable (or any of its causes) is an out-of-disk-space error. */
 private fun Throwable.isOutOfSpace(): Boolean {
@@ -79,7 +104,8 @@ class BatchScrapeUseCase @Inject constructor(
     operator fun invoke(
         config: ScraperConfig,
         platformId: String? = null,
-        replace: Boolean = false
+        replace: Boolean = false,
+        checkpoint: ScrapeCheckpoint = ScrapeCheckpoint.None
     ): Flow<BatchScrapeState> = flow {
         // Drop paths to media files that were deleted, so those games count as missing again (and
         // can be refilled from the ES-DE folder below before anything is downloaded).
@@ -87,11 +113,12 @@ class BatchScrapeUseCase @Inject constructor(
 
         // Only scrape games missing something the user has enabled — fully-complete games are
         // skipped so re-running the scrape doesn't re-fetch everything.
+        val finished = checkpoint.finished
         suspend fun gamesToScrape(): List<Game> = when {
             !replace -> candidates(config, platformId)
             platformId == null -> gameRepository.getAllGames().first()
             else -> gameRepository.getGamesByPlatform(platformId).first()
-        }
+        }.filter { it.id !in finished }
         var games = gamesToScrape()
 
         // Before hitting the network, satisfy artwork that already exists in the user's ES-DE media
@@ -109,19 +136,37 @@ class BatchScrapeUseCase @Inject constructor(
             if (importedAny) games = gamesToScrape()
         }
 
-        val total = games.size
-        val results = mutableListOf<ScrapeResult>()
-        var succeeded = 0
-        var notFound = 0
-        var errors = 0
+        val total = finished.size + games.size
+        val results = ArrayDeque<ScrapeResult>()
+        val counts = finished.values.groupingBy { it }.eachCount().toMutableMap()
+        fun state(completed: Int, title: String = "", isFinished: Boolean = false, storageFull: Boolean = false) =
+            BatchScrapeState(
+                total, completed,
+                succeeded = counts[ScrapeOutcome.FOUND] ?: 0,
+                notFound = counts[ScrapeOutcome.NOT_FOUND] ?: 0,
+                errors = counts[ScrapeOutcome.ERROR] ?: 0,
+                title, isFinished, storageFull, results.toList()
+            )
 
-        if (total == 0) {
-            emit(BatchScrapeState(0, 0, 0, 0, 0, isFinished = true))
-            return@flow
-        }
+        val pending = ArrayDeque(games)
+        // The latest games without a result, with the time they ended.
+        val unsure = ArrayDeque<UnsureGame>()
+        val attempts = HashMap<Long, Int>()
 
-        games.forEachIndexed { index, game ->
-            emit(BatchScrapeState(total, index, succeeded, notFound, errors, game.title, results = results.toList()))
+        while (pending.isNotEmpty() || unsure.isNotEmpty()) {
+            if (checkpoint.awaitReady()) {
+                unsure.asReversed().forEach { (game, result, outcome) ->
+                    pending.addFirst(game)
+                    results.remove(result)
+                    counts[outcome] = (counts[outcome] ?: 1) - 1
+                }
+                unsure.clear()
+            }
+            val queued = pending.removeFirstOrNull() ?: break
+            val completed = total - pending.size - 1
+            // The list can be hours old by now: use the game as it is, and skip it if it's gone.
+            val game = gameRepository.getGameById(queued.id) ?: continue
+            emit(state(completed, game.title))
 
             val result = try {
                 scrapeGameUseCase(game, config, replace)
@@ -131,25 +176,42 @@ class BatchScrapeUseCase @Inject constructor(
                 // Out of disk space: every remaining write will fail too, so stop now and tell
                 // the user instead of crashing the app.
                 if (e.isOutOfSpace()) {
-                    emit(BatchScrapeState(total, index, succeeded, notFound, errors,
-                        isFinished = true, storageFull = true, results = results.toList()))
+                    emit(state(completed, isFinished = true, storageFull = true))
                     return@flow
                 }
                 ScrapeResult.Error(game.id, e)
             }
-            results.add(result)
+            // Some sources swallow a cancellation. Don't count that game as looked up.
+            currentCoroutineContext().ensureActive()
 
-            when (result) {
-                is ScrapeResult.Success -> succeeded++
-                is ScrapeResult.NotFound -> notFound++
-                is ScrapeResult.RateLimited -> {
-                    errors++
-                    delay(5000) // back off extra on 429
-                }
-                is ScrapeResult.Error -> errors++
+            results.add(result)
+            if (results.size > KEPT_RESULTS) results.removeFirst()
+            val outcome = when (result) {
+                is ScrapeResult.Success -> ScrapeOutcome.FOUND
+                is ScrapeResult.NotFound -> ScrapeOutcome.NOT_FOUND
+                is ScrapeResult.RateLimited, is ScrapeResult.Error -> ScrapeOutcome.ERROR
             }
+            counts[outcome] = (counts[outcome] ?: 0) + 1
+            checkpoint.onGameFinished(queued.id, outcome)
+
+            // Lookups fail at once without a connection, a moment before Android reports it lost.
+            val now = System.nanoTime()
+            while (unsure.isNotEmpty() && now - unsure.first().endedAt > UNSURE_NS) unsure.removeFirst()
+            val attempt = (attempts[queued.id] ?: 0) + 1
+            attempts[queued.id] = attempt
+            if (outcome != ScrapeOutcome.FOUND && attempt < MAX_ATTEMPTS) unsure.add(UnsureGame(queued, result, outcome, now))
+            if (result is ScrapeResult.RateLimited) delay(5000) // back off extra on 429
         }
 
-        emit(BatchScrapeState(total, total, succeeded, notFound, errors, isFinished = true, results = results.toList()))
+        emit(state(total, isFinished = true))
+    }
+
+    private data class UnsureGame(val game: Game, val result: ScrapeResult, val outcome: ScrapeOutcome, val endedAt: Long)
+
+    private companion object {
+        /** Lookups of one game when the connection keeps dropping. */
+        const val MAX_ATTEMPTS = 3
+        const val UNSURE_NS = 3_000_000_000L
+        const val KEPT_RESULTS = 50
     }
 }

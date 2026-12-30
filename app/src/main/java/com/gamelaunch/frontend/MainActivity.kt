@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var checkEmulatorUpdatesUseCase: CheckEmulatorUpdatesUseCase
     @Inject lateinit var obtainiumLauncher: ObtainiumLauncher
     @Inject lateinit var launchLibraryScanner: com.gamelaunch.frontend.domain.usecase.LaunchLibraryScanner
+    @Inject lateinit var artworkScrapeManager: com.gamelaunch.frontend.data.scrape.ArtworkScrapeManager
     @Inject lateinit var syncthingController: com.gamelaunch.frontend.data.sync.SyncthingController
     @Inject lateinit var syncEngineManager: com.gamelaunch.frontend.data.sync.SyncEngineManager
     @Inject lateinit var friendRepository: com.gamelaunch.frontend.domain.repository.FriendRepository
@@ -536,6 +537,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         externalAppSessionState.keepAppListOnTop = false
         externalAppSessionState.setNowPlayingOnBottom(null)
+        // Go on with artwork that was still on its way when Android closed eOr.
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (!settingsRepository.isFirstLaunch.first()) artworkScrapeManager.resume()
+        }
         // Back in eOr after a game on a single screen (or a cold start) — close any play session.
         lifecycleScope.launch { runCatching { playSessionTracker.onReturnedToEor() } }
         lifecycleScope.launch { runCatching { syncEngineManager.askOwnSyncthing() } }

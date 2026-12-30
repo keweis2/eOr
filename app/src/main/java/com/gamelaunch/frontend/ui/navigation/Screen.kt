@@ -27,9 +27,12 @@ sealed class Screen(val route: String) {
             if (platformId == null) "emulator_config" else "emulator_config?platformId=" + android.net.Uri.encode(platformId)
     }
 
-    object ScrapeProgress : Screen("scrape_progress?platformId={platformId}&replace={replace}") {
+    object ScrapeProgress : Screen("scrape_progress?platformId={platformId}&replace={replace}&running={running}") {
         const val ARG_PLATFORM_ID = "platformId"
         const val ARG_REPLACE = "replace"
+        const val ARG_RUNNING = "running"
+        /** Shows the scrape that is running now instead of starting one. */
+        const val RUNNING_ROUTE = "scrape_progress?running=true"
         /**
          * No platformId scrapes the whole library; a platformId scrapes just that system. With
          * [replace], what that system already has is looked up again and swapped for what's found.
