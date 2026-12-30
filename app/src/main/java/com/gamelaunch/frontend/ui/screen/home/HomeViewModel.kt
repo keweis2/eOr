@@ -34,7 +34,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -88,6 +91,8 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     // True while the launch auto-scan is adding newly-found ROMs, for a small Home indicator.
     val isScanningLibrary: Boolean = false,
+    /** The artwork scrape running in the background, for a small Home indicator. */
+    val artworkProgress: ArtworkProgress? = null,
     val hasGamesFolder: Boolean = true
 )
 
@@ -102,6 +107,7 @@ class HomeViewModel @Inject constructor(
     private val performanceState: PerformanceState,
     private val launchLibraryScanner: com.gamelaunch.frontend.domain.usecase.LaunchLibraryScanner,
     private val launchGameUseCase: com.gamelaunch.frontend.domain.usecase.LaunchGameUseCase,
+    private val artworkScrapes: com.gamelaunch.frontend.data.scrape.ArtworkScrapeManager,
     private val artworkBus: com.gamelaunch.frontend.ui.dualscreen.ArtworkBus,
     private val playtimeRepository: PlaytimeRepository
 ) : ViewModel() {
@@ -360,7 +366,7 @@ class HomeViewModel @Inject constructor(
 
     private fun observeAllMedia() {
         viewModelScope.launch {
-            mediaRepository.observeAllMedia().collect { mediaMap ->
+            mediaRepository.observeAllMedia().flowOn(Dispatchers.Default).conflate().collect { mediaMap ->
                 val selectedGame = _uiState.value.games.getOrNull(_uiState.value.selectedGameIndex)
                 _uiState.update {
                     it.copy(
@@ -369,6 +375,8 @@ class HomeViewModel @Inject constructor(
                         systemPreviewArt = it.fanGames.map { g -> mediaMap[g.id]?.effectiveBoxArt.orEmpty() }
                     )
                 }
+                // A scrape saves several pictures a second. Show them once a second, so Home stays smooth.
+                if (artworkScrapes.current.value != null) delay(MEDIA_DURING_SCRAPE_MS)
             }
         }
     }
@@ -531,6 +539,16 @@ class HomeViewModel @Inject constructor(
         observeFavorites()
         observeLockedModeTransitions()
         observeLibraryScan()
+        observeArtworkScrape()
+    }
+
+    private fun observeArtworkScrape() {
+        viewModelScope.launch {
+            artworkScrapes.current
+                .flatMapLatest { scrape -> scrape?.state?.map { it.toProgress() } ?: flowOf(null) }
+                .distinctUntilChanged()
+                .collect { progress -> _uiState.update { it.copy(artworkProgress = progress) } }
+        }
     }
 
     /** Reflect the launch auto-scan's activity so Home can show a small "scanning" indicator. */
@@ -545,6 +563,7 @@ class HomeViewModel @Inject constructor(
     private companion object {
         /** Minimum delay before preview video autoplays while running reduced. */
         const val PERF_VIDEO_DELAY_MS = 4000L
+        const val MEDIA_DURING_SCRAPE_MS = 1000L
     }
 
     fun toggleLayoutMode() {

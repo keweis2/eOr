@@ -58,7 +58,10 @@ class ReplaceArtworkScrapeTest {
         whenever(games.getGamesByPlatform(eq("3ds"), any())).thenReturn(flowOf(have.map { it.first }))
         whenever(games.getGamesNeedingScrape(any(), any(), any(), any(), any())).thenReturn(emptyList())
         whenever(media.observeAllMedia()).thenReturn(flowOf(have.mapNotNull { (g, m) -> m?.let { g.id to it } }.toMap()))
-        have.forEach { (g, m) -> whenever(media.getMediaForGame(g.id)).thenReturn(m) }
+        have.forEach { (g, m) ->
+            whenever(media.getMediaForGame(g.id)).thenReturn(m)
+            whenever(games.getGameById(g.id)).thenReturn(g)
+        }
         whenever(libretro.fetch(any(), any())).thenReturn(LibretroThumbnailScraper.Thumbs("https://new/box", "https://new/shot", "t"))
     }
 

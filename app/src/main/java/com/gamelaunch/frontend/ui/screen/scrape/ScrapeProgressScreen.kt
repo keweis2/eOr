@@ -39,7 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gamelaunch.frontend.data.scrape.ScrapePhase
 import com.gamelaunch.frontend.domain.usecase.ScrapeResult
 import com.gamelaunch.frontend.ui.theme.ThemedScreen
 
@@ -49,38 +51,28 @@ fun ScrapeProgressScreen(
     onBack: () -> Unit,
     viewModel: ScrapeViewModel = hiltViewModel()
 ) {
-    val state        by viewModel.uiState.collectAsStateWithLifecycle()
-    val hasSsCreds   by viewModel.hasSsCredentials.collectAsStateWithLifecycle()
-
-    LaunchedEffect(Unit) {
-        if (!state.isRunning && state.batchState == null) {
-            viewModel.startScrape()
-        }
+    val scrape = viewModel.scrape
+    if (scrape == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    val state      by scrape.state.collectAsStateWithLifecycle()
+    val hasSsCreds by viewModel.hasSsCredentials.collectAsStateWithLifecycle()
+    val replacing = scrape.request.replace
+    LifecycleResumeEffect(viewModel) {
+        viewModel.setWatching(true)
+        onPauseOrDispose { viewModel.setWatching(false) }
     }
 
     ThemedScreen {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (viewModel.replacing) "Replacing Artwork" else "Scraping Game Data") },
+                title = { Text(if (replacing) "Replacing Artwork" else "Scraping Game Data") },
                 navigationIcon = { TopBarBackButton(onBack) }
             )
         }
     ) { paddingValues ->
-        if (!state.isConfigured) {
-            Box(
-                Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("ScreenScraper credentials not configured.")
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = onBack) { Text("Go to Settings") }
-                }
-            }
-            return@Scaffold
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -110,11 +102,17 @@ fun ScrapeProgressScreen(
                 )
             }
 
-            val batch = state.batchState
+            val batch = state.batch
+            if (state.phase == ScrapePhase.QUEUED) {
+                Text("Up next", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Note("eOr is still getting other artwork. This starts by itself when that's done.")
+                RunningButtons(onBack, viewModel::cancel)
+            }
             // Preparing phase: before the first batch tick we check the ES-DE library and work out
             // which games actually need scraping. On a big library that takes a moment, so show a
             // clear loading state instead of an empty screen that looks broken.
-            if (batch == null && state.isRunning) {
+            if (batch == null && state.phase == ScrapePhase.RUNNING) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
@@ -125,7 +123,7 @@ fun ScrapeProgressScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            if (viewModel.replacing) "Getting the list of games in this system."
+                            if (replacing) "Getting the list of games in this system."
                             else "Checking your library for artwork it already has and working out what still needs scraping.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -141,15 +139,17 @@ fun ScrapeProgressScreen(
                     Text("${batch.completed} / ${batch.total}", style = MaterialTheme.typography.bodySmall)
                     Text("✓ ${batch.succeeded}  ? ${batch.notFound}  ✗ ${batch.errors}", style = MaterialTheme.typography.bodySmall)
                 }
-                if (batch.currentGameTitle.isNotEmpty() && !batch.isFinished) {
+                if (batch.currentGameTitle.isNotEmpty() && !state.phase.isOver) {
                     Spacer(Modifier.height(4.dp))
                     Text("Scraping: ${batch.currentGameTitle}", style = MaterialTheme.typography.labelSmall)
                 }
                 Spacer(Modifier.height(8.dp))
-                if (state.isRunning) {
-                    OutlinedButton(onClick = viewModel::cancelScrape, modifier = Modifier.fillMaxWidth()) {
-                        Text("Cancel")
-                    }
+                if (!state.phase.isOver) {
+                    Note(
+                        if (state.phase == ScrapePhase.OFFLINE) "Waiting for the internet. eOr goes on when you're back online."
+                        else "You can leave this page or start a game. eOr keeps going."
+                    )
+                    RunningButtons(onBack, viewModel::cancel)
                 } else if (batch.storageFull) {
                     Text(
                         "Storage full",
@@ -164,9 +164,9 @@ fun ScrapeProgressScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
-                } else if (batch.isFinished) {
+                } else if (state.phase == ScrapePhase.DONE) {
                     Text("Scraping complete!", style = MaterialTheme.typography.titleMedium)
-                    if (viewModel.replacing && batch.succeeded < batch.total) {
+                    if (replacing && batch.succeeded < batch.total) {
                         Spacer(Modifier.height(4.dp))
                         Text(
                             "Games with nothing new kept the artwork they had.",
@@ -178,10 +178,24 @@ fun ScrapeProgressScreen(
                     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
                 }
 
+            }
+            if (state.phase == ScrapePhase.OFFLINE && batch == null) {
+                Note("Waiting for the internet. eOr goes on when you're back online.")
+                RunningButtons(onBack, viewModel::cancel)
+            }
+            if (state.phase == ScrapePhase.STOPPED || state.phase == ScrapePhase.FAILED) {
+                val stopped = state.phase == ScrapePhase.STOPPED
+                Text(if (stopped) "Stopped" else "Something went wrong", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Note("The artwork that already arrived is kept.")
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+            }
+            if (batch != null) {
                 Spacer(Modifier.height(16.dp))
 
                 LazyColumn {
-                    items(batch.results.takeLast(50)) { result ->
+                    items(batch.results) { result ->
                         val (icon, label) = when (result) {
                             is ScrapeResult.Success -> Icons.Default.Check to "Scraped: ${result.title}"
                             is ScrapeResult.NotFound -> Icons.Default.Close to "Not found: ${result.romName}"
@@ -197,5 +211,18 @@ fun ScrapeProgressScreen(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun Note(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun RunningButtons(onLeave: () -> Unit, onCancel: () -> Unit) {
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancel") }
+        Button(onClick = onLeave, modifier = Modifier.weight(1f)) { Text("Keep going in background") }
     }
 }

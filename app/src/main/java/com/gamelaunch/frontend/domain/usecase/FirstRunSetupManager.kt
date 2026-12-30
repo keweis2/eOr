@@ -10,6 +10,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.gamelaunch.frontend.R
+import com.gamelaunch.frontend.data.scrape.ArtworkScrape
+import com.gamelaunch.frontend.data.scrape.ArtworkScrapeManager
+import com.gamelaunch.frontend.data.scrape.ArtworkScrapeRequest
+import com.gamelaunch.frontend.data.scrape.ScrapePhase
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.EmulatorRepository
 import com.gamelaunch.frontend.domain.repository.GameRepository
@@ -68,7 +72,7 @@ class FirstRunSetupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val scanRomsUseCase: ScanRomsUseCase,
     private val scanAndroidGamesUseCase: ScanAndroidGamesUseCase,
-    private val batchScrapeUseCase: BatchScrapeUseCase,
+    private val artworkScrapes: ArtworkScrapeManager,
     private val importEsdeMediaUseCase: ImportEsdeMediaUseCase,
     private val emulatorRepository: EmulatorRepository,
     private val settingsRepository: SettingsRepository,
@@ -87,6 +91,7 @@ class FirstRunSetupManager @Inject constructor(
 
     @Volatile private var mediaJob: Job? = null
     @Volatile private var mediaStopped = false
+    @Volatile private var mediaScrape: ArtworkScrape? = null
 
     /** Kick off the pipeline. Safe to call more than once — only the first call starts it. */
     fun start(downloadArtwork: Boolean = true) {
@@ -103,6 +108,7 @@ class FirstRunSetupManager @Inject constructor(
      */
     fun reset() {
         mediaJob?.cancel()
+        stopMediaScrape()
         mediaJob = null
         mediaStopped = false
         notifyWhenMediaDone = false
@@ -114,7 +120,13 @@ class FirstRunSetupManager @Inject constructor(
         if (_state.value.mediaScan.isSettled) return
         mediaStopped = true
         mediaJob?.cancel()
-        _state.update { it.copy(mediaScan = SetupStep.Done("Stopped — download more anytime in Settings")) }
+        stopMediaScrape()
+        _state.update { it.copy(mediaScan = SetupStep.Done(STOPPED)) }
+    }
+
+    private fun stopMediaScrape() {
+        mediaScrape?.let(artworkScrapes::stop)
+        mediaScrape = null
     }
 
     /**
@@ -218,14 +230,25 @@ class FirstRunSetupManager @Inject constructor(
             }
 
             val summary = if (downloadArtwork) {
-                val config = settingsRepository.scraperConfig.first()
-                var last: BatchScrapeState? = null
-                batchScrapeUseCase(config).collect { s ->
-                    last = s
-                    _state.update { it.copy(mediaScan = SetupStep.Running(s.completed, s.total, s.currentGameTitle)) }
+                // The same runner as a scrape from Settings, so it goes on during a game and the
+                // two never run at once. This class tells the user when it's done.
+                val scrape = artworkScrapes.start(ArtworkScrapeRequest(), announce = false)
+                mediaScrape = scrape
+                val end = scrape.state.first { s ->
+                    s.batch?.let { b ->
+                        _state.update { it.copy(mediaScan = SetupStep.Running(b.completed, b.total, b.currentGameTitle)) }
+                    }
+                    s.phase.isOver
                 }
+                mediaScrape = null
+                if (end.phase == ScrapePhase.STOPPED) {  // from the notification or Home
+                    _state.update { it.copy(mediaScan = SetupStep.Done(STOPPED)) }
+                    return
+                }
+                if (end.phase == ScrapePhase.FAILED) error("Media download failed")
+                val found = end.batch?.succeeded ?: 0
                 buildString {
-                    append("Downloaded media for ${last?.succeeded ?: 0} game${if (last?.succeeded == 1) "" else "s"}")
+                    append("Downloaded media for $found game${if (found == 1) "" else "s"}")
                     if (imported > 0) append(" · imported $imported")
                 }
             } else if (imported > 0) {
@@ -291,6 +314,7 @@ class FirstRunSetupManager @Inject constructor(
     }
 
     private companion object {
+        const val STOPPED = "Stopped — download more anytime in Settings"
         const val CHANNEL_ID = "first_run_setup"
         const val NOTIFICATION_ID = 2001
     }

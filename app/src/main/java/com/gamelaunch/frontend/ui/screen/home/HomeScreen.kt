@@ -72,6 +72,7 @@ internal fun HomeScreen(
     onGameLongClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
     onScrapeSystem: (platformId: String, replace: Boolean) -> Unit,
+    onOpenScrape: () -> Unit = {},
     onEnterLockedMode: () -> Unit,
     onUnlock: () -> Unit,
     emptyPage: HomeEmptyPage? = null,
@@ -166,7 +167,8 @@ internal fun HomeScreen(
                             // Launch auto-scan found new ROMs and is adding them — small live indicator.
                             // Shown only on the system grid / non-game views so it never crowds the
                             // in-system breadcrumb.
-                            if (state.isScanningLibrary && !(state.topTab == TopTab.GAMES && state.gameViewActive)) {
+                            val showScan = state.isScanningLibrary && !inSystem
+                            if (showScan) {
                                 Spacer(Modifier.width(12.dp))
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(14.dp),
@@ -180,6 +182,20 @@ internal fun HomeScreen(
                                     color = textSecondary,
                                     maxLines = 1
                                 )
+                            }
+
+                            // Artwork on its way in the background. Inside a system it is at the
+                            // other end of the row, past the breadcrumb.
+                            val artwork = state.artworkProgress
+                            if (artwork != null && !showScan && !inSystem) {
+                                // With two screens the tabs share this row and need most of it.
+                                val roomy = LocalConfiguration.current.screenWidthDp >= 800
+                                val artworkLabel = when {
+                                    dualScreen && !roomy -> artwork.shortText
+                                    narrow -> null
+                                    else -> artwork.text
+                                }
+                                ArtworkProgressIndicator(artwork, onOpenScrape.takeUnless { isLocked }, textSecondary, artworkLabel)
                             }
 
                             // Inside a system, breadcrumb: eOr · <Console> → <hovered game>
@@ -227,6 +243,10 @@ internal fun HomeScreen(
                                 Spacer(Modifier.weight(1f))
                             }
 
+                            if (artwork != null && inSystem) {
+                                ArtworkProgressIndicator(artwork, onOpenScrape.takeUnless { isLocked }, textSecondary, label = null)
+                                Spacer(Modifier.width(SoftIconButtonGap))
+                            }
                             if (state.showStatusIcons && !dualScreen && !(narrow && state.topTab == TopTab.GAMES && state.gameViewActive)) {
                                 DeviceStatusIcons(tint = textPrimary, modifier = Modifier.padding(end = if (tight) 10.dp else 20.dp))
                             }

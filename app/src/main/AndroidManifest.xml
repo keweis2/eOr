@@ -182,6 +182,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Downloads artwork. Foreground so it goes on while the user plays a game. -->
+        <service
+            android:name=".data.scrape.ArtworkScrapeService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
