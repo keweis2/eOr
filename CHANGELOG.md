@@ -24,7 +24,9 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 - **Home remembers where you were.** Coming back from a game or a system, by button or by touch, returns you to the system you came from. The system list also loops: after the last system comes the first ([#200](https://github.com/keweis2/eOr/pull/200)).
 - **Simpler Settings.** Eight big cards on one screen lead to short pages, and all of it works with a controller. No option was removed, and your choices are kept ([#197](https://github.com/keweis2/eOr/pull/197)).
 - **Smooth grid scrolling.** Holding a direction now glides instead of stopping at every row. Titles show only on the selected cover; to bring them all back, turn on **Titles on every cover** in Settings › Home ([#187](https://github.com/keweis2/eOr/pull/187)).
-- **Only games in your game list.** Nintendo Switch firmware files kept next to your games no longer show up as games. The files stay where they are ([#202](https://github.com/keweis2/eOr/pull/202)).
+- **Only games in your game list.** Nintendo Switch firmware and arcade system files, such as `neogeo.zip`, no longer show up as games. The files stay where they are, so your games keep working ([#202](https://github.com/keweis2/eOr/pull/202), [#204](https://github.com/keweis2/eOr/pull/204)).
+- **Replace a system's artwork.** If covers are wrong or outdated, choose **Replace artwork** in that system's **Select** menu, and eOr looks them all up again. Pictures it finds nothing new for stay as they are ([#205](https://github.com/keweis2/eOr/pull/205)).
+- **Better 3DS covers.** 3DS games that only showed their small built-in icon now get a real cover when you scrape ([#205](https://github.com/keweis2/eOr/pull/205)).
 - **Button hints.** A slim row shows what the controller buttons do. It appears when you use a controller and hides when you touch the screen ([#183](https://github.com/keweis2/eOr/pull/183)).
 - **Clearer help when a game won't start.** eOr says what's wrong in plain words and takes you to the fix ([#183](https://github.com/keweis2/eOr/pull/183)).
 
