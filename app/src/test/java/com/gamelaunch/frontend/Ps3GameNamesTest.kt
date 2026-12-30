@@ -17,11 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -91,11 +87,17 @@ class Ps3GameNamesTest {
     /** Scrapes with a ScreenScraper that only knows [known]; returns the names it was asked for. */
     private suspend fun askedFor(path: String, title: String, known: String? = null): Pair<List<String>, ScrapeResult> {
         val asked = mutableListOf<String>()
-        val screenScraper: ScraperRepository = mock()
-        whenever(screenScraper.scrapeGame(any(), eq(59), any(), anyOrNull(), anyOrNull())).thenAnswer {
-            val name = it.getArgument<String>(2).also(asked::add)
-            if (name == known) Result.success(GameInfoDto(id = "5", names = listOf(NameDto("wor", "Found"))))
-            else Result.failure(GameNotFoundException(name))
+        // Not a mock: Mockito can't answer a suspend function with a Result.
+        val screenScraper = object : ScraperRepository {
+            override suspend fun scrapeGame(
+                config: ScraperConfig, systemId: Int, romName: String, md5: String?, crc: String?
+            ): Result<GameInfoDto> {
+                assertEquals(59, systemId)
+                asked += romName
+                return if (romName == known) Result.success(GameInfoDto(id = "5", names = listOf(NameDto("wor", "Found"))))
+                else Result.failure(GameNotFoundException(romName))
+            }
+            override suspend fun validateCredentials(config: ScraperConfig) = Result.success(true)
         }
         val scrape = ScrapeGameUseCase(screenScraper, mock(), mock(), mock(), mock(), mock(), mock())
         val result = scrape(
