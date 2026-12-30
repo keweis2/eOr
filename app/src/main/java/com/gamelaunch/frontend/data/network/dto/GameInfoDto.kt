@@ -12,7 +12,9 @@ data class GameInfoDto(
     @SerializedName("note") val rating: RatingDto? = null,
     @SerializedName("systeme") val system: SystemDto? = null
 ) {
+    /** Null when ScreenScraper has no real name, see [NOT_A_GAME]. */
     fun getBestName(preferredRegion: String = "us"): String? {
+        val names = names?.filterNot { it.text.startsWith(NOT_A_GAME, ignoreCase = true) }
         if (names.isNullOrEmpty()) return null
         return names.firstOrNull { it.region == preferredRegion }?.text
             ?: names.firstOrNull { it.region == "wor" }?.text
@@ -53,6 +55,11 @@ data class GameInfoDto(
             ?.names
             ?.firstOrNull { it.language == language }
             ?.text
+    }
+
+    companion object {
+        /** How ScreenScraper's names for test programs and other files that aren't games start. */
+        const val NOT_A_GAME = "ZZZ(notgame)"
     }
 }
 
