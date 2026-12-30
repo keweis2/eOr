@@ -19,8 +19,6 @@ data class ThemeFileDto(
     val darkBackground: JsonElement? = null,
     val darkGlows: List<String>? = null,
     val lightGlows: List<String>? = null,
-    /** "rainbow", "grey", "accent", or a "#RRGGBB" tile colour. */
-    val tiles: String? = null,
     val focus: ThemeFocusDto? = null,
     /** Optional background photo, stored as its own entry in the zip. */
     val wallpaper: ThemeWallpaperDto? = null

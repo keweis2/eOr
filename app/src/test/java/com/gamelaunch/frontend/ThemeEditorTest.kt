@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import com.gamelaunch.frontend.data.theme.CustomThemeRepository
 import com.gamelaunch.frontend.data.theme.ThemeFile
 import com.gamelaunch.frontend.data.theme.ThemeFileException
-import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.EorThemes
 import com.gamelaunch.frontend.ui.theme.ThemeDraft
 import kotlinx.coroutines.test.runTest
@@ -32,7 +31,7 @@ class ThemeEditorTest {
         assertEquals(Color(0xFF00FF00), t.accent)
         assertEquals(ThemeDraft.darkTones(Color(0xFF00FF00)), t.dark)
         assertEquals(base.darkSurfaces, t.darkSurfaces)
-        assertEquals(base.cards, t.cards)
+        assertEquals(base.focusDark, t.focusDark)
     }
 
     @Test fun `changing the background re-derives every dark surface`() {
@@ -43,12 +42,10 @@ class ThemeEditorTest {
         assertNotEquals(base.darkSurfaces.card, t.darkSurfaces.card)
     }
 
-    @Test fun `tiles and glows follow the draft`() {
+    @Test fun `glows follow the draft`() {
         val base = EorThemes.Default
-        val t = ThemeDraft.from(base).copy(tiles = CardColorScheme.MONOCHROME, tileColor = Color.Red, glows = false)
+        val t = ThemeDraft.from(base).copy(glows = false)
             .toTheme(base, base.id)
-        assertEquals(CardColorScheme.MONOCHROME, t.cards.scheme)
-        assertEquals(Color.Red, t.cards.monochromeSeed)
         assertTrue(t.darkGlows.isEmpty())
         // Turning glows back on for a theme that had none (OLED) uses the accents.
         val oled = EorThemes.Oled

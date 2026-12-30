@@ -2,7 +2,6 @@ package com.gamelaunch.frontend
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import com.gamelaunch.frontend.ui.theme.CardColorConfig
 import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.EorThemes
 import com.gamelaunch.frontend.ui.theme.gameDarkColorScheme
@@ -141,14 +140,6 @@ class EorThemeTest {
         }
         // A grey "monochrome" seed reads as black & white.
         assertEquals(EorThemes.BlackAndWhite, EorThemes.forLegacyCardColors(CardColorScheme.MONOCHROME, 0xFF808080.toInt()))
-    }
-
-    @Test fun `themes carry their tile style`() {
-        assertEquals(CardColorConfig(CardColorScheme.RAINBOW), EorThemes.Default.cards)  // unchanged look
-        assertEquals(CardColorScheme.RAINBOW, EorThemes.Oled.cards.scheme)
-        assertEquals(CardColorScheme.BLACK_WHITE, EorThemes.BlackAndWhite.cards.scheme)
-        listOf(EorThemes.Ocean, EorThemes.Violet, EorThemes.Emerald, EorThemes.Sunset, EorThemes.Rose)
-            .forEach { assertEquals(it.id, CardColorScheme.MONOCHROME, it.cards.scheme) }
     }
 
     @Test fun `focus outline - Default is black in dark and white in light, others use the accent`() {
