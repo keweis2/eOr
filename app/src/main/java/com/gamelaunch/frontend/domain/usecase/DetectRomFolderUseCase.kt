@@ -75,7 +75,7 @@ class DetectRomFolderUseCase @Inject constructor(
         for (files in groups) {
             if (total >= CAP) { capped = true; break }
             var inFolder = 0
-            for (file in files) {
+            for (file in files.filterNot(::isArcadeBios)) {
                 if (inFolder >= PER_FOLDER_CAP) { capped = true; break }
                 if (".${file.extension.lowercase()}" in SKIP_EXTENSIONS) continue
                 val platform = platformDetector.detect(file, file.parentFile?.name ?: "") ?: continue
@@ -86,6 +86,9 @@ class DetectRomFolderUseCase @Inject constructor(
         }
         return Result(dir.absolutePath, total, perSystem, capped)
     }
+
+    private fun isArcadeBios(file: File): Boolean =
+        ArcadeBiosClassifier.isBios(file, platformDetector.detect(file, file.parentFile?.name ?: "")?.id)
 
     private fun walkGames(folder: File): Sequence<File> = folder.walkTopDown()
         .maxDepth(3)

@@ -349,6 +349,24 @@ class ScanRomsUseCaseTest {
         return File(dir, name).apply { writeBytes(bytes.array()) }
     }
 
+    @Test fun `arcade scans exclude BIOS sets and prune their existing rows`() = runTest {
+        val dir = tmpFolder.newFolder("neogeo")
+        val game = File(dir, "mslug.zip").also { it.createNewFile() }
+        val bios = File(dir, "neogeo.zip").also { it.createNewFile() }
+        whenever(gameRepository.getNonAndroidRomPlatforms()).thenReturn(
+            listOf(game, bios).associate { it.path to "neogeo" })
+        whenever(gameRepository.insertGame(any())).thenReturn(-1L)
+        whenever(gameRepository.deleteGamesNotInPaths(any())).thenReturn(1)
+
+        assertTrue(useCase.hasLibraryChanges(tmpFolder.root.path))
+        assertEquals(1, useCase(tmpFolder.root.path).toList().last().total)
+        verify(gameRepository).deleteGamesNotInPaths(listOf(game.path))
+        assertTrue(bios.exists())
+
+        whenever(gameRepository.getNonAndroidRomPlatforms()).thenReturn(mapOf(game.path to "neogeo"))
+        assertEquals(false, useCase.hasLibraryChanges(tmpFolder.root.path))
+    }
+
     @Test fun `skips Switch update NSPs but keeps the base package`() = runTest {
         val switchDir = tmpFolder.newFolder("switch")
         val base = File(switchDir, "Base Game [v0].nsp").also { it.createNewFile() }

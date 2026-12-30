@@ -314,6 +314,6 @@ class ScanRomsUseCase @Inject constructor(
     private fun shouldExcludeFromLibrary(file: File, platformId: String?): Boolean = when (platformId) {
         "switch" -> NspPackageClassifier.isSupplemental(file)
         "3ds" -> ThreeDsPackageClassifier.isSupplemental(file)
-        else -> false
+        else -> ArcadeBiosClassifier.isBios(file, platformId)
     }
 }
