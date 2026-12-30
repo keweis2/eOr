@@ -18,7 +18,7 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 - **Sounds, vibration and a welcome back.** eOr now has soft menu sounds, a small buzz on Play and Favorite, and a card with your play time when you return from a game. Each has its own switch in Settings ([#183](https://github.com/keweis2/eOr/pull/183)).
 - **Artwork that floats.** On two-screen devices, the pictures on the artwork screen are smaller, and in the full build they float gently in 3D. The lite build and the **Reduce effects** setting keep them still ([#201](https://github.com/keweis2/eOr/pull/201)).
 - **A matching artwork screen.** On two-screen devices, Favorites, Recent, Apps, Achievements and Friends now have pictures in the same style as the new Settings ([#217](https://github.com/keweis2/eOr/pull/217)).
-- **A tidier Apps tab.** All app cards have the same size and soft color. On two-screen devices the app list shows only on the Home screen, and apps always open there ([#218](https://github.com/keweis2/eOr/pull/218)).
+- **A tidier Apps tab.** All app cards have the same size and soft color, so a custom card color no longer changes them. On two-screen devices the app list shows only on the Home screen, and apps always open there, no longer on the artwork screen ([#218](https://github.com/keweis2/eOr/pull/218)).
 
 ### Easier to use
 
