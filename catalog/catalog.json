@@ -75,6 +75,8 @@
       "emulators": [
         "org.mupen64plusae.v3.fzurita.pro",
         "org.mupen64plusae.v3.fzurita",
+        "com.joeysretro.joey64",
+        "io.github.gopher64.gopher64",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -158,6 +160,9 @@
       "emulators": [
         "com.dsemu.drastic",
         "me.magnum.melonds",
+        "me.magnum.melondualds",
+        "me.magnum.melonds.nightly",
+        "com.seedlessds.app",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -187,6 +192,7 @@
       "defaultEmulator": "com.github.stenzek.duckstation",
       "emulators": [
         "com.github.stenzek.duckstation",
+        "com.nanodata.armsx",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -212,6 +218,8 @@
         "xyz.trizle.nethersx2",
         "net.play.ptmk.ps2",
         "com.armsx2",
+        "com.armsx2.nightly",
+        "xyz.aethersx2.tturnip",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -234,7 +242,10 @@
       ],
       "defaultEmulator": "com.chuckstation.chuckstation3",
       "emulators": [
-        "com.chuckstation.chuckstation3"
+        "com.chuckstation.chuckstation3",
+        "aenu.aps3e",
+        "com.armsx3",
+        "net.rpcsx"
       ]
     },
     {
@@ -432,6 +443,7 @@
         "org.citra.emu",
         "com.weihuoya.citra",
         "org.citra_emu.citra",
+        "io.github.rfandango.azahar",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ],
@@ -458,7 +470,12 @@
         "dev.eden.eden_emulator",
         "dev.eden.emulator",
         "org.sudachi.sudachi_emu",
-        "org.yuzu.yuzu_emu"
+        "org.yuzu.yuzu_emu",
+        "dev.eden.eden_nightly",
+        "dev.igawa6.edenduo",
+        "org.citron.citron_emu",
+        "dev.lemon.lemon_emulator",
+        "dev.nxnative.android.peanuts"
       ]
     },
     {
@@ -484,6 +501,8 @@
       "defaultEmulator": "org.dolphinemu.dolphinemu",
       "emulators": [
         "org.dolphinemu.dolphinemu",
+        "com.joeyos.dolphinemu",
+        "org.dolphinemu.mmjr",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -507,6 +526,8 @@
       "defaultEmulator": "org.dolphinemu.dolphinemu",
       "emulators": [
         "org.dolphinemu.dolphinemu",
+        "com.joeyos.dolphinemu",
+        "org.dolphinemu.mmjr",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -530,6 +551,7 @@
       "defaultEmulator": "info.cemu.cemu",
       "emulators": [
         "info.cemu.cemu",
+        "info.cemu.cemu.watermelonu",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -809,7 +831,12 @@
         "app.gamenative",
         "com.droiddeck.launcher",
         "com.saber.gamehub",
-        "com.valvesoftware.steamlink"
+        "com.valvesoftware.steamlink",
+        "gamehub.lite",
+        "app.gameplay",
+        "com.winlator",
+        "com.winlator.cmod",
+        "com.winlator.ludashi"
       ]
     },
     {
@@ -829,7 +856,9 @@
       ],
       "defaultEmulator": "org.adars.xeo",
       "emulators": [
-        "org.adars.xeo"
+        "org.adars.xeo",
+        "xendroid.compose",
+        "emu.x360mobile.com"
       ]
     },
     {
@@ -870,7 +899,12 @@
         "PICO8",
         "Pico-8"
       ],
-      "retroArchCore": "fake08_libretro.so"
+      "retroArchCore": "fake08_libretro.so",
+      "emulators": [
+        "com.retroarch.aarch64",
+        "org.libretro.retroarch",
+        "io.wip.pico8"
+      ]
     },
     {
       "id": "android",
@@ -2799,7 +2833,8 @@
       "retroArchCore": "prboom_libretro.so",
       "emulators": [
         "com.retroarch.aarch64",
-        "org.libretro.retroarch"
+        "org.libretro.retroarch",
+        "io.github.itsretropup.boomdroid"
       ],
       "icon": "doom",
       "label": "DOOM",
@@ -2854,7 +2889,8 @@
       "retroArchCore": "scummvm_libretro.so",
       "emulators": [
         "com.retroarch.aarch64",
-        "org.libretro.retroarch"
+        "org.libretro.retroarch",
+        "org.scummvm.scummvm"
       ],
       "icon": "scummvm",
       "label": "SCUMM",
@@ -3156,7 +3192,8 @@
       ],
       "defaultEmulator": "com.rfandango.haku_x",
       "emulators": [
-        "com.rfandango.haku_x"
+        "com.rfandango.haku_x",
+        "com.izzy2lost.x1box"
       ],
       "icon": "xbox",
       "label": "Xbox",
@@ -3457,6 +3494,244 @@
         "action": "VIEW",
         "romUri": "CONTENT"
       }
+    },
+    {
+      "packageName": "com.nanodata.armsx",
+      "displayName": "ARMSX1 (PS1)",
+      "launch": {
+        "activity": "com.armsx2.Main"
+      }
+    },
+    {
+      "packageName": "com.armsx2.nightly",
+      "displayName": "ARMSX2 Nightly (PS2)",
+      "launch": {
+        "activity": "com.armsx2.MainActivity",
+        "mimeType": "application/octet-stream"
+      }
+    },
+    {
+      "packageName": "xyz.aethersx2.tturnip",
+      "displayName": "NetherSX2-Turnip (PS2)",
+      "launch": {
+        "activity": "xyz.aethersx2.android.EmulationActivity",
+        "action": "MAIN",
+        "romExtraKey": "bootPath"
+      }
+    },
+    {
+      "packageName": "aenu.aps3e",
+      "displayName": "aPS3e (PS3)",
+      "launch": {
+        "activity": "aenu.aps3e.EmulatorActivity",
+        "action": "aenu.intent.action.APS3E",
+        "romExtraKey": "iso_uri",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "com.armsx3",
+      "displayName": "ARMSX3 (PS3)",
+      "launch": {
+        "activity": "com.armsx2.Main",
+        "action": "NONE",
+        "romExtraKey": "path"
+      }
+    },
+    {
+      "packageName": "net.rpcsx",
+      "displayName": "RPCSX (PS3)"
+    },
+    {
+      "packageName": "com.joeysretro.joey64",
+      "displayName": "Joey64 (N64)",
+      "launch": {
+        "activity": "com.joeysretro.joey64.MainActivity",
+        "mimeType": "application/octet-stream",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "io.github.gopher64.gopher64",
+      "displayName": "Gopher64 (N64)",
+      "launch": {
+        "activity": "io.github.gopher64.gopher64.SlintActivity",
+        "mimeType": "application/octet-stream",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "com.joeyos.dolphinemu",
+      "displayName": "DolphinCS (GC/Wii)",
+      "launch": {
+        "activity": "org.dolphinemu.dolphinemu.ui.main.MainActivity",
+        "action": "MAIN",
+        "romExtraKey": "AutoStartFile"
+      }
+    },
+    {
+      "packageName": "org.dolphinemu.mmjr",
+      "displayName": "Dolphin MMJR2 (GC/Wii)",
+      "launch": {
+        "activity": "org.dolphinemu.dolphinemu.ui.main.MainActivity",
+        "action": "MAIN",
+        "romExtraKey": "AutoStartFile"
+      }
+    },
+    {
+      "packageName": "info.cemu.cemu.watermelonu",
+      "displayName": "WatermelonU (Wii U)",
+      "launch": {
+        "activity": "info.cemu.cemu.emulation.EmulationActivity",
+        "mimeType": "application/octet-stream",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "me.magnum.melondualds",
+      "displayName": "WatermelonDS (NDS)",
+      "launch": {
+        "activity": "me.magnum.melonds.ui.emulator.EmulatorActivity",
+        "action": "me.magnum.melondualds.LAUNCH_ROM",
+        "romExtraKey": "uri",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "me.magnum.melonds.nightly",
+      "displayName": "melonDS Nightly (NDS)",
+      "launch": {
+        "activity": "me.magnum.melonds.ui.emulator.EmulatorActivity",
+        "action": "me.magnum.melonds.nightly.LAUNCH_ROM",
+        "romExtraKey": "uri",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "com.seedlessds.app",
+      "displayName": "SeedlessDS (NDS)",
+      "launch": {
+        "activity": "com.seedlessds.app.LaunchGame",
+        "action": "NONE",
+        "romExtraKey": "rom_path"
+      }
+    },
+    {
+      "packageName": "io.github.rfandango.azahar",
+      "displayName": "Azahar RF (3DS)",
+      "launch": {
+        "activity": "org.citra.citra_emu.activities.EmulationActivity",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "dev.eden.eden_nightly",
+      "displayName": "Eden Nightly (Switch)",
+      "launch": {
+        "activity": "org.yuzu.yuzu_emu.activities.EmulationActivity",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "dev.igawa6.edenduo",
+      "displayName": "Eden Duo (Switch)",
+      "launch": {
+        "activity": "org.yuzu.yuzu_emu.activities.EmulationActivity",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "org.citron.citron_emu",
+      "displayName": "Citron Neo (Switch)",
+      "launch": {
+        "activity": "org.citron.citron_emu.activities.EmulationActivity",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "dev.lemon.lemon_emulator",
+      "displayName": "Lemon (Switch)",
+      "launch": {
+        "activity": "dev.lemon.lemon_emu.activities.EmulationActivity",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "dev.nxnative.android.peanuts",
+      "displayName": "Peanuts Native (Switch)",
+      "launch": {
+        "activity": "dev.nxnative.android.peanuts.Launch"
+      }
+    },
+    {
+      "packageName": "com.izzy2lost.x1box",
+      "displayName": "X1 BOX (Xbox)",
+      "launch": {
+        "activity": "com.izzy2lost.x1box.LauncherActivity",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "xendroid.compose",
+      "displayName": "XenDroid (Xbox 360)",
+      "launch": {
+        "activity": "xendroid.compose.EmulatorHostActivity",
+        "action": "NONE",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "emu.x360mobile.com",
+      "displayName": "X360 Mobile (Xbox 360)"
+    },
+    {
+      "packageName": "io.wip.pico8",
+      "displayName": "PICO-8 Android",
+      "launch": {
+        "activity": "com.godot.game.GodotAppLauncher",
+        "action": "NONE",
+        "romUri": "CONTENT"
+      }
+    },
+    {
+      "packageName": "org.scummvm.scummvm",
+      "displayName": "ScummVM"
+    },
+    {
+      "packageName": "io.github.itsretropup.boomdroid",
+      "displayName": "BoomDroid (Doom and more)"
+    },
+    {
+      "packageName": "io.navivani.swiff",
+      "displayName": "Swiff (Flash)"
+    },
+    {
+      "packageName": "org.tvp.kirikiri2_yuri_debloated_10309",
+      "displayName": "Kirikiroid2 (visual novels)"
+    },
+    {
+      "packageName": "gamehub.lite",
+      "displayName": "GameHub Lite"
+    },
+    {
+      "packageName": "app.gameplay",
+      "displayName": "Gameplay"
+    },
+    {
+      "packageName": "com.winlator",
+      "displayName": "Winlator"
+    },
+    {
+      "packageName": "com.winlator.cmod",
+      "displayName": "Winlator CMod"
+    },
+    {
+      "packageName": "com.winlator.ludashi",
+      "displayName": "Winlator-Ludashi"
+    },
+    {
+      "packageName": "org.force9.starboard",
+      "displayName": "Starboard (PortMaster)"
     }
   ]
 }

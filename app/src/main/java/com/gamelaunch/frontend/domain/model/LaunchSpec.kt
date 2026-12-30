@@ -18,6 +18,8 @@ data class LaunchSpec(
         // Mirrors android.content.Intent constants so the catalog stays plain Kotlin (JVM-testable).
         const val ACTION_VIEW = "android.intent.action.VIEW"
         const val ACTION_MAIN = "android.intent.action.MAIN"
+        /** Start the activity without an action, for emulators that expect none. */
+        const val ACTION_NONE = ""
     }
 }
 

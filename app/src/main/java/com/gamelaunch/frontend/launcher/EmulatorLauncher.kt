@@ -1,5 +1,6 @@
 package com.gamelaunch.frontend.launcher
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,6 +10,7 @@ import com.gamelaunch.frontend.BuildConfig
 import com.gamelaunch.frontend.data.preferences.GameLaunchScreenStore
 import com.gamelaunch.frontend.domain.model.EmulatorMapping
 import com.gamelaunch.frontend.domain.model.Game
+import com.gamelaunch.frontend.domain.model.LaunchSpec
 import com.gamelaunch.frontend.domain.model.RomUriMode
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.EmulatorRepository
@@ -147,9 +149,19 @@ class EmulatorLauncher @Inject constructor(
             // every other launch path is already guarded this way. If the explicit activity is
             // unavailable, try a package-targeted VIEW intent before opening the emulator's game list.
             return runCatching {
-                val intent = Intent(spec.action).apply {
+                val ps3Folder = ps3FolderExtra(pkg, game.romPath)
+                val intent = Intent().apply {
+                    if (spec.action != LaunchSpec.ACTION_NONE) action = spec.action
                     setClassName(pkg, spec.activity)
-                    if (spec.romExtraKey != null) {
+                    if (ps3Folder != null) {
+                        putExtra(ps3Folder.first, ps3Folder.second)
+                    } else if (spec.romExtraKey != null && spec.romUriMode == RomUriMode.CONTENT) {
+                        // A read grant only covers data and clip data, so the URI goes in both places.
+                        val uri = romUriFor(spec.romUriMode, file)
+                        putExtra(spec.romExtraKey, uri.toString())
+                        clipData = ClipData.newRawUri(null, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    } else if (spec.romExtraKey != null) {
                         // ROM handed over as a plain path string — no Uri, nothing to expose.
                         putExtra(spec.romExtraKey, game.romPath)
                     } else {

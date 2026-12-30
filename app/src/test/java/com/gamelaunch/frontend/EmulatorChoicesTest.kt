@@ -41,7 +41,8 @@ class EmulatorChoicesTest {
     }
 
     @Test fun `RetroArch is offered only where it has a core`() {
-        assertEquals(listOf(dolphin), relevant("gc"))
+        assertEquals(dolphin, relevant("gc").first())
+        assertTrue(relevant("gc").none { it in retroArch })
         assertTrue(relevant("ps1").containsAll(retroArch))
     }
 
