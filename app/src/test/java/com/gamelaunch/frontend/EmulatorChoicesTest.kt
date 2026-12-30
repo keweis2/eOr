@@ -45,6 +45,14 @@ class EmulatorChoicesTest {
         assertTrue(relevant("ps1").containsAll(retroArch))
     }
 
+    @Test fun `ARMSX2 is offered for PS2 and picked before RetroArch`() {
+        val ps2 = catalog.emulatorPriority.getValue("ps2")
+        assertTrue(ps2.indexOf("com.armsx2") in 0 until ps2.indexOf(retroArch.first()))
+        assertEquals("com.armsx2", relevant("ps2", null, "com.armsx2").first())
+        // Its intent filters only accept a typed intent.
+        assertEquals("application/octet-stream", catalog.launchSpecs.getValue("com.armsx2").mimeType)
+    }
+
     @Test fun `relevant and others together are the full list, without repeats`() {
         val all = known(dolphin)
         catalog.platforms.forEach { platform ->

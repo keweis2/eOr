@@ -22,6 +22,7 @@ object BuiltInEmulators {
         KnownEmulator("xyz.aethersx2.android",              "NetherSX2 / AetherSX2 (PS2)"),  // shared package id
         KnownEmulator("xyz.trizle.nethersx2",               "NetherSX2 (PS2)"),
         KnownEmulator("net.play.ptmk.ps2",                  "AetherSX2 (PS2)"),
+        KnownEmulator("com.armsx2",                         "ARMSX2 (PS2)"),
         KnownEmulator("com.chuckstation.chuckstation3",     "ChuckStation3 (PS3)"),
         KnownEmulator("org.ppsspp.ppssppgold",              "PPSSPP Gold (PSP)"),
         KnownEmulator("org.ppsspp.ppsspp",                  "PPSSPP (PSP)"),
@@ -88,7 +89,7 @@ object BuiltInEmulators {
         "3ds"       to listOf("org.azahar_emu.azahar", "org.citra.emu", "com.weihuoya.citra", "org.citra_emu.citra", "com.retroarch.aarch64", "org.libretro.retroarch"),
         "switch"    to listOf("dev.eden.eden_emulator", "dev.eden.emulator", "org.sudachi.sudachi_emu", "org.yuzu.yuzu_emu"),
         "ps1"       to listOf("com.github.stenzek.duckstation", "com.retroarch.aarch64", "org.libretro.retroarch"),
-        "ps2"       to listOf("xyz.aethersx2.android", "xyz.trizle.nethersx2", "net.play.ptmk.ps2", "com.retroarch.aarch64", "org.libretro.retroarch"),
+        "ps2"       to listOf("xyz.aethersx2.android", "xyz.trizle.nethersx2", "net.play.ptmk.ps2", "com.armsx2", "com.retroarch.aarch64", "org.libretro.retroarch"),
         "ps3"       to listOf("com.chuckstation.chuckstation3"),
         "psp"       to listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp", "com.retroarch.aarch64", "org.libretro.retroarch"),
         "dc"        to listOf("io.recompiled.redream", "com.flycast.emulator", "com.reicast.emulator", "com.retroarch.aarch64", "org.libretro.retroarch"),
@@ -129,6 +130,10 @@ object BuiltInEmulators {
         "net.play.ptmk.ps2" to
             LaunchSpec("xyz.aethersx2.android.EmulationActivity",
                        romExtraKey = "bootPath", action = LaunchSpec.ACTION_MAIN),
+        // PS2 — ARMSX2 reads getData(). Its intent filters need a MIME type, so an untyped VIEW intent
+        // only opens its game list. Verified with ARMSX2 3.0.6 on the Anbernic RG DDS.
+        "com.armsx2" to
+            LaunchSpec("com.armsx2.MainActivity", mimeType = "application/octet-stream"),
         // PS3 — ChuckStation 3 NativeActivity shim
         "com.chuckstation.chuckstation3" to
             LaunchSpec("com.chuckstation.chuckstation3.MainActivity"),

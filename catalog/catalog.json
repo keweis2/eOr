@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 8,
+  "revision": 9,
   "minAppVersionCode": 48,
   "platforms": [
     {
@@ -211,6 +211,7 @@
         "xyz.aethersx2.android",
         "xyz.trizle.nethersx2",
         "net.play.ptmk.ps2",
+        "com.armsx2",
         "com.retroarch.aarch64",
         "org.libretro.retroarch"
       ]
@@ -3213,6 +3214,15 @@
         "activity": "xyz.aethersx2.android.EmulationActivity",
         "action": "MAIN",
         "romExtraKey": "bootPath"
+      }
+    },
+    {
+      "packageName": "com.armsx2",
+      "displayName": "ARMSX2 (PS2)",
+      "launch": {
+        "activity": "com.armsx2.MainActivity",
+        "action": "VIEW",
+        "mimeType": "application/octet-stream"
       }
     },
     {
