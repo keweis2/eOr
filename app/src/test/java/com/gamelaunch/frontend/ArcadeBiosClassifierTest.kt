@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.zip.GZIPInputStream
 
 class ArcadeBiosClassifierTest {
 
@@ -31,8 +30,8 @@ class ArcadeBiosClassifierTest {
 
     /** Checks every hidden name against the ~18k real titles eOr ships. */
     @Test fun `hides nothing that the name table knows as a game`() {
-        val table = File("src/main/assets/arcade_names.tsv.gz")
-        val hidden = GZIPInputStream(table.inputStream()).bufferedReader().readLines()
+        val table = File("src/main/assets/arcade_names.tsv")
+        val hidden = table.readLines()
             .map { it.substringBefore('\t') to it.substringAfter('\t') }
             .filter { (set, _) -> isBios("$set.zip", "mame") }
         assertTrue(hidden.isNotEmpty())

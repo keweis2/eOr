@@ -1,8 +1,8 @@
 package com.gamelaunch.frontend.domain.platform
 
 import android.content.Context
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.zip.GZIPInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,8 +15,9 @@ import javax.inject.Singleton
  * short-name → title table (FinalBurn Neo + MAME, sourced from the libretro-database DATs) so the
  * library shows readable names offline, before — or without — a ScreenScraper metadata scrape.
  *
- * The table (~18k entries) is loaded lazily from a gzipped asset on first lookup and cached for the
- * process lifetime.
+ * The table (~18k entries) is loaded lazily on first lookup and cached for the process lifetime. The
+ * asset must not be gzipped: the Android build unpacks .gz assets and drops the ".gz" from their name,
+ * so opening it by its source name fails on a device. The APK compresses it anyway.
  */
 @Singleton
 class ArcadeNameResolver @Inject constructor(
@@ -48,8 +49,8 @@ class ArcadeNameResolver @Inject constructor(
 
     private fun load(): Map<String, String> = runCatching {
         val map = HashMap<String, String>(20_000)
-        context.assets.open(ASSET_NAME).use { raw ->
-            GZIPInputStream(raw).bufferedReader().forEachLine { line ->
+        context.assets.open(ASSET_NAME).bufferedReader().use { reader ->
+            reader.forEachLine { line ->
                 val tab = line.indexOf('\t')
                 if (tab > 0 && tab < line.length - 1) {
                     map[line.substring(0, tab)] = line.substring(tab + 1)
@@ -57,10 +58,10 @@ class ArcadeNameResolver @Inject constructor(
             }
         }
         map
-    }.getOrDefault(emptyMap())
+    }.onFailure { Log.e("ArcadeNames", "Can't read the arcade names", it) }.getOrDefault(emptyMap())
 
-    private companion object {
-        const val ASSET_NAME = "arcade_names.tsv.gz"
+    companion object {
+        private const val ASSET_NAME = "arcade_names.tsv"
 
         // Platforms whose ROM archives are named after MAME/FBNeo romset ids. Mirrors the arcade
         // entries in PlatformDefinitions.

@@ -167,6 +167,28 @@ class ScanRomsUseCase @Inject constructor(
             }
     }
 
+    /**
+     * Gives arcade games that still show their romset short name ("afighter") their real title.
+     * A scrape doesn't always do that: it skips complete games, and a game that only got artwork
+     * keeps the title it had. Titles that came from a scrape stay as they are.
+     */
+    suspend fun nameArcadeGames() = withContext(Dispatchers.IO) {
+        ArcadeNameResolver.ARCADE_PLATFORM_IDS.forEach { platformId ->
+            gameRepository.getGamesByPlatform(platformId).first()
+                .filter { it.title == titleFromFileName(it.romFilename) }
+                .forEach { game ->
+                    val name = arcadeNameResolver.resolve(platformId, game.romFilename)
+                    if (name != null && name != game.title) gameRepository.renameGame(game.id, name)
+                }
+        }
+    }
+
+    private fun titleFromFileName(fileName: String): String =
+        fileName.substringBeforeLast(".")
+            .replace(Regex("\\(.*?\\)"), "")
+            .replace(Regex("\\[.*?]"), "")
+            .trim()
+
     operator fun invoke(rootPath: String): Flow<ScanProgress> = flow {
         // Refresh the prod.keys search once per scan. The locator memoises its (expensive) storage
         // walk so it runs once for the whole scan rather than once per NSP; invalidating here keeps
@@ -194,10 +216,7 @@ class ScanRomsUseCase @Inject constructor(
             // to the real game title ("Action Fighter") when we know it; otherwise fall back to the
             // cleaned filename like every other platform.
             val arcadeName = arcadeNameResolver.resolve(platform.id, file.name)
-            val fallbackTitle = file.nameWithoutExtension
-                .replace(Regex("\\(.*?\\)"), "")
-                .replace(Regex("\\[.*?]"), "")
-                .trim()
+            val fallbackTitle = titleFromFileName(file.name)
             val title = arcadeName ?: fallbackTitle
 
             val game = Game(
@@ -227,9 +246,8 @@ class ScanRomsUseCase @Inject constructor(
                     }
                 }
                 // Backfill arcade titles for games added before we had the name table — but only when
-                // the entry still shows its raw romset short name and hasn't been scraped or renamed,
-                // so we never clobber a scraped title or a user's manual edit.
-                if (existing != null && arcadeName != null && !existing.isScraped &&
+                // the entry still shows its raw romset short name, so we never clobber a scraped title.
+                if (existing != null && arcadeName != null &&
                     existing.title == fallbackTitle && existing.title != arcadeName
                 ) {
                     gameRepository.renameGame(existing.id, arcadeName)
