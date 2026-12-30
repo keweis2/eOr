@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -234,14 +233,9 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
                                 .scale(TOP_ART_SCALE),
                         )
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            val sectionIcon = sectionIcon(state.idleSection)
-                            if (sectionIcon != null) {
-                                Icon(
-                                    sectionIcon,
-                                    contentDescription = null,
-                                    tint = if (darkMode) Color.White else Color.Black,
-                                    modifier = Modifier.fillMaxSize(0.34f),
-                                )
+                            val help = sectionHelp(state.idleSection)
+                            if (help != null) {
+                                SettingsHelpPanel(help)
                             } else {
                                 BrandPlaceholder()
                             }
@@ -406,17 +400,22 @@ private fun marqueeImage(media: GameMedia?): String? {
 }
 
 /**
- * The icon mirroring a non-game home tab on the top panel — matched to the bottom screen's tab bar
- * (see HomeScreen's tabSpecs). [TopScreenSection.BRANDING] returns null so the neutral brand
+ * What the top panel shows for a home tab without a picture of its own: the tab's icon, drawn and
+ * explained the way Settings does it. [TopScreenSection.BRANDING] returns null so the neutral brand
  * placeholder is shown instead.
  */
-private fun sectionIcon(section: TopScreenSection): ImageVector? = when (section) {
-    TopScreenSection.FAVORITES        -> Icons.Default.Favorite
-    TopScreenSection.RECENTLY_PLAYED  -> Icons.Default.History
-    TopScreenSection.APPS             -> Icons.Default.Apps
-    TopScreenSection.RETROACHIEVEMENTS -> Icons.Default.EmojiEvents
-    TopScreenSection.FRIENDS          -> Icons.Default.Group
-    TopScreenSection.BRANDING         -> null
+internal fun sectionHelp(section: TopScreenSection): SettingsHelp? = when (section) {
+    TopScreenSection.FAVORITES ->
+        SettingsHelp(Icons.Default.Favorite, "Favorites", "The games you love most, all in one place.")
+    TopScreenSection.RECENTLY_PLAYED ->
+        SettingsHelp(Icons.Default.History, "Recent", "Pick up where you left off.")
+    TopScreenSection.APPS ->
+        SettingsHelp(Icons.Default.Apps, "Apps", "Everything else on your device, ready to open.")
+    TopScreenSection.RETROACHIEVEMENTS ->
+        SettingsHelp(Icons.Default.EmojiEvents, "Achievements", "Your points and trophies from RetroAchievements.")
+    TopScreenSection.FRIENDS ->
+        SettingsHelp(Icons.Default.Group, "Friends", "See what your friends are playing.")
+    TopScreenSection.BRANDING -> null
 }
 
 @Composable
