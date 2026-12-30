@@ -79,7 +79,7 @@ fun AppsContent(
     // One color for every card, the same as the system cards.
     val colors = cardSoftColors()
     // Room for a name of two lines on every card, so all cards are the same size.
-    val nameStyle = MaterialTheme.typography.labelMedium
+    val nameStyle = MaterialTheme.typography.labelMedium.let { it.copy(lineHeight = it.fontSize * 1.35f) }
     val cardHeight = with(LocalDensity.current) { nameStyle.lineHeight.toDp() } * 2 + 84.dp
 
     LazyVerticalGrid(
