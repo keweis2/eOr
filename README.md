@@ -22,7 +22,7 @@
 - 🎨 **Looks the part**: a fan of box art above soft, rounded system cards that take their color from your background. Game pages and their Play button match the cover. There are gentle menu sounds, a small buzz on Play, and a welcome-back card with your play time, and each can be turned off.
 - 🖌️ **Make it yours**: choose light or dark, pick one of 8 built-in themes, get more from the online gallery, or build your own with a background photo.
 - 🖼️ **Art that fills itself in**: covers, screenshots, logos and video previews from [ScreenScraper.fr](https://www.screenscraper.fr), with **libretro thumbnails** and **LaunchBox** as no-account options. Steam games get theirs straight from **Steam**, and **SteamGridDB** can fill gaps. It keeps going in the background while you play, and skips what's already there. Have an ES-DE library? eOr can use its artwork as it is. Wrong pictures in one system? Press **Select** in its game list and choose **Replace artwork**.
-- 🎮 **Plays (almost) everything**: over **100 systems**, from the Atari 2600 to modern consoles. eOr finds your installed emulators, picks one for each system, and starts most games directly.
+- 🎮 **Plays (almost) everything**: over **100 systems**, from early classics to modern ones. eOr finds your installed emulators, picks one for each system, and starts most games directly.
 - 🔎 **Find any game**: press **X** or tap the magnifier to search your whole library.
 - 🕹️ **Built for a controller**: every page works with the D-pad, a slim row shows what the buttons do, and eOr remembers your place as you move around. Touch works everywhere too.
 - 📺 **Two screens**: on dual-screen handhelds, the menu goes on one screen and floating game artwork on the other. While you play, the free screen can show the game, a session timer and your total play time. It's detected automatically.
@@ -58,9 +58,9 @@
 
 ## Supported Systems
 
-If you grew up with it, eOr probably supports it. It knows **over 100 systems**: 8-bit and 16-bit classics, handhelds, home computers, arcade boards and HD consoles. Put your games in a folder for each system, such as `SNES` or `PS1`, and eOr sorts them by itself.
+If you grew up with it, eOr probably supports it. It knows **over 100 systems**: 8-bit and 16-bit classics, handhelds, home computers, arcade boards and HD consoles. Put your games in a folder for each system, and eOr sorts them by itself.
 
-The [list of systems and emulators](catalog/catalog.json) updates by itself, so new ones can arrive without an app update.
+The [list of systems and emulators](catalog/catalog.json) shows the folder names eOr knows (`folderNames`). It updates by itself, so new ones can arrive without an app update.
 
 ---
 
@@ -77,7 +77,7 @@ Most emulators start your game directly, and a few only open the app. We haven't
 Get the latest version from the **[Releases page](https://github.com/keweis2/eOr/releases/latest)**. There are two builds:
 
 - **Full** is right for most devices.
-- **Lite** has less movement and is made for low-power devices like the Anbernic RG DS.
+- **Lite** has less movement and is made for low-power devices.
 
 You can install a new version over the old one, and switch between full and lite. Your library, favorites and settings stay.
 
@@ -99,7 +99,7 @@ On first launch **Otto**, the eOr donkey, walks you through a short setup. Every
 None of these are required to get through setup, but having them ready means your library is playable the moment setup finishes:
 
 - **Install the emulators you want to play in.** RetroArch covers most systems. Add standalone apps like Dolphin, PPSSPP or DuckStation for the systems you care about. You can also install them afterwards.
-- **Gather your games.** Copy them to the device or its SD card, with one folder per system, such as `ROMs/SNES/` and `ROMs/PS1/`.
+- **Gather your games.** Copy them to the device or its SD card, with one folder per system inside a `ROMs` folder.
 - **Create a free [ScreenScraper.fr](https://www.screenscraper.fr) account.** It gives the best box art and videos. Without one, eOr uses libretro thumbnails and LaunchBox.
 
 ### The guided walkthrough
@@ -108,7 +108,7 @@ None of these are required to get through setup, but having them ready means you
 
 2. **File access.** Android asks whether eOr may look at your files, so it can find your games.
 
-3. **Find your games.** eOr searches your storage and shows what it found. Confirm with **Yes, that's them!**, pick another folder, or let eOr create an empty `ROMs` folder. Inside it, add a folder for each system you play, like `SNES` or `PS1`.
+3. **Find your games.** eOr searches your storage and shows what it found. Confirm with **Yes, that's them!**, pick another folder, or let eOr create an empty `ROMs` folder. Inside it, add a folder for each system you play.
 
 4. **Artwork.** Use artwork you already have (eOr finds ES-DE by itself), let eOr download it, or skip this for now. You can add your ScreenScraper account here.
 
@@ -121,7 +121,7 @@ None of these are required to get through setup, but having them ready means you
 ### After setup
 
 - **Added more games?** eOr looks for new ones when it starts. You can also go to **Settings › Games › Look for new games**, and then **Settings › Artwork › Get missing artwork**.
-- **Want another emulator?** Go to **Settings › Emulators › Emulator for each system**. For RetroArch you can also set the core file there, such as `snes9x_libretro.so`.
+- **Want another emulator?** Go to **Settings › Emulators › Emulator for each system**. For RetroArch you can also set the core file there.
 - **Adding ScreenScraper later?** Sign in under **Settings › Artwork › ScreenScraper**.
 - **Playing PC games?** **Settings › Games › PC games** explains the setup for DroidDeck, GameNative and others.
 
@@ -181,7 +181,7 @@ documented in [the renderer README](app/src/main/rust/three_ds_banner/README.md)
 ## Credits
 ### Open Source Buddies
 
-- Most system icons are from **[retro-game-console-icons](https://github.com/KyleBing/retro-game-console-icons)** by [KyleBing](https://github.com/KyleBing), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some are trimmed, and Game Boy Color is recolored. Thank you! The icons the pack doesn't cover are [drawn for eOr](tools/system-icons) in the same style.
+- Most system icons are from **[retro-game-console-icons](https://github.com/KyleBing/retro-game-console-icons)** by [KyleBing](https://github.com/KyleBing), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some are trimmed, and one is recolored. Thank you! The icons the pack doesn't cover are [drawn for eOr](tools/system-icons) in the same style.
 - eOr's lettering is **[Nunito](https://github.com/googlefonts/nunito)** by The Nunito Project Authors, licensed under the [SIL Open Font License 1.1](app/src/main/assets/licenses/Nunito-OFL.txt).
 
 ### Services & integrations
@@ -197,8 +197,8 @@ eOr builds on the work of these projects and communities:
 
 Thanks to everyone who has helped improve eOr:
 
-- **[@aarvsn](https://github.com/aarvsn)** — database cleanup, emulator-mapping, and scanner fixes ([#41](https://github.com/keweis2/eOr/pull/41)); **Xbox 360 (Xenia) integration** ([#56](https://github.com/keweis2/eOr/pull/56))
-- **[@picodspi](https://github.com/picodspi)** — **Eden support** — FileProvider content-URI launching plus update/DLC/firmware scan filtering ([#68](https://github.com/keweis2/eOr/pull/68)); **NSP artwork** — extract and import artwork embedded in Switch NSP files ([#72](https://github.com/keweis2/eOr/pull/72)); **Home-launcher mode** — run eOr as the device home app, with Home returning to the library ([#76](https://github.com/keweis2/eOr/pull/76)); **Locked Mode** — PIN-protected kiosk mode with an app allowlist and per-game availability ([#79](https://github.com/keweis2/eOr/pull/79)); **3DS icons and banners** from the game files ([#166](https://github.com/keweis2/eOr/pull/166)); **simpler builds and contributor setup** ([#169](https://github.com/keweis2/eOr/pull/169)); **Azahar support** ([#170](https://github.com/keweis2/eOr/pull/170)); the **dual-screen experience** ([#172](https://github.com/keweis2/eOr/pull/172))
+- **[@aarvsn](https://github.com/aarvsn)** — database cleanup, emulator-mapping, and scanner fixes ([#41](https://github.com/keweis2/eOr/pull/41)); **Xenia integration** ([#56](https://github.com/keweis2/eOr/pull/56))
+- **[@picodspi](https://github.com/picodspi)** — **Eden support** — FileProvider content-URI launching plus update/DLC/firmware scan filtering ([#68](https://github.com/keweis2/eOr/pull/68)); **Embedded artwork** — extract and import artwork stored inside game files ([#72](https://github.com/keweis2/eOr/pull/72)); **Home-launcher mode** — run eOr as the device home app, with Home returning to the library ([#76](https://github.com/keweis2/eOr/pull/76)); **Locked Mode** — PIN-protected kiosk mode with an app allowlist and per-game availability ([#79](https://github.com/keweis2/eOr/pull/79)); **icons and banners** made from the game files ([#166](https://github.com/keweis2/eOr/pull/166)); **simpler builds and contributor setup** ([#169](https://github.com/keweis2/eOr/pull/169)); **Azahar support** ([#170](https://github.com/keweis2/eOr/pull/170)); the **dual-screen experience** ([#172](https://github.com/keweis2/eOr/pull/172))
 
 ### Supporters
 
