@@ -62,7 +62,10 @@ object PlatformDefinitions {
         ),
         Platform(
             id = "ps2", displayName = "PlayStation 2", scraperSystemId = 58,
-            extensions = listOf(".iso", ".chd", ".cso"),
+            // CD games come as .bin with a .cue. PS2 emulators open the .bin and refuse the .cue, so
+            // the .bin is the game here (see ScanRomsUseCase). Not in catalog.json on purpose:
+            // older app versions would list BIOS files and still hide these games.
+            extensions = listOf(".iso", ".chd", ".cso", ".bin"),
             folderNames = listOf("PS2", "ps2", "PlayStation 2", "PlayStation2"),
             defaultCoreForRetroArch = "pcsx2_libretro.so"
         ),

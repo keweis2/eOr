@@ -77,7 +77,13 @@ class ScanRomsUseCase @Inject constructor(
         romFiles.forEach { file ->
             val ext = file.extension.lowercase()
             if (ext == "cue") {
-                parseCueReferencedFiles(file).forEach { refFile ->
+                val tracks = parseCueReferencedFiles(file)
+                // Normally the .cue is listed and stands for its tracks. PS2 emulators can't open a
+                // .cue, so there the first track, which holds the game, is listed instead.
+                val firstTrack = tracks.firstOrNull()
+                val listsFirstTrack = firstTrack != null &&
+                    platformDetector.detect(firstTrack, firstTrack.parentFile?.name ?: "")?.id == "ps2"
+                tracks.drop(if (listsFirstTrack) 1 else 0).forEach { refFile ->
                     referencedPaths.add(getNormalizedPath(refFile))
                 }
             } else if (ext == "m3u") {
