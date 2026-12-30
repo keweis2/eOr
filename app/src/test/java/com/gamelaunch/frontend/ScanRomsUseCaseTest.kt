@@ -29,6 +29,7 @@ import org.mockito.kotlin.whenever
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import java.io.File
 
 class ScanRomsUseCaseTest {
@@ -590,6 +591,34 @@ class ScanRomsUseCaseTest {
         useCase(tmpFolder.root.absolutePath).toList()
 
         verify(gameRepository).renameGame(7L, "Action Fighter")
+    }
+
+    @Test fun `arcade games that still show their short name get their title, also after a scrape`() = runTest {
+        fun game(id: Long, title: String, file: String, scraped: Boolean) = Game(
+            id = id, title = title, romPath = "/r/$file", romFilename = file, platformId = "mame", isScraped = scraped
+        )
+        whenever(gameRepository.getGamesByPlatform(any(), any())).thenReturn(flowOf(emptyList()))
+        whenever(gameRepository.getGamesByPlatform("mame")).thenReturn(
+            flowOf(
+                listOf(
+                    game(1, "afighter", "afighter.zip", scraped = false),
+                    game(2, "aburner2", "aburner2.zip", scraped = true),
+                    game(3, "Altered Beast (scraped)", "altbeast.zip", scraped = true),
+                    game(4, "005", "005.zip", scraped = true),
+                    game(5, "unknown", "unknown.zip", scraped = true)
+                )
+            )
+        )
+        mapOf(
+            "afighter.zip" to "Action Fighter", "aburner2.zip" to "After Burner II",
+            "altbeast.zip" to "Altered Beast", "005.zip" to "005"
+        ).forEach { (file, name) -> whenever(arcadeNameResolver.resolve("mame", file)).thenReturn(name) }
+
+        useCase.nameArcadeGames()
+
+        verify(gameRepository).renameGame(1, "Action Fighter")
+        verify(gameRepository).renameGame(2, "After Burner II")
+        verify(gameRepository, times(2)).renameGame(any(), any())
     }
 
     @Test fun `does not rename a scraped arcade entry`() = runTest {
