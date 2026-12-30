@@ -16,6 +16,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,6 +29,8 @@ import com.gamelaunch.frontend.ui.lockedmode.LockedModeAppsScreen
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeGamesScreen
 import com.gamelaunch.frontend.ui.lockedmode.LockedModeViewModel
 import com.gamelaunch.frontend.ui.perf.LocalReduceMotion
+import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
+import com.gamelaunch.frontend.ui.screen.detail.ART_WASH_FADE_MS
 import com.gamelaunch.frontend.ui.screen.detail.GameDetailScreen
 import com.gamelaunch.frontend.ui.screen.friends.FriendsViewModel
 import com.gamelaunch.frontend.ui.screen.home.HomeRoute
@@ -81,6 +84,8 @@ import com.gamelaunch.frontend.ui.screen.settings.TwoScreensSettings
 import com.gamelaunch.frontend.ui.screen.settings.WebTransferSettingsScreen
 import com.gamelaunch.frontend.ui.screen.settings.WhatToDownloadSettings
 
+private val NavBackStackEntry.isGamePage get() = destination.route == Screen.GameDetail.route
+
 /**
  * Go back one screen, or fall back to Home when there's nothing to pop.
  *
@@ -125,6 +130,7 @@ fun AppNavGraph(
     val canAccessProtectedRoutes = lockedModeState != null && !isLocked
 
     val reduceMotion = LocalReduceMotion.current
+    val twoScreens = LocalDualScreenActive.current
     val chooseEmulator: (String) -> Unit = { platformId ->
         if (canAccessProtectedRoutes) {
             navController.navigate(Screen.EmulatorConfig.route(platformId)) { launchSingleTop = true }
@@ -154,7 +160,11 @@ fun AppNavGraph(
             }
         }
 
-        composable(Screen.Home.route) {
+        composable(
+            Screen.Home.route,
+            exitTransition = { if (twoScreens && targetState.isGamePage) fadeOut(tween(ART_WASH_FADE_MS)) else null },
+            popEnterTransition = { if (twoScreens && initialState.isGamePage) fadeIn(tween(ART_WASH_FADE_MS)) else null },
+        ) {
             HomeRoute(
                 onGameClick = { gameId ->
                     navController.navigate(Screen.GameDetail.route(gameId)) { launchSingleTop = true }
@@ -183,13 +193,17 @@ fun AppNavGraph(
 
         composable(
             route = Screen.GameDetail.route,
-            arguments = listOf(navArgument(Screen.GameDetail.ARG_GAME_ID) { type = NavType.LongType })
+            arguments = listOf(navArgument(Screen.GameDetail.ARG_GAME_ID) { type = NavType.LongType }),
+            // With two screens, open and close as quickly as the colors fade on the artwork screen.
+            enterTransition = { if (twoScreens) fadeIn(tween(ART_WASH_FADE_MS)) else null },
+            popExitTransition = { if (twoScreens) fadeOut(tween(ART_WASH_FADE_MS)) else null },
         ) {
             GameDetailScreen(
                 onBack = { navController.backOrHome() },
                 isLocked = isLocked,
                 onChooseEmulator = chooseEmulator,
                 onStateObserved = screenObserver?.let { it::onDetailState },
+                onWashObserved = screenObserver?.let { it::onDetailWash },
             )
         }
 

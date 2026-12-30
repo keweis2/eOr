@@ -5,6 +5,7 @@ import com.gamelaunch.frontend.ui.navigation.ScreenStateObserver
 import com.gamelaunch.frontend.ui.screen.home.HomeUiState
 import com.gamelaunch.frontend.ui.screen.home.TopTab
 import com.gamelaunch.frontend.ui.screen.home.artworkGame
+import com.gamelaunch.frontend.ui.screen.detail.ArtWash
 import com.gamelaunch.frontend.ui.screen.detail.GameDetailUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,7 @@ data class DualScreenDisplayState(
     val detailGameId: Long? = null,
     val library: ArtworkUiState = ArtworkUiState(),
     val detail: ArtworkUiState? = null,
+    val wash: ArtWash? = null,
     val externalAppSessionActive: Boolean = false,
     val artwork: ArtworkUiState = ArtworkUiState(),
     val settingsActive: Boolean = false,
@@ -33,7 +35,9 @@ class DualScreenCoordinator(private val bus: ArtworkBus) : ScreenStateObserver {
     fun onDestination(route: String?, gameId: Long? = null, settingsActive: Boolean = false) {
         val old = mutableState.value
         update(old.copy(route = route, detailGameId = gameId, settingsActive = settingsActive,
-            detail = old.detail.takeIf { old.route == route && old.detailGameId == gameId }))
+            detail = old.detail.takeIf { old.route == route && old.detailGameId == gameId },
+            // Straight to another game: keep the colors until that game's own are ready.
+            wash = old.wash.takeIf { route == Screen.GameDetail.route }))
     }
 
     fun onImagePreference(image: TopScreenImage) = update(mutableState.value.copy(imagePreference = image))
@@ -87,6 +91,13 @@ class DualScreenCoordinator(private val bus: ArtworkBus) : ScreenStateObserver {
         )))
     }
 
+    override fun onDetailWash(gameId: Long, wash: ArtWash?) {
+        val current = mutableState.value
+        // A page that is still fading out must not color the screen again.
+        if (current.route != Screen.GameDetail.route || current.detailGameId != gameId) return
+        update(current.copy(wash = wash))
+    }
+
     private fun update(next: DualScreenDisplayState) {
         if (disposed) return
         val art = when (next.route) {
@@ -94,7 +105,7 @@ class DualScreenCoordinator(private val bus: ArtworkBus) : ScreenStateObserver {
             Screen.GameDetail.route -> next.detailArtwork().copy(topImageType = next.imagePreference)
             else -> ArtworkUiState()
         }
-        val visible = art.copy(topImageType = next.imagePreference, shouldPlayVideo = art.shouldPlayVideo && !next.externalAppSessionActive)
+        val visible = art.copy(topImageType = next.imagePreference, wash = next.wash, shouldPlayVideo = art.shouldPlayVideo && !next.externalAppSessionActive)
         mutableState.value = next.copy(artwork = visible)
         bus.publish(visible)
         bus.setSettingsActive(next.settingsActive)

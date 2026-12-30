@@ -6,7 +6,9 @@ import com.gamelaunch.frontend.ui.dualscreen.*
 import com.gamelaunch.frontend.ui.navigation.Screen
 import com.gamelaunch.frontend.ui.screen.home.TopTab
 import com.gamelaunch.frontend.ui.screen.home.HomeUiState
+import com.gamelaunch.frontend.ui.screen.detail.ArtWash
 import com.gamelaunch.frontend.ui.screen.detail.GameDetailUiState
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.*
 import org.junit.Test
 import kotlinx.coroutines.CoroutineStart
@@ -23,6 +25,39 @@ class DualScreenCoordinatorTest {
     private fun home(id: Long) = coordinator.onHomeState(HomeUiState(
         games = listOf(game(id)), gameViewActive = true, selectedGameMedia = GameMedia(gameId = id)))
     private fun detail(id: Long) = coordinator.onDetailState(GameDetailUiState(game = game(id)))
+
+    private val red = ArtWash(Color.Red, Color.Red, Color.Red)
+    private val blue = ArtWash(Color.Blue, Color.Blue, Color.Blue)
+
+    @Test fun `a game's colors show only while its page is open`() {
+        coordinator.onDestination(Screen.Home.route)
+        home(1)
+        coordinator.onDestination(Screen.GameDetail.route, 1)
+        assertNull(bus.state.value.wash)
+        coordinator.onDetailWash(1, red)
+        detail(1)
+        assertEquals(red, bus.state.value.wash)
+        coordinator.onDestination(Screen.Home.route)
+        assertNull(bus.state.value.wash)
+        // The page is still fading out and reports late.
+        coordinator.onDetailWash(1, red)
+        assertNull(bus.state.value.wash)
+    }
+
+    @Test fun `moving to another game keeps the colors until the new ones are ready`() {
+        coordinator.onDestination(Screen.GameDetail.route, 1)
+        coordinator.onDetailWash(1, red)
+        coordinator.onDestination(Screen.GameDetail.route, 2)
+        assertEquals(red, bus.state.value.wash)
+        coordinator.onDetailWash(1, null)
+        assertEquals(red, bus.state.value.wash)
+        coordinator.onDetailWash(2, blue)
+        assertEquals(blue, bus.state.value.wash)
+        // A cover without any real color goes back to the app's own background.
+        coordinator.onDestination(Screen.GameDetail.route, 3)
+        coordinator.onDetailWash(3, null)
+        assertNull(bus.state.value.wash)
+    }
 
     @Test fun `disposing outgoing menu cannot clear replacement artwork`() {
         coordinator.onDestination(SettingsCategory.HOME.route, settingsActive = true)

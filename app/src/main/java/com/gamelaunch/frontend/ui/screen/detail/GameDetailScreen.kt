@@ -73,7 +73,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
@@ -140,7 +139,9 @@ fun GameDetailScreen(
     isLocked: Boolean = false,
     onChooseEmulator: (platformId: String) -> Unit = {},
     viewModel: GameDetailViewModel = hiltViewModel(),
-    onStateObserved: ((GameDetailUiState) -> Unit)? = null
+    onStateObserved: ((GameDetailUiState) -> Unit)? = null,
+    /** The colors behind the page once the cover has been read; null when it keeps the app's own. */
+    onWashObserved: ((gameId: Long, wash: ArtWash?) -> Unit)? = null,
 ) {
     val state          by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state, onStateObserved) { onStateObserved?.invoke(state) }
@@ -171,13 +172,20 @@ fun GameDetailScreen(
     // Carry the branded background through to detail, blurred & faded so it stays subtle.
     AmbientBackground(Modifier.fillMaxSize(), patternSubdued = true) {
     // Then wash the page in the cover's own colors.
-    val artColors = rememberBoxArtColors(
+    val coverColors = rememberBoxArtColors(
         art = state.media?.let { it.boxArtLocalPath ?: it.boxArtRemoteUrl },
         dark = LocalDarkMode.current,
     )
+    val artColors = coverColors.colors
     // Someone who picked a photo background keeps it; only the buttons and text take the colors.
     val photoPage = LocalThemeWallpaper.current != null
     if (!photoPage) BoxArtWash(artColors)
+    val gameId = state.game?.id
+    val wash = artColors?.wash.takeIf { !photoPage }
+    val washReady = !state.isLoading && coverColors.ready
+    LaunchedEffect(gameId, wash, washReady, onWashObserved) {
+        if (gameId != null && washReady) onWashObserved?.invoke(gameId, wash)
+    }
     val pageColors = tabSoftColors(patternSubdued = true)
     val softColors = remember(pageColors, artColors, photoPage) {
         if (photoPage || artColors == null) pageColors else softColors(artColors.background).copy(text = artColors.text)
@@ -552,24 +560,16 @@ fun GameDetailScreen(
 /** The soft wash behind the page: a pale base with a glow in two opposite corners. */
 @Composable
 private fun BoxArtWash(colors: BoxArtColors?) {
-    val visible by animateFloatAsState(if (colors != null) 1f else 0f, tween(300), label = "boxArtWash")
+    // With two screens, the artwork screen takes the same colors at the same moment.
+    val fadeMs = if (LocalDualScreenActive.current) ART_WASH_FADE_MS else 300
+    val visible by animateFloatAsState(if (colors != null) 1f else 0f, tween(fadeMs), label = "boxArtWash")
     if (colors == null) return
+    val wash = colors.wash
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = visible }
-            .drawBehind {
-                drawRect(colors.background)
-                fun glow(color: Color, x: Float, y: Float) = drawRect(
-                    Brush.radialGradient(
-                        listOf(color, color.copy(alpha = 0f)),
-                        center = Offset(size.width * x, size.height * y),
-                        radius = size.maxDimension * 0.6f,
-                    )
-                )
-                glow(colors.glowBottom, 0.95f, 0.95f)
-                glow(colors.glowTop, 0.08f, 0.10f)
-            }
+            .drawBehind { drawArtWash(wash) }
     )
 }
 
