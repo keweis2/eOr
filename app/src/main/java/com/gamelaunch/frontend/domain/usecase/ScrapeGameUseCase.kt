@@ -10,6 +10,7 @@ import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.model.ScraperConfig
 import com.gamelaunch.frontend.domain.model.boxArtIsGameIcon
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
+import com.gamelaunch.frontend.domain.platform.Ps3GameNames
 import com.gamelaunch.frontend.domain.repository.GameRepository
 import com.gamelaunch.frontend.domain.repository.MediaRepository
 import com.gamelaunch.frontend.domain.repository.MediaUploadType
@@ -252,6 +253,8 @@ class ScrapeGameUseCase @Inject constructor(
 
         scrapeSteamStore(game, config, replace)?.let { return it }
 
+        val lookupName = Ps3GameNames.scrapeFileName(game.platformId, game.romPath, game.romFilename, game.title)
+
         // ── ScreenScraper (default/preferred — requires user to have a free SS account) ──
         // Dev credentials (devid/devpassword) are compiled in from local.properties.
         // User credentials (ssid/sspassword) must be set in Settings.
@@ -260,7 +263,7 @@ class ScrapeGameUseCase @Inject constructor(
             val ssResult = scraperRepository.scrapeGame(
                 config   = config,
                 systemId = platform.scraperSystemId,
-                romName  = game.romFilename,
+                romName  = lookupName,
                 md5      = game.md5 ?: hashAndStore(game)
             )
 
@@ -315,7 +318,7 @@ class ScrapeGameUseCase @Inject constructor(
         // It contributes no metadata, so only bother when the user actually wants artwork.
         if (config.scrapeBoxArt || config.scrapeScreenshots) {
             val thumbs = runCatching {
-                libretroThumbnailScraper.fetch(game.romFilename, game.platformId)
+                libretroThumbnailScraper.fetch(lookupName, game.platformId)
             }.getOrNull()
 
             if (thumbs != null) {

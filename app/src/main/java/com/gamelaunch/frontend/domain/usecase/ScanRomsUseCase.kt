@@ -3,6 +3,7 @@ package com.gamelaunch.frontend.domain.usecase
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.platform.ArcadeNameResolver
 import com.gamelaunch.frontend.domain.platform.PlatformDetector
+import com.gamelaunch.frontend.domain.platform.Ps3GameNames
 import com.gamelaunch.frontend.domain.repository.GameRepository
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
 import com.gamelaunch.frontend.util.StorageUtils
@@ -174,20 +175,24 @@ class ScanRomsUseCase @Inject constructor(
     }
 
     /**
-     * Gives arcade games that still show their romset short name ("afighter") their real title.
+     * Gives games that still show a file name that says nothing their real title: arcade games
+     * ("afighter") and some PS3 games ("EBOOT").
      * A scrape doesn't always do that: it skips complete games, and a game that only got artwork
      * keeps the title it had. Titles that came from a scrape stay as they are.
      */
-    suspend fun nameArcadeGames() = withContext(Dispatchers.IO) {
-        ArcadeNameResolver.ARCADE_PLATFORM_IDS.forEach { platformId ->
+    suspend fun nameGamesShownByFileName() = withContext(Dispatchers.IO) {
+        (ArcadeNameResolver.ARCADE_PLATFORM_IDS + "ps3").forEach { platformId ->
             gameRepository.getGamesByPlatform(platformId).first()
                 .filter { it.title == titleFromFileName(it.romFilename) }
                 .forEach { game ->
-                    val name = arcadeNameResolver.resolve(platformId, game.romFilename)
+                    val name = realName(platformId, File(game.romPath))
                     if (name != null && name != game.title) gameRepository.renameGame(game.id, name)
                 }
         }
     }
+
+    private fun realName(platformId: String, file: File): String? =
+        arcadeNameResolver.resolve(platformId, file.name) ?: Ps3GameNames.resolve(platformId, file)
 
     private fun titleFromFileName(fileName: String): String =
         fileName.substringBeforeLast(".")
@@ -220,10 +225,10 @@ class ScanRomsUseCase @Inject constructor(
 
             // Arcade ROMs are named after their MAME/FBNeo romset id (e.g. "afighter"), so map that
             // to the real game title ("Action Fighter") when we know it; otherwise fall back to the
-            // cleaned filename like every other platform.
-            val arcadeName = arcadeNameResolver.resolve(platform.id, file.name)
+            // cleaned filename like every other platform. Some PS3 files need the same.
+            val realName = realName(platform.id, file)
             val fallbackTitle = titleFromFileName(file.name)
-            val title = arcadeName ?: fallbackTitle
+            val title = realName ?: fallbackTitle
 
             val game = Game(
                 title = title,
@@ -251,13 +256,13 @@ class ScanRomsUseCase @Inject constructor(
                         known
                     }
                 }
-                // Backfill arcade titles for games added before we had the name table — but only when
-                // the entry still shows its raw romset short name, so we never clobber a scraped title.
-                if (existing != null && arcadeName != null &&
-                    existing.title == fallbackTitle && existing.title != arcadeName
+                // Backfill real names for games added before we knew them — but only when the entry
+                // still shows its raw file name, so we never clobber a scraped title.
+                if (existing != null && realName != null &&
+                    existing.title == fallbackTitle && existing.title != realName
                 ) {
-                    gameRepository.renameGame(existing.id, arcadeName)
-                    existing.copy(title = arcadeName)
+                    gameRepository.renameGame(existing.id, realName)
+                    existing.copy(title = realName)
                 } else {
                     existing
                 }

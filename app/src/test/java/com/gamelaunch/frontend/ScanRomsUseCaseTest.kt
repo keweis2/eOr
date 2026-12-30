@@ -669,11 +669,40 @@ class ScanRomsUseCaseTest {
             "altbeast.zip" to "Altered Beast", "005.zip" to "005"
         ).forEach { (file, name) -> whenever(arcadeNameResolver.resolve("mame", file)).thenReturn(name) }
 
-        useCase.nameArcadeGames()
+        useCase.nameGamesShownByFileName()
 
         verify(gameRepository).renameGame(1, "Action Fighter")
         verify(gameRepository).renameGame(2, "After Burner II")
         verify(gameRepository, times(2)).renameGame(any(), any())
+    }
+
+    @Test fun `unpacked PS3 games are named after the game, also when already listed`() = runTest {
+        fun eboot(name: String) = File(tmpFolder.root, "ps3/$name/PS3_GAME/USRDIR/EBOOT.BIN")
+            .also { it.parentFile!!.mkdirs(); it.writeText("x") }
+        val new = eboot("Skate 3 (USA)")
+        val listed = eboot("Flower (Europe)")
+        fun stored(id: Long, title: String) = Game(
+            id = id, title = title, romPath = listed.absolutePath, romFilename = "EBOOT.BIN", platformId = "ps3"
+        )
+        whenever(gameRepository.insertGame(any())).thenAnswer {
+            if (it.getArgument<Game>(0).romPath == new.absolutePath) 1L else -1L
+        }
+        whenever(gameRepository.getGameByRomPath(listed.absolutePath)).thenReturn(stored(2, "EBOOT"))
+        whenever(gameRepository.deleteGamesNotInPaths(any())).thenReturn(0)
+
+        useCase(tmpFolder.root.absolutePath).toList()
+
+        val games = argumentCaptor<Game>()
+        verify(gameRepository, times(2)).insertGame(games.capture())
+        assertEquals("Skate 3", games.allValues.first { it.romPath == new.absolutePath }.title)
+        verify(gameRepository).renameGame(2, "Flower")
+
+        // Without a rescan: at launch, and only while the file name still shows.
+        whenever(gameRepository.getGamesByPlatform(any(), any())).thenReturn(flowOf(emptyList()))
+        whenever(gameRepository.getGamesByPlatform("ps3")).thenReturn(flowOf(listOf(stored(3, "EBOOT"), stored(4, "My name"))))
+        useCase.nameGamesShownByFileName()
+        verify(gameRepository).renameGame(3, "Flower")
+        verify(gameRepository, never()).renameGame(org.mockito.kotlin.eq(4L), any())
     }
 
     @Test fun `does not rename a scraped arcade entry`() = runTest {

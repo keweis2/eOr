@@ -28,7 +28,7 @@ class LaunchLibraryScanner @Inject constructor(
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning
 
-    private var arcadeGamesNamed = false
+    private var gamesNamed = false
 
     /**
      * Run one library refresh. The foreground lifecycle owner calls this sequentially, so this
@@ -39,8 +39,8 @@ class LaunchLibraryScanner @Inject constructor(
         if (settingsRepository.isFirstLaunch.first()) return
 
         // Once per launch is enough: a game that's added later gets its name in the scan.
-        if (!arcadeGamesNamed) {
-            arcadeGamesNamed = runCatching { scanRomsUseCase.nameArcadeGames() }.isSuccess
+        if (!gamesNamed) {
+            gamesNamed = runCatching { scanRomsUseCase.nameGamesShownByFileName() }.isSuccess
         }
 
         // Android + Steam: cheap and idempotent — refresh quietly to catch new installs / entries.
