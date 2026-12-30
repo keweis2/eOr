@@ -60,12 +60,6 @@ If you grew up with it, eOr probably supports it. **30+ systems** are recognised
 
 ---
 
-## Supported Emulators
-
-eOr launches straight into the emulators you already use. Installed emulators are **auto-detected and assigned per platform** — RetroArch (with per-core selection) for the universal stuff, and your favourite standalones for everything else. Anything we don't recognise can be added in seconds via **Settings → Emulators** with a custom package name.
-
----
-
 ### Requirements
 
 - An Android device running **Android 8.0 (Oreo)** or newer
