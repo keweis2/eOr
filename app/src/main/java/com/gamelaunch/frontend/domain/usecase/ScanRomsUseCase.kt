@@ -49,7 +49,7 @@ class ScanRomsUseCase @Inject constructor(
         "memcards", "memory cards", "bios", "firmware", "firmwares", "tmp", "temp", "config", "configs",
         "os0", "vs0", "ur0", "tm0", "ud0", "pd0", "sa0", "gro0", "grw0",
         "license", "appmeta", "ppsspp_state", "private"
-    )
+    ) + NonGameFileClassifier.EMULATOR_FOLDERS
 
     /**
      * The library-eligible ROM files under [rootPath] — the walk + cue/m3u de-duplication +
@@ -311,9 +311,10 @@ class ScanRomsUseCase @Inject constructor(
      * Delegate package eligibility to the platform classifiers so both full scans and
      * automatic change detection use the same rules.
      */
-    private fun shouldExcludeFromLibrary(file: File, platformId: String?): Boolean = when (platformId) {
-        "switch" -> NspPackageClassifier.isSupplemental(file) || SwitchFirmwareClassifier.isFirmware(file)
-        "3ds" -> ThreeDsPackageClassifier.isSupplemental(file)
-        else -> ArcadeBiosClassifier.isBios(file, platformId)
-    }
+    private fun shouldExcludeFromLibrary(file: File, platformId: String?): Boolean =
+        NonGameFileClassifier.isNonGame(file, platformId) || when (platformId) {
+            "switch" -> NspPackageClassifier.isSupplemental(file) || SwitchFirmwareClassifier.isFirmware(file)
+            "3ds" -> ThreeDsPackageClassifier.isSupplemental(file)
+            else -> ArcadeBiosClassifier.isBios(file, platformId)
+        }
 }

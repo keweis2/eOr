@@ -397,6 +397,33 @@ class ScanRomsUseCaseTest {
         assertEquals(false, useCase.hasLibraryChanges(tmpFolder.root.path))
     }
 
+    @Test fun `scans leave out files emulators keep next to the games and prune their existing rows`() = runTest {
+        fun rom(path: String) = File(tmpFolder.root, path).apply { parentFile!!.mkdirs(); writeText("x") }
+        val games = listOf(
+            rom("ps2/Area 51 (USA).iso"),
+            rom("ps2/SpyHunter (USA).zip"),
+            rom("ps3/Skate 3/PS3_GAME/USRDIR/EBOOT.BIN")
+        ).map { it.absolutePath }.toSet()
+        val others = listOf(
+            rom("ps2/resources/patches.zip"),
+            rom("ps2/memcard-backups/mcd001.ps2/1797651458356-session.zip"),
+            rom("n3ds/gpu_drivers/turnip.zip"),
+            rom("ps3/Skate 3/PS3_GAME/USRDIR/data/AssetList.bin"),
+            rom("n3ds/Empty.cci").apply { writeText(""); setLastModified(System.currentTimeMillis() - 3_600_000) }
+        ).map { it.absolutePath }
+        whenever(gameRepository.insertGame(any())).thenReturn(1L)
+        whenever(gameRepository.deleteGamesNotInPaths(any())).thenReturn(others.size)
+        // The library was scanned by an older version that listed them.
+        whenever(gameRepository.getNonAndroidRomPlatforms()).thenReturn((games + others).associateWith { "ps2" })
+
+        assertTrue(useCase.hasLibraryChanges(tmpFolder.root.absolutePath))
+        useCase(tmpFolder.root.absolutePath).toList()
+
+        val kept = argumentCaptor<List<String>>()
+        verify(gameRepository).deleteGamesNotInPaths(kept.capture())
+        assertEquals(games, kept.firstValue.toSet())
+    }
+
     @Test fun `skips Switch update NSPs but keeps the base package`() = runTest {
         val switchDir = tmpFolder.newFolder("switch")
         val base = File(switchDir, "Base Game [v0].nsp").also { it.createNewFile() }
