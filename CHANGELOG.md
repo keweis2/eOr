@@ -36,6 +36,7 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ### Emulators and PC games
 
+- **Many more emulators.** eOr now knows the emulators and PC launchers in the [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), such as ARMSX2, WatermelonDS, Azahar RF, Eden Duo and aPS3e. Most start your game directly, and a few only open the app. We haven't tried them all, so please [tell us](https://github.com/keweis2/eOr/issues) if one doesn't work. Your current choices stay; to switch, go to Settings › Emulators › Emulator for each system ([#211](https://github.com/keweis2/eOr/pull/211), [#212](https://github.com/keweis2/eOr/pull/212)).
 - **PC games in DroidDeck.** eOr can start your PC games directly in DroidDeck. Settings › Games › PC games explains the setup ([#188](https://github.com/keweis2/eOr/pull/188)).
 - **Artwork straight from Steam.** Scraping now finds covers, logos, screenshots and details for your Steam games, with no account or key. Games from other stores, such as Epic and GOG, still need SteamGridDB ([#203](https://github.com/keweis2/eOr/pull/203)).
 - **Shorter emulator lists.** Each system lists only the emulators that fit it, with **Show all emulators** for unusual setups ([#189](https://github.com/keweis2/eOr/pull/189)).
