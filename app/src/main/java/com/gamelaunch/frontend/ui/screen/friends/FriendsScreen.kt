@@ -1,7 +1,6 @@
 package com.gamelaunch.frontend.ui.screen.friends
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,14 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,18 +40,9 @@ import com.gamelaunch.frontend.domain.model.raAvatarUrl
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.ui.component.EmptyPage
 import com.gamelaunch.frontend.ui.screen.home.ScrollTabControls
-import com.gamelaunch.frontend.ui.theme.BrandBlue
-import com.gamelaunch.frontend.ui.theme.FocusRing
-import com.gamelaunch.frontend.ui.theme.IceWhite
-import com.gamelaunch.frontend.ui.theme.LocalDarkMode
-import com.gamelaunch.frontend.ui.theme.SteelGray
-import com.gamelaunch.frontend.ui.theme.TileSub
-import com.gamelaunch.frontend.ui.theme.TileText
-import com.gamelaunch.frontend.ui.theme.glassTile
-import com.gamelaunch.frontend.ui.theme.tileColor
-import com.gamelaunch.frontend.ui.theme.tileContainerColor
-import com.gamelaunch.frontend.ui.theme.tileTextPrimary
-import com.gamelaunch.frontend.ui.theme.tileTextSecondary
+import com.gamelaunch.frontend.ui.theme.SoftColors
+import com.gamelaunch.frontend.ui.theme.cardSoftColors
+import com.gamelaunch.frontend.ui.theme.softCardSurface
 
 private val Gold = Color(0xFFFFC04D)
 
@@ -81,67 +68,51 @@ fun FriendsScreen(
         return
     }
 
+    // One color for every card, the same as the system cards.
+    val colors = cardSoftColors()
     LazyColumn(
         state = controls.listState,
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(vertical = 12.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
         if (ui.incoming.isNotEmpty()) {
             item {
-                ElevatedCard(
-                    onClick = onGoToSettings,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    ),
-                    modifier = Modifier.fillMaxWidth().border(2.5.dp, FocusRing, RoundedCornerShape(14.dp))
-                ) {
-                    Text(
-                        "${ui.incoming.size} friend request${if (ui.incoming.size == 1) "" else "s"} — open Settings ▸ Friends to accept",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                }
+                Text(
+                    "${ui.incoming.size} friend request${if (ui.incoming.size == 1) "" else "s"} — open Settings ▸ Friends to accept",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.text,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .softCardSurface(colors, selected = true)
+                        .clickable(onClick = onGoToSettings)
+                        .padding(14.dp)
+                )
             }
         }
-        itemsIndexed(ui.active) { index, friend -> FriendCard(friend, index) }
+        items(ui.active) { friend -> FriendCard(friend, colors) }
     }
 }
 
 @Composable
-private fun FriendCard(friend: Friend, index: Int) {
-    // The card is filled with the user's card-colour scheme, so use the tile-aware text colours.
-    val fill = tileContainerColor(tileColor(index))
-    val textPrimary = tileTextPrimary(fill)
-    val textSecondary = tileTextSecondary(fill)
-
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = fill
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
+private fun FriendCard(friend: Friend, colors: SoftColors) {
+    Row(
+        modifier = Modifier.fillMaxWidth().softCardSurface(colors).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
         // Avatar: RA profile pic if available, else a generic badge.
         if (friend.ra != null) {
             AsyncImage(
                 model = raAvatarUrl(friend.ra.username),
                 contentDescription = null,
-                modifier = Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))
+                modifier = Modifier.size(46.dp).clip(CircleShape).background(colors.text.copy(alpha = 0.10f))
             )
         } else {
             Box(
-                modifier = Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)),
+                modifier = Modifier.size(46.dp).clip(CircleShape).background(colors.text.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Group, contentDescription = null, tint = textPrimary)
+                Icon(Icons.Default.Group, contentDescription = null, tint = colors.text)
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -150,7 +121,7 @@ private fun FriendCard(friend: Friend, index: Int) {
                 friend.displayName,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = textPrimary,
+                color = colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -161,14 +132,14 @@ private fun FriendCard(friend: Friend, index: Int) {
                 Text(
                     "Playing ${lp.title}${if (platform.isNotBlank()) " · $platform" else ""}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = textSecondary,
+                    color = colors.quietText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             } else {
-                Text("No games played yet", style = MaterialTheme.typography.bodySmall, color = textSecondary)
+                Text("No games played yet", style = MaterialTheme.typography.bodySmall, color = colors.quietText)
             }
-            Text(lastSeen(friend.profileUpdatedAt), style = MaterialTheme.typography.labelSmall, color = textSecondary)
+            Text(lastSeen(friend.profileUpdatedAt), style = MaterialTheme.typography.labelSmall, color = colors.quietText)
         }
         if (friend.ra != null) {
             Spacer(Modifier.width(10.dp))
@@ -176,11 +147,10 @@ private fun FriendCard(friend: Friend, index: Int) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Gold, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("${friend.ra.points}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = textPrimary)
+                    Text("${friend.ra.points}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.text)
                 }
-                Text("points", style = MaterialTheme.typography.labelSmall, color = textSecondary)
+                Text("points", style = MaterialTheme.typography.labelSmall, color = colors.quietText)
             }
-        }
         }
     }
 }

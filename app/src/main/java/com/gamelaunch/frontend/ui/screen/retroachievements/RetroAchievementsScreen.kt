@@ -1,11 +1,8 @@
 package com.gamelaunch.frontend.ui.screen.retroachievements
 
 import com.gamelaunch.frontend.ui.component.SoftIconButton
-import com.gamelaunch.frontend.ui.component.rememberSoftColors
 import com.gamelaunch.frontend.ui.theme.tabSoftColors
-import com.gamelaunch.frontend.ui.theme.tileContainerColor
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,18 +49,17 @@ import com.gamelaunch.frontend.domain.model.RaRecentGame
 import com.gamelaunch.frontend.ui.component.EmptyPage
 import com.gamelaunch.frontend.ui.screen.home.ScrollTabControls
 import com.gamelaunch.frontend.ui.theme.BrandBlue
-import com.gamelaunch.frontend.ui.theme.FocusRing
 import com.gamelaunch.frontend.ui.theme.IceWhite
-import com.gamelaunch.frontend.ui.theme.tileColor
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
 import com.gamelaunch.frontend.ui.theme.NavySurface
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
 import com.gamelaunch.frontend.ui.theme.TileText
-import com.gamelaunch.frontend.ui.theme.glassTile
+import com.gamelaunch.frontend.ui.theme.SoftColors
+import com.gamelaunch.frontend.ui.theme.cardSoftColors
+import com.gamelaunch.frontend.ui.theme.softCardSurface
 
-private val Gold  = Color(0xFFFFD700)
-private val Green = Color(0xFF4CAF50)
+private val Gold = Color(0xFFFFD700)
 
 @Composable
 fun RetroAchievementsScreen(
@@ -93,8 +89,8 @@ fun RetroAchievementsScreen(
             is RaScreenState.NotConfigured -> EmptyPage("Sign in to RetroAchievements to see your points here", signInLabel, onGoToSettings)
             is RaScreenState.Loading       -> LoadingContent()
             is RaScreenState.Error         -> ErrorContent(s.message, textPrimary, textSecondary, viewModel::refresh)
-            is RaScreenState.LoadedBasic   -> LoadedContent(s.profile, emptyList(), textPrimary, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = true, onGoToSettings = onGoToSettings)
-            is RaScreenState.Loaded        -> LoadedContent(s.profile, s.recentGames, textPrimary, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = false, onGoToSettings = onGoToSettings)
+            is RaScreenState.LoadedBasic   -> LoadedContent(s.profile, emptyList(), textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = true, onGoToSettings = onGoToSettings)
+            is RaScreenState.Loaded        -> LoadedContent(s.profile, s.recentGames, textSecondary, darkMode, viewModel::refresh, controls.listState, basicMode = false, onGoToSettings = onGoToSettings)
         }
     }
 }
@@ -125,7 +121,6 @@ private fun ErrorContent(message: String, textPrimary: Color, textSecondary: Col
 private fun LoadedContent(
     profile: RaProfile,
     games: List<RaRecentGame>,
-    textPrimary: Color,
     textSecondary: Color,
     darkMode: Boolean,
     onRefresh: () -> Unit,
@@ -133,18 +128,20 @@ private fun LoadedContent(
     basicMode: Boolean,
     onGoToSettings: () -> Unit
 ) {
+    // One color for every card, the same as the system cards.
+    val colors = cardSoftColors()
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item { ProfileHeader(profile, textPrimary, textSecondary, onRefresh, refreshHighlighted = !basicMode) }
+        item { ProfileHeader(profile, colors, onRefresh, refreshHighlighted = !basicMode) }
         item { Spacer(Modifier.height(4.dp)) }
 
         if (basicMode) {
             // Signed in with password only — prompt to add a Web API key for the full dashboard.
-            item { AddKeyHint(textPrimary, textSecondary, onGoToSettings) }
+            item { AddKeyHint(colors, onGoToSettings) }
         } else if (games.isEmpty()) {
             item {
                 Text("No recently played games found.", color = textSecondary, modifier = Modifier.padding(8.dp))
@@ -154,7 +151,7 @@ private fun LoadedContent(
                 Text("Recently Played", style = MaterialTheme.typography.labelLarge, color = BrandBlue, modifier = Modifier.padding(start = 4.dp))
             }
             items(games.size, key = { games[it].gameId }) { i ->
-                GameRow(games[i], textPrimary, textSecondary, darkMode, i)
+                GameRow(games[i], colors, darkMode)
             }
         }
         item { Spacer(Modifier.height(24.dp)) }
@@ -162,36 +159,34 @@ private fun LoadedContent(
 }
 
 @Composable
-private fun AddKeyHint(textPrimary: Color, textSecondary: Color, onGoToSettings: () -> Unit) {
+private fun AddKeyHint(colors: SoftColors, onGoToSettings: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glassTile(RoundedCornerShape(16.dp), color = BrandBlue)
-            .border(2.5.dp, FocusRing, RoundedCornerShape(16.dp))
+            .softCardSurface(colors, selected = true)
             .clickable { onGoToSettings() }
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("See your game progress", style = MaterialTheme.typography.titleSmall, color = textPrimary, fontWeight = FontWeight.SemiBold)
+            Text("See your game progress", style = MaterialTheme.typography.titleSmall, color = colors.text, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(6.dp))
         Text(
             "Add a free Web API key in Settings to unlock your rank and recently-played games with achievement completion bars.",
             style = MaterialTheme.typography.bodySmall,
-            color = textSecondary
+            color = colors.quietText
         )
     }
 }
 
 @Composable
-private fun ProfileHeader(profile: RaProfile, textPrimary: Color, textSecondary: Color, onRefresh: () -> Unit, refreshHighlighted: Boolean) {
-    val shape = RoundedCornerShape(20.dp)
+private fun ProfileHeader(profile: RaProfile, colors: SoftColors, onRefresh: () -> Unit, refreshHighlighted: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassTile(shape, color = BrandBlue)
+            .softCardSurface(colors)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -206,44 +201,43 @@ private fun ProfileHeader(profile: RaProfile, textPrimary: Color, textSecondary:
         )
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(profile.username, style = MaterialTheme.typography.titleLarge, color = textPrimary, fontWeight = FontWeight.Bold)
+            Text(profile.username, style = MaterialTheme.typography.titleLarge, color = colors.text, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StatChip(label = "Points", value = "%,d".format(profile.totalPoints), color = Gold)
+                StatChip(label = "Points", value = "%,d".format(profile.totalPoints), colors = colors)
                 if (profile.rank != null && profile.rank > 0) {
-                    StatChip(label = "Rank", value = "#${"%,d".format(profile.rank)}", color = BrandBlue)
+                    StatChip(label = "Rank", value = "#${"%,d".format(profile.rank)}", colors = colors)
                 }
                 if (profile.truePoints > 0) {
-                    StatChip(label = "True", value = "%,d".format(profile.truePoints), color = Green)
+                    StatChip(label = "True", value = "%,d".format(profile.truePoints), colors = colors)
                 }
             }
             profile.status?.let { status ->
                 Spacer(Modifier.height(4.dp))
-                Text(status, style = MaterialTheme.typography.labelSmall, color = textSecondary)
+                Text(status, style = MaterialTheme.typography.labelSmall, color = colors.quietText)
             }
         }
         SoftIconButton(
             Icons.Default.Refresh, "Refresh", onRefresh,
-            colors = rememberSoftColors(tileContainerColor(BrandBlue)), highlighted = refreshHighlighted,
+            colors = colors.copy(fill = null), highlighted = refreshHighlighted,
         )
     }
 }
 
 @Composable
-private fun StatChip(label: String, value: String, color: Color) {
+private fun StatChip(label: String, value: String, colors: SoftColors) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f))
+        Text(value, style = MaterialTheme.typography.labelLarge, color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = colors.quietText)
     }
 }
 
 @Composable
-private fun GameRow(game: RaRecentGame, textPrimary: Color, textSecondary: Color, darkMode: Boolean, index: Int = 0) {
-    val shape = RoundedCornerShape(14.dp)
+private fun GameRow(game: RaRecentGame, colors: SoftColors, darkMode: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassTile(shape, color = tileColor(index))
+            .softCardSurface(colors)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -262,7 +256,7 @@ private fun GameRow(game: RaRecentGame, textPrimary: Color, textSecondary: Color
                 Text(
                     game.title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = textPrimary,
+                    color = colors.text,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     modifier = Modifier.weight(1f, fill = false)
@@ -272,7 +266,7 @@ private fun GameRow(game: RaRecentGame, textPrimary: Color, textSecondary: Color
                     Icon(Icons.Default.Star, contentDescription = "Mastered", tint = Gold, modifier = Modifier.size(14.dp))
                 }
             }
-            Text(game.consoleName, style = MaterialTheme.typography.labelSmall, color = textSecondary)
+            Text(game.consoleName, style = MaterialTheme.typography.labelSmall, color = colors.quietText)
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress          = { game.completionPercent },
@@ -286,13 +280,13 @@ private fun GameRow(game: RaRecentGame, textPrimary: Color, textSecondary: Color
                 Text(
                     "${game.numEarned} / ${game.numAchievements} achievements",
                     style = MaterialTheme.typography.labelSmall,
-                    color = textSecondary
+                    color = colors.quietText
                 )
                 if (game.maxScore > 0) {
                     Text(
                         "${game.scoreEarned} / ${game.maxScore} pts",
                         style = MaterialTheme.typography.labelSmall,
-                        color = textSecondary
+                        color = colors.quietText
                     )
                 }
             }
