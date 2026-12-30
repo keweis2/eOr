@@ -33,7 +33,7 @@ class ExternalLaunchCoordinator @Inject constructor(
             val requested = displayPolicy.options(platformId, screen)
             // Set before the return host covers the menu: MainActivity.onStop reads it.
             if (requested != null && screen == LaunchScreen.BOTTOM) {
-                externalAppSessionState.keepAppListOnTop = true
+                externalAppSessionState.keepArtworkOnTop = true
                 externalAppSessionState.setNowPlayingOnBottom(nowPlaying)
             }
             if (requested != null) {
@@ -49,7 +49,7 @@ class ExternalLaunchCoordinator @Inject constructor(
             }
             val options = requested?.takeIf { returnActivity != null }
             if (requested != null && options == null) {
-                externalAppSessionState.keepAppListOnTop = false
+                externalAppSessionState.keepArtworkOnTop = false
                 externalAppSessionState.setNowPlayingOnBottom(null)
             }
             val onTop = options != null && screen != LaunchScreen.BOTTOM
@@ -63,7 +63,7 @@ class ExternalLaunchCoordinator @Inject constructor(
             Result.failure(error)
         } finally {
             if (!launched) {
-                externalAppSessionState.keepAppListOnTop = false
+                externalAppSessionState.keepArtworkOnTop = false
                 externalAppSessionState.setNowPlayingOnBottom(null)
                 returnActivity?.finishAndRemoveTask()
             }

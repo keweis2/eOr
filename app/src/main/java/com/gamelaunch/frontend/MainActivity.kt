@@ -535,7 +535,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        externalAppSessionState.keepAppListOnTop = false
+        externalAppSessionState.keepArtworkOnTop = false
         externalAppSessionState.setNowPlayingOnBottom(null)
         // Go on with artwork that was still on its way when Android closed eOr.
         lifecycleScope.launch(Dispatchers.IO) {
@@ -561,11 +561,11 @@ class MainActivity : ComponentActivity() {
         // Release the second screen while eOr is backgrounded (e.g. a game/emulator launched) so it
         // can take over the top panel; re-attached in onStart.
         if (::dualScreenManager.isInitialized) {
-            val showingAppList = artworkBus.state.value.idleSection ==
+            val onAppsTab = artworkBus.state.value.idleSection ==
                 TopScreenSection.APPS
             // A game on this (menu) panel keeps the artwork panel up for its Now Playing view.
             val gameOnMenuPanel = externalAppSessionState.nowPlayingOnBottom.value != null
-            if (!(showingAppList && externalAppSessionState.keepAppListOnTop) && !gameOnMenuPanel) {
+            if (!(onAppsTab && externalAppSessionState.keepArtworkOnTop) && !gameOnMenuPanel) {
                 dualScreenManager.stop()
             }
         }

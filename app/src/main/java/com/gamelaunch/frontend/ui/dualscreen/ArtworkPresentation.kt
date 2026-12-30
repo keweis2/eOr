@@ -64,7 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -73,7 +72,6 @@ import coil.request.ImageRequest
 import com.gamelaunch.frontend.R
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
-import com.gamelaunch.frontend.ui.screen.home.AppsViewModel
 import com.gamelaunch.frontend.ui.screen.home.SystemPreviewFan
 import com.gamelaunch.frontend.ui.theme.AmbientBackground
 import com.gamelaunch.frontend.ui.theme.AppTheme
@@ -125,7 +123,7 @@ class ArtworkPresentation(
             setViewTreeViewModelStoreOwner(activity)
             setViewTreeSavedStateRegistryOwner(activity)
             setContent {
-                ArtworkScreen(artworkBus, ViewModelProvider(activity)[AppsViewModel::class.java])
+                ArtworkScreen(artworkBus)
             }
         }
         setContentView(composeView)
@@ -133,7 +131,7 @@ class ArtworkPresentation(
 }
 
 @Composable
-internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel) {
+internal fun ArtworkScreen(artworkBus: ArtworkBus) {
     // Collect for the composition's lifetime: artwork can stay visible while a game stops the menu.
     val state by artworkBus.state.collectAsState()
     // Live light/dark so the ambient gradient below re-themes when the user flips the setting,
@@ -198,8 +196,6 @@ internal fun ArtworkScreen(artworkBus: ArtworkBus, appsViewModel: AppsViewModel)
                             }
                         }
                         settingsActive -> SettingsHelpPanel(settingsHelp)
-                        state.mode == ArtworkMode.IDLE && state.idleSection == TopScreenSection.APPS ->
-                            TopScreenApps(appsViewModel)
                         state.mode == ArtworkMode.GAME -> GameTopArtwork(
                             media = state.media,
                             title = state.title,
