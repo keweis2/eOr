@@ -82,17 +82,6 @@ class ImportEsdeMediaUseCase @Inject constructor(
         "pico8"     to listOf("pico8"),
     )
 
-    /** Resolve the ES-DE `downloaded_media` root under [mediaFolderPath], or null if inaccessible. */
-    private fun resolveRoot(mediaFolderPath: String): File? {
-        if (mediaFolderPath.isBlank()) return null
-        val picked = File(mediaFolderPath)
-        return when {
-            File(picked, "downloaded_media").isDirectory -> File(picked, "downloaded_media")
-            picked.isDirectory -> picked
-            else -> null
-        }
-    }
-
     /** Look a game's media up in [index] (see [resolveEsdeMedia]). */
     private fun resolve(game: Game, index: MediaIndex, prefer3dBoxes: Boolean): ResolvedEsdeMedia {
         val platformDirs = PlatformDefinitions.byId[game.platformId]?.esdeDirs?.takeIf { it.isNotEmpty() }
@@ -155,8 +144,7 @@ class ImportEsdeMediaUseCase @Inject constructor(
      */
     suspend fun importForGames(mediaFolderPath: String, games: List<Game>): Set<Long> =
         withContext(Dispatchers.IO) {
-            val root = resolveRoot(mediaFolderPath)
-            val index = root?.let { buildIndex(it) } ?: MediaIndex()
+            val index = buildIndex(mediaRoots(mediaFolderPath))
             val descIndex = buildDescriptionIndex(mediaFolderPath)
             if (index.isEmpty() && descIndex.isEmpty()) return@withContext emptySet()
             applyToGames(games, index, descIndex, settingsRepository.prefer3dBoxes.first())
@@ -191,13 +179,13 @@ class ImportEsdeMediaUseCase @Inject constructor(
         emit(EsdeImportStatus.Scanning)
         pruneMissingFiles()
 
-        val root = resolveRoot(mediaFolderPath)
-        if (root == null) {
+        val roots = mediaRoots(mediaFolderPath)
+        if (roots.isEmpty()) {
             emit(EsdeImportStatus.Error("Folder not accessible: $mediaFolderPath"))
             return@flow
         }
 
-        val index = buildIndex(root)
+        val index = buildIndex(roots)
         val descIndex = buildDescriptionIndex(mediaFolderPath)
         if (index.isEmpty() && descIndex.isEmpty()) {
             // No existing media or descriptions — not an error; the folder is just empty (e.g. picked
@@ -222,11 +210,7 @@ class ImportEsdeMediaUseCase @Inject constructor(
             val picked = File(mediaFolderPath)
             // The ES-DE root is the folder holding downloaded_media (the picked folder, or its parent
             // when the user pointed straight at downloaded_media).
-            val esdeRoot = when {
-                File(picked, "downloaded_media").isDirectory -> picked
-                picked.name.equals("downloaded_media", ignoreCase = true) -> picked.parentFile
-                else -> picked
-            }
+            val esdeRoot = if (picked.name.equals("downloaded_media", ignoreCase = true)) picked.parentFile else picked
             esdeRoot?.let { File(it, "gamelists").takeIf(File::isDirectory)?.let(roots::add) }
             File(picked, "gamelists").takeIf(File::isDirectory)?.let(roots::add)
         }
@@ -290,6 +274,21 @@ class ImportEsdeMediaUseCase @Inject constructor(
     }
 
     companion object {
+        /**
+         * Folders under [mediaFolderPath] that hold ES-DE media, best first; empty if inaccessible.
+         * Both a `downloaded_media` inside the picked folder and the picked folder itself count: a
+         * library can end up with one `downloaded_media` inside another, with different systems in each.
+         */
+        internal fun mediaRoots(mediaFolderPath: String): List<File> {
+            if (mediaFolderPath.isBlank()) return emptyList()
+            val picked = File(mediaFolderPath)
+            return listOf(File(picked, "downloaded_media"), picked).filter { it.isDirectory }
+        }
+
+        /** One index over [roots]; where two hold the same file, the earlier one wins. */
+        internal fun buildIndex(roots: List<File>): MediaIndex =
+            MediaIndex().apply { roots.asReversed().forEach { putAll(buildIndex(it)) } }
+
         /**
          * Build the (platformDir, typeDir, name) → path index once for the whole folder, avoiding
          * per-game filesystem traversal (O(files) once vs O(games*files)).

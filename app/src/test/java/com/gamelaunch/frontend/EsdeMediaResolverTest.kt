@@ -3,6 +3,7 @@ package com.gamelaunch.frontend
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.usecase.ImportEsdeMediaUseCase.Companion.buildIndex
 import com.gamelaunch.frontend.domain.usecase.ImportEsdeMediaUseCase.Companion.candidateDirs
+import com.gamelaunch.frontend.domain.usecase.ImportEsdeMediaUseCase.Companion.mediaRoots
 import com.gamelaunch.frontend.domain.usecase.ImportEsdeMediaUseCase.Companion.resolveEsdeMedia
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -83,5 +84,24 @@ class EsdeMediaResolverTest {
             listOf("n3ds", "roms", "sd", "3ds"),
             candidateDirs(game("/sd/ROMs/n3ds/Zelda.3ds", "3ds"), listOf("n3ds", "3ds"))
         )
+    }
+
+    @Test fun `a downloaded_media inside another one doesn't hide the outer library`() {
+        val root = media("steam/covers/Balatro.jpg", "gb/covers/Tetris.png",
+            "downloaded_media/gb/covers/Tetris.png")
+
+        val index = buildIndex(mediaRoots(root.path))
+
+        assertTrue(resolveEsdeMedia(game("steam:2379780", "steam").copy(romFilename = "Balatro"), listOf("steam"), index, false)
+            .boxArt!!.endsWith("steam/covers/Balatro.jpg"))
+        assertTrue("the inner copy still wins", resolveEsdeMedia(game("/sd/ROMs/gb/Tetris.gb", "gb"), listOf("gb"), index, false)
+            .boxArt!!.endsWith("downloaded_media/downloaded_media/gb/covers/Tetris.png"))
+    }
+
+    @Test fun `picking the ES-DE folder itself finds the media inside it`() {
+        val root = media("gb/covers/Tetris.png")
+        assertEquals(listOf(root, root.parentFile), mediaRoots(root.parent))
+        assertEquals(emptyList<File>(), mediaRoots(root.path + "/missing"))
+        assertEquals(emptyList<File>(), mediaRoots(""))
     }
 }

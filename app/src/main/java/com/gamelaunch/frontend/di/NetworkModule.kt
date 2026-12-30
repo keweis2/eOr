@@ -6,6 +6,7 @@ import com.gamelaunch.frontend.data.network.RetroAchievementsApi
 import com.gamelaunch.frontend.data.network.RetroAchievementsConnectApi
 import com.gamelaunch.frontend.data.network.ScreenScraperApi
 import com.gamelaunch.frontend.data.network.SteamGridDbApi
+import com.gamelaunch.frontend.data.network.SteamStoreApi
 import com.gamelaunch.frontend.data.network.interceptor.RateLimitInterceptor
 import dagger.Module
 import dagger.Provides
@@ -93,6 +94,17 @@ object NetworkModule {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(SteamGridDbApi::class.java)
+
+    // Steam's public store — no key or account.
+    @Provides
+    @Singleton
+    fun provideSteamStoreApi(@Named("catalog") client: OkHttpClient): SteamStoreApi =
+        Retrofit.Builder()
+            .baseUrl(SteamStoreApi.BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(SteamStoreApi::class.java)
 
     // Separate client for LaunchBox — no rate limit, long timeout for ~190 MB download
     @Provides
