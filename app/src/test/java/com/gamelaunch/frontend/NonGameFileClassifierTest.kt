@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.RandomAccessFile
 
 class NonGameFileClassifierTest {
 
@@ -45,6 +46,15 @@ class NonGameFileClassifierTest {
         assertFalse(hidden(file("$game/EBOOT.BIN"), "ps3"))
         assertTrue(hidden(file("$game/data/content/world/AssetList_AdInventory.bin"), "ps3"))
         assertFalse(hidden(file("ps3/Terraria/game.pkg"), "ps3"))
+    }
+
+    @Test fun `a PS2 bin the size of a BIOS is not a game, one the size of a disc is`() {
+        fun sized(path: String, megabytes: Long) =
+            file(path).also { f -> RandomAccessFile(f, "rw").use { it.setLength(megabytes * 1024 * 1024) } }
+
+        assertTrue(hidden(sized("ps2/SCPH30004R.bin", 4), "ps2"))
+        assertFalse(hidden(sized("ps2/Crazy Taxi (USA).bin", 700), "ps2"))
+        assertFalse(hidden(sized("genesis/Old-Towers.bin", 1), "genesis"))
     }
 
     @Test fun `files that stay empty are not games`() {

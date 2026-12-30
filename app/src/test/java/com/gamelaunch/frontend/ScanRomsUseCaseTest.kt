@@ -30,6 +30,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.never
 import java.io.File
+import java.io.RandomAccessFile
 
 class ScanRomsUseCaseTest {
 
@@ -417,6 +418,33 @@ class ScanRomsUseCaseTest {
         whenever(gameRepository.getNonAndroidRomPlatforms()).thenReturn((games + others).associateWith { "ps2" })
 
         assertTrue(useCase.hasLibraryChanges(tmpFolder.root.absolutePath))
+        useCase(tmpFolder.root.absolutePath).toList()
+
+        val kept = argumentCaptor<List<String>>()
+        verify(gameRepository).deleteGamesNotInPaths(kept.capture())
+        assertEquals(games, kept.firstValue.toSet())
+    }
+
+    @Test fun `PS2 games stored as cue and bin are listed once, as the bin`() = runTest {
+        fun disc(path: String, megabytes: Long = 50) = File(tmpFolder.root, path).apply {
+            parentFile!!.mkdirs()
+            RandomAccessFile(this, "rw").use { it.setLength(megabytes * 1024 * 1024) }
+        }
+        fun cue(path: String, vararg tracks: String) = File(tmpFolder.root, path)
+            .writeText(tracks.joinToString("\n") { "FILE \"$it\" BINARY\n  TRACK 01 MODE2/2352" })
+
+        val games = setOf(
+            disc("ps2/Crazy Taxi (USA)/Crazy Taxi (USA).bin"),
+            disc("ps2/Music Game (Track 1).bin"),
+            disc("ps2/No Cue.bin")
+        ).map { it.absolutePath }.toSet()
+        cue("ps2/Crazy Taxi (USA)/Crazy Taxi (USA).cue", "Crazy Taxi (USA).bin")
+        disc("ps2/Music Game (Track 2).bin")
+        cue("ps2/Music Game.cue", "Music Game (Track 1).bin", "Music Game (Track 2).bin")
+        disc("ps2/scph39001.bin", megabytes = 4)
+        whenever(gameRepository.insertGame(any())).thenReturn(1L)
+        whenever(gameRepository.deleteGamesNotInPaths(any())).thenReturn(0)
+
         useCase(tmpFolder.root.absolutePath).toList()
 
         val kept = argumentCaptor<List<String>>()

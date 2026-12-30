@@ -20,11 +20,18 @@ internal object NonGameFileClassifier {
         val name = file.name.lowercase()
         return when {
             name.endsWith(GPU_DRIVER_SUFFIX) -> true
-            platformId == "ps2" -> name in PCSX2_PATCH_ARCHIVES
+            platformId == "ps2" -> name in PCSX2_PATCH_ARCHIVES || isPs2SystemFile(file)
             platformId == "ps3" -> name != PS3_PROGRAM && isInsidePs3GameFolder(file)
             else -> false
         }
     }
+
+    /**
+     * PS2 games on CD and dumps of the console's own BIOS are both .bin files, and people name BIOS
+     * dumps in many ways. The size tells them apart: a BIOS is about 4 MB, a CD game hundreds.
+     */
+    private fun isPs2SystemFile(file: File): Boolean =
+        file.extension.equals("bin", ignoreCase = true) && file.length() < PS2_SMALLEST_DISC_BYTES
 
     /** An unpacked PS3 game is a whole folder of data files; only its EBOOT.BIN starts it. */
     private fun isInsidePs3GameFolder(file: File): Boolean =
@@ -42,6 +49,7 @@ internal object NonGameFileClassifier {
     }
 
     private const val EMPTY_FILE_AGE_MS = 10 * 60 * 1000L
+    private const val PS2_SMALLEST_DISC_BYTES = 16 * 1024 * 1024L
     private const val GPU_DRIVER_SUFFIX = ".adpkg.zip"
     private const val PS3_PROGRAM = "eboot.bin"
 
