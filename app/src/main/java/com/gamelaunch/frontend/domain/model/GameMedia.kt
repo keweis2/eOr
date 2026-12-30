@@ -23,6 +23,7 @@ data class GameMedia(
     val effectiveVideo: String? get() = videoLocalPath ?: videoRemoteUrl
     val effectiveBackground: String? get() = backgroundLocalPath ?: screenshotRemoteUrl
     val effectiveScreenshot: String? get() = screenshotLocalPath ?: screenshotRemoteUrl
+    val effectiveWheelLogo: String? get() = wheelLogoLocalPath ?: wheelLogoRemoteUrl
     /** Screenshots take precedence; a banner is a separate fallback, never the small box-art icon. */
     val effectiveDetailArtwork: String? get() = effectiveScreenshot ?: bannerLocalPath ?: effectiveBoxArt
     val detailArtworkIsBanner: Boolean get() = effectiveScreenshot == null && bannerLocalPath != null

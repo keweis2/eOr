@@ -7,9 +7,11 @@ import com.gamelaunch.frontend.data.repository.RateLimitException
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.model.ScraperConfig
+import com.gamelaunch.frontend.domain.model.boxArtIsGameIcon
 import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.domain.repository.GameRepository
 import com.gamelaunch.frontend.domain.repository.MediaRepository
+import com.gamelaunch.frontend.domain.repository.MediaUploadType
 import com.gamelaunch.frontend.domain.repository.ScraperRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,11 +33,18 @@ class ScrapeGameUseCase @Inject constructor(
     private val gameRepository: GameRepository,
     private val mediaRepository: MediaRepository
 ) {
-    suspend operator fun invoke(game: Game, config: ScraperConfig): ScrapeResult {
-        val result = scrapeSources(game, onlyMissing(game, config))
+    /**
+     * Looks up [game] and stores what's found. Normally that's only what the game is missing. With
+     * [replace] it is every kind of artwork that's turned on, except what the user added by hand;
+     * anything that isn't found keeps its current picture.
+     */
+    suspend operator fun invoke(game: Game, config: ScraperConfig, replace: Boolean = false): ScrapeResult {
+        val before = mediaRepository.getMediaForGame(game.id)
+        val wanted = if (replace) replaceable(game, config) else onlyMissing(before, config)
+        val result = scrapeSources(game, wanted, replace)
         if (!config.hasSteamGridDb) return result
         if (result is ScrapeResult.RateLimited || result is ScrapeResult.Error) return result
-        val filled = runCatching { fillFromSteamGridDb(game, config) }.getOrDefault(false)
+        val filled = runCatching { fillFromSteamGridDb(game, wanted, before, replace) }.getOrDefault(false)
         if (result is ScrapeResult.NotFound && filled) {
             // Nothing else knew the game but SteamGridDB had art — keep the title, mark it done.
             gameRepository.markScraped(game.id, game.title)
@@ -45,50 +54,79 @@ class ScrapeGameUseCase @Inject constructor(
     }
 
     /**
-     * Adds a SteamGridDB cover and/or logo where the game still has none (after the other
-     * sources ran). Never replaces art that's already there. Returns true if it added anything.
+     * Adds a SteamGridDB cover and/or logo where one is [wanted] and the other sources, which ran
+     * first, brought nothing new since [before]. Returns true if it added anything.
      */
-    private suspend fun fillFromSteamGridDb(game: Game, config: ScraperConfig): Boolean {
-        val existing = mediaRepository.getMediaForGame(game.id)
-        val needBox = config.scrapeBoxArt && existing?.hasBoxArt != true
-        val needLogo = config.scrapeWheelLogos &&
-            existing?.wheelLogoLocalPath == null && existing?.wheelLogoRemoteUrl == null
+    private suspend fun fillFromSteamGridDb(
+        game: Game,
+        wanted: ScraperConfig,
+        before: GameMedia?,
+        replace: Boolean
+    ): Boolean {
+        val now = mediaRepository.getMediaForGame(game.id)
+        val needBox = wanted.scrapeBoxArt && now?.effectiveBoxArt == before?.effectiveBoxArt
+        val needLogo = wanted.scrapeWheelLogos && now?.effectiveWheelLogo == before?.effectiveWheelLogo
         if (!needBox && !needLogo) return false
         val art = steamGridDbScraper.findArt(
-            apiKey = config.steamGridDbKey,
+            apiKey = wanted.steamGridDbKey,
             title = game.title,
             steamAppId = SteamGridDbScraper.steamAppId(game.romPath),
             wantBoxArt = needBox,
             wantLogo = needLogo
         ) ?: return false
-        mediaRepository.upsertMedia(
+        store(
             GameMedia(
                 gameId             = game.id,
                 boxArtRemoteUrl    = art.boxArt,
                 wheelLogoRemoteUrl = art.logo,
                 scraperTimestampMs = System.currentTimeMillis()
-            )
+            ),
+            replace
         )
-        art.boxArt?.let { mediaRepository.downloadAndCacheBoxArt(game.id, it) }
-        art.logo?.let { mediaRepository.downloadAndCacheWheelLogo(game.id, it) }
         return true
+    }
+
+    /** Saves the pictures and videos at the addresses in [media], on top of the old ones if [replace]. */
+    private suspend fun store(media: GameMedia, replace: Boolean, boxArtIs3d: Boolean = false) {
+        if (replace) return mediaRepository.replaceMedia(media, boxArtIs3d)
+        val id = media.gameId
+        mediaRepository.upsertMedia(media)
+        media.boxArtRemoteUrl?.let     { mediaRepository.downloadAndCacheBoxArt(id, it, boxArtIs3d) }
+        media.screenshotRemoteUrl?.let { mediaRepository.downloadAndCacheScreenshot(id, it) }
+        media.wheelLogoRemoteUrl?.let  { mediaRepository.downloadAndCacheWheelLogo(id, it) }
+        media.videoRemoteUrl?.let      { mediaRepository.downloadAndCacheVideo(id, it) }
+        media.miximageRemoteUrl?.let   { mediaRepository.downloadAndCacheMiximage(id, it) }
     }
 
     /**
      * Narrow [config]'s media switches to the types this game doesn't already have. A game is often
      * queued for just one gap (a wheel logo, a description); without this every source re-downloaded
      * ALL enabled types and repointed the game at eOr's own copy — silently duplicating, and then
-     * shadowing, art the user already had (e.g. an ES-DE library). Existing media is never replaced.
+     * shadowing, art the user already had (e.g. an ES-DE library). Existing media is never replaced,
+     * except the small icon from a 3DS game file, which only stands in for a cover.
      */
-    private suspend fun onlyMissing(game: Game, config: ScraperConfig): ScraperConfig {
-        val have = mediaRepository.getMediaForGame(game.id) ?: return config
+    private suspend fun onlyMissing(have: GameMedia?, config: ScraperConfig): ScraperConfig {
+        if (have == null) return config
+        val hasCover = have.hasBoxArt && !withContext(Dispatchers.IO) { have.boxArtIsGameIcon }
         return config.copy(
-            scrapeBoxArt      = config.scrapeBoxArt && !have.hasBoxArt,
+            scrapeBoxArt      = config.scrapeBoxArt && !hasCover,
             scrapeScreenshots = config.scrapeScreenshots && have.effectiveScreenshot == null,
-            scrapeWheelLogos  = config.scrapeWheelLogos &&
-                have.wheelLogoLocalPath == null && have.wheelLogoRemoteUrl == null,
+            scrapeWheelLogos  = config.scrapeWheelLogos && have.effectiveWheelLogo == null,
             scrapeVideos      = config.scrapeVideos && !have.hasVideo,
             scrapeMiximages   = config.scrapeScreenshots && have.effectiveMiximage == null,
+        )
+    }
+
+    /** [config] without the kinds of media the user added by hand. A replace is about artwork, so text the game has stays. */
+    private suspend fun replaceable(game: Game, config: ScraperConfig): ScraperConfig {
+        val byHand = mediaRepository.addedByHand(game.id)
+        return config.copy(
+            scrapeMetadata    = config.scrapeMetadata && game.description == null,
+            scrapeBoxArt      = config.scrapeBoxArt && MediaUploadType.BOX_ART !in byHand,
+            scrapeScreenshots = config.scrapeScreenshots && MediaUploadType.SCREENSHOT !in byHand,
+            scrapeWheelLogos  = config.scrapeWheelLogos && MediaUploadType.WHEEL !in byHand,
+            scrapeVideos      = config.scrapeVideos && MediaUploadType.VIDEO !in byHand,
+            scrapeMiximages   = config.scrapeScreenshots && MediaUploadType.MIXIMAGE !in byHand,
         )
     }
 
@@ -103,7 +141,7 @@ class ScrapeGameUseCase @Inject constructor(
         (if (config.prefer3dBoxes) info.getMediaUrl("box-3D", config.preferredRegion) else null)
             ?: info.getMediaUrl("box-2D", config.preferredRegion)
 
-    private suspend fun scrapeSources(game: Game, config: ScraperConfig): ScrapeResult {
+    private suspend fun scrapeSources(game: Game, config: ScraperConfig, replace: Boolean): ScrapeResult {
         val platform = PlatformDefinitions.byId[game.platformId]
             ?: return ScrapeResult.Error(game.id, IllegalArgumentException("Unknown platform: ${game.platformId}"))
 
@@ -160,8 +198,7 @@ class ScrapeGameUseCase @Inject constructor(
                         boxArtRemoteUrl    = scrapedImageUrl,
                         scraperTimestampMs = System.currentTimeMillis()
                     )
-                    mediaRepository.upsertMedia(media)
-                    runCatching { mediaRepository.downloadAndCacheBoxArt(game.id, scrapedImageUrl) }
+                    store(media, replace)
                 }
                 return ScrapeResult.Success(game.id, if (config.scrapeMetadata) scrapedTitle else game.title)
             } else {
@@ -217,15 +254,9 @@ class ScrapeGameUseCase @Inject constructor(
                         else null,
                     scraperTimestampMs = System.currentTimeMillis()
                 )
-                mediaRepository.upsertMedia(media)
-                media.boxArtRemoteUrl?.let     {
-                    val is3d = config.prefer3dBoxes && it == gameInfo.getMediaUrl("box-3D", config.preferredRegion)
-                    mediaRepository.downloadAndCacheBoxArt(game.id, it, threeD = is3d)
-                }
-                media.screenshotRemoteUrl?.let { mediaRepository.downloadAndCacheScreenshot(game.id, it) }
-                media.wheelLogoRemoteUrl?.let  { mediaRepository.downloadAndCacheWheelLogo(game.id, it) }
-                media.videoRemoteUrl?.let      { mediaRepository.downloadAndCacheVideo(game.id, it) }
-                media.miximageRemoteUrl?.let   { mediaRepository.downloadAndCacheMiximage(game.id, it) }
+                val is3d = config.prefer3dBoxes &&
+                    media.boxArtRemoteUrl == gameInfo.getMediaUrl("box-3D", config.preferredRegion)
+                store(media, replace, boxArtIs3d = is3d)
                 return ScrapeResult.Success(game.id, scrapedTitle)
             }
 
@@ -251,9 +282,7 @@ class ScrapeGameUseCase @Inject constructor(
                         screenshotRemoteUrl = screenshot,
                         scraperTimestampMs  = System.currentTimeMillis()
                     )
-                    mediaRepository.upsertMedia(media)
-                    boxArt?.let     { mediaRepository.downloadAndCacheBoxArt(game.id, it) }
-                    screenshot?.let { url -> runCatching { mediaRepository.downloadAndCacheScreenshot(game.id, url) } }
+                    store(media, replace)
                     // Mark scraped so we don't re-fetch every run, keeping the existing title.
                     gameRepository.markScraped(game.id, game.title)
                     return ScrapeResult.Success(game.id, game.title)
@@ -288,10 +317,7 @@ class ScrapeGameUseCase @Inject constructor(
                 videoRemoteUrl      = null, // LaunchBox has no hosted videos
                 scraperTimestampMs  = System.currentTimeMillis()
             )
-            mediaRepository.upsertMedia(media)
-            media.boxArtRemoteUrl?.let     { mediaRepository.downloadAndCacheBoxArt(game.id, it) }
-            media.screenshotRemoteUrl?.let { mediaRepository.downloadAndCacheScreenshot(game.id, it) }
-            media.wheelLogoRemoteUrl?.let  { mediaRepository.downloadAndCacheWheelLogo(game.id, it) }
+            store(media, replace)
             return ScrapeResult.Success(game.id, if (config.scrapeMetadata) lbMedia.title else game.title)
         }
 

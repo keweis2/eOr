@@ -1,6 +1,7 @@
 package com.gamelaunch.frontend.data.repository
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import com.gamelaunch.frontend.data.db.dao.GameMediaDao
 import com.gamelaunch.frontend.data.db.entity.GameMediaEntity
 import com.gamelaunch.frontend.data.preferences.AppDataStore
@@ -84,10 +85,102 @@ class MediaRepositoryImpl @Inject constructor(
         gameMediaDao.upsertMedia(merged)
     }
 
+    /**
+     * A name no earlier file has. Game ids start over when eOr is installed again, but this folder
+     * (often on the SD card) stays, so `boxart/12.jpg` may be a picture of another game. A new name
+     * also makes the screen load the new picture instead of the one it remembers for the old name.
+     */
+    private suspend fun newFile(folder: String, gameId: Long, extension: String): File =
+        File(mediaDir(), "$folder/$gameId-${UUID.randomUUID().toString().take(8)}.$extension")
+
+    private suspend fun fetchBoxArt(gameId: Long, url: String, threeD: Boolean): String? =
+        downloadFile(url, if (threeD) newFile("3dboxes", gameId, "png") else newFile("boxart", gameId, "jpg"))
+
+    private suspend fun fetchVideo(gameId: Long, url: String) = downloadFile(url, newFile("videos", gameId, "mp4"))
+    private suspend fun fetchScreenshot(gameId: Long, url: String) = downloadFile(url, newFile("screenshots", gameId, "jpg"))
+    private suspend fun fetchWheelLogo(gameId: Long, url: String) = downloadFile(url, newFile("wheels", gameId, "png"))
+    private suspend fun fetchMiximage(gameId: Long, url: String) = downloadFile(url, newFile("miximages", gameId, "png"))
+
     override suspend fun downloadAndCacheBoxArt(gameId: Long, url: String, threeD: Boolean): String? =
-        downloadFile(url, File(mediaDir(), if (threeD) "3dboxes/${gameId}.png" else "boxart/${gameId}.jpg"))?.also { path ->
+        fetchBoxArt(gameId, url, threeD)?.also { path ->
+            val old = gameMediaDao.getMediaForGame(gameId)?.boxArtLocalPath
             gameMediaDao.updateBoxArtLocalPath(gameId, path)
+            deleteOwnFile(gameId, old)
         }
+
+    override suspend fun replaceMedia(media: GameMedia, threeD: Boolean) {
+        val id = media.gameId
+        val old = gameMediaDao.getMediaForGame(id)
+        val boxArt = media.boxArtRemoteUrl?.let { fetchBoxArt(id, it, threeD) }
+        val screenshot = media.screenshotRemoteUrl?.let { fetchScreenshot(id, it) }
+        val wheelLogo = media.wheelLogoRemoteUrl?.let { fetchWheelLogo(id, it) }
+        val video = media.videoRemoteUrl?.let { fetchVideo(id, it) }
+        val miximage = media.miximageRemoteUrl?.let { fetchMiximage(id, it) }
+        // An address is only stored with its file: a dead one would hide the picture the game has now.
+        upsertMedia(
+            GameMedia(
+                gameId              = id,
+                boxArtLocalPath     = boxArt,
+                boxArtRemoteUrl     = media.boxArtRemoteUrl.takeIf { boxArt != null },
+                screenshotLocalPath = screenshot,
+                screenshotRemoteUrl = media.screenshotRemoteUrl.takeIf { screenshot != null },
+                wheelLogoLocalPath  = wheelLogo,
+                wheelLogoRemoteUrl  = media.wheelLogoRemoteUrl.takeIf { wheelLogo != null },
+                videoLocalPath      = video,
+                videoRemoteUrl      = media.videoRemoteUrl.takeIf { video != null },
+                miximageLocalPath   = miximage,
+                miximageRemoteUrl   = media.miximageRemoteUrl.takeIf { miximage != null },
+                scraperTimestampMs  = media.scraperTimestampMs
+            )
+        )
+        if (boxArt != null) deleteOwnFile(id, old?.boxArtLocalPath)
+        if (screenshot != null) deleteOwnFile(id, old?.screenshotLocalPath)
+        if (wheelLogo != null) deleteOwnFile(id, old?.wheelLogoLocalPath)
+        if (video != null) deleteOwnFile(id, old?.videoLocalPath)
+        if (miximage != null) deleteOwnFile(id, old?.miximageLocalPath)
+    }
+
+    override suspend fun addedByHand(gameId: Long): Set<MediaUploadType> = withContext(Dispatchers.IO) {
+        val media = gameMediaDao.getMediaForGame(gameId) ?: return@withContext emptySet()
+        buildSet {
+            // Files saved before uploads had their own name are plain "<id>.<ext>". For those: downloads
+            // always came with an address and one fixed extension, and never set a screenshot or logo file.
+            fun check(type: MediaUploadType, path: String?, wasDownloaded: (File) -> Boolean) {
+                val file = path?.let(::File)?.takeIf { it.isOwnMedia() } ?: return
+                val plainName = file.nameWithoutExtension == gameId.toString()
+                if (file.name.startsWith("$gameId$ADDED_BY_HAND.") || (plainName && !wasDownloaded(file))) add(type)
+            }
+            check(MediaUploadType.BOX_ART, media.boxArtLocalPath) {
+                isPackageIcon(it) ||
+                    (media.boxArtRemoteUrl != null && (it.extension == "jpg" || it.parentFile?.name == "3dboxes"))
+            }
+            check(MediaUploadType.SCREENSHOT, media.screenshotLocalPath) { false }
+            check(MediaUploadType.WHEEL, media.wheelLogoLocalPath) { false }
+            check(MediaUploadType.MIXIMAGE, media.miximageLocalPath) { media.miximageRemoteUrl != null && it.extension == "png" }
+            check(MediaUploadType.VIDEO, media.videoLocalPath) { media.videoRemoteUrl != null }
+        }
+    }
+
+    /** The icon taken out of a 3DS or Switch game file: a small square, unlike any cover. */
+    private fun isPackageIcon(file: File): Boolean {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, size)
+        return size.outWidth in 1..256 && size.outWidth == size.outHeight
+    }
+
+    /** True for files eOr saved itself, false for an ES-DE library or anything else. */
+    private fun File.isOwnMedia(): Boolean {
+        val folder = parentFile?.parentFile ?: return false
+        return folder.name == "eor_media" || folder == defaultMediaDir
+    }
+
+    /** Deletes a file that was just replaced, if eOr made it for this game. */
+    private suspend fun deleteOwnFile(gameId: Long, path: String?) = withContext(Dispatchers.IO) {
+        val file = path?.let(::File) ?: return@withContext
+        if (file.isOwnMedia() && file.name.belongsTo(gameId)) file.delete()
+    }
+
+    private fun String.belongsTo(gameId: Long) = startsWith("$gameId.") || startsWith("$gameId-")
 
     override suspend fun saveEmbeddedBoxArt(gameId: Long, bytes: ByteArray): String? = withContext(Dispatchers.IO) {
         runCatching {
@@ -142,7 +235,7 @@ class MediaRepositoryImpl @Inject constructor(
                 }
                 if (type != MediaUploadType.VIDEO) require(imageExt != null) { "Not a PNG or JPEG image" }
 
-                val dest = File(mediaDir(), "$subdir/$gameId.$ext")
+                val dest = File(mediaDir(), "$subdir/$gameId$ADDED_BY_HAND.$ext")
                 dest.parentFile?.mkdirs()
                 // Write to a .part sibling then atomically rename so a half-received file is never read.
                 val part = File(dest.parentFile, "${dest.name}.part")
@@ -157,24 +250,37 @@ class MediaRepositoryImpl @Inject constructor(
                     MediaUploadType.MIXIMAGE -> GameMedia(gameId = gameId, miximageLocalPath = dest.absolutePath)
                     MediaUploadType.VIDEO -> GameMedia(gameId = gameId, videoLocalPath = dest.absolutePath)
                 }
+                val old = gameMediaDao.getMediaForGame(gameId)
                 upsertMedia(media)
+                val replaced = when (type) {
+                    MediaUploadType.BOX_ART -> old?.boxArtLocalPath
+                    MediaUploadType.SCREENSHOT -> old?.screenshotLocalPath
+                    MediaUploadType.WHEEL -> old?.wheelLogoLocalPath
+                    MediaUploadType.MIXIMAGE -> old?.miximageLocalPath
+                    MediaUploadType.VIDEO -> old?.videoLocalPath
+                }
+                if (replaced != dest.absolutePath) deleteOwnFile(gameId, replaced)
                 dest.absolutePath
             }.getOrNull()
         }
 
     override suspend fun downloadAndCacheVideo(gameId: Long, url: String): String? =
-        downloadFile(url, File(mediaDir(), "videos/${gameId}.mp4"))?.also { path ->
+        fetchVideo(gameId, url)?.also { path ->
             gameMediaDao.updateVideoLocalPath(gameId, path)
         }
 
     override suspend fun downloadAndCacheScreenshot(gameId: Long, url: String): String? =
-        downloadFile(url, File(mediaDir(), "screenshots/${gameId}.jpg"))
+        fetchScreenshot(gameId, url)?.also { path ->
+            gameMediaDao.updateScreenshotLocalPath(gameId, path)
+        }
 
     override suspend fun downloadAndCacheWheelLogo(gameId: Long, url: String): String? =
-        downloadFile(url, File(mediaDir(), "wheels/${gameId}.png"))
+        fetchWheelLogo(gameId, url)?.also { path ->
+            gameMediaDao.updateWheelLogoLocalPath(gameId, path)
+        }
 
     override suspend fun downloadAndCacheMiximage(gameId: Long, url: String): String? =
-        downloadFile(url, File(mediaDir(), "miximages/${gameId}.png"))?.also { path ->
+        fetchMiximage(gameId, url)?.also { path ->
             gameMediaDao.updateMiximageLocalPath(gameId, path)
         }
 
@@ -184,27 +290,43 @@ class MediaRepositoryImpl @Inject constructor(
         listOf(mediaDir(), defaultMediaDir).distinct().forEach { base ->
             listOf("boxart", "3dboxes", "videos", "screenshots", "wheels", "miximages", "banners").forEach { dir ->
                 File(base, dir).listFiles()
-                    ?.filter { it.nameWithoutExtension == gameId.toString() ||
-                        (dir == "banners" && it.name.startsWith("$gameId-embedded-")) }
+                    ?.filter { it.name.belongsTo(gameId) }
                     ?.forEach { it.delete() }
             }
         }
     }
 
+    /** Saves [url] as [dest]. Null, with nothing left behind, unless a picture or video arrived whole. */
     private suspend fun downloadFile(url: String, dest: File): String? = withContext(Dispatchers.IO) {
-        runCatching {
+        val part = File(dest.parentFile, "${dest.name}.part")
+        try {
             dest.parentFile?.mkdirs()
-            if (dest.exists() && dest.length() > 0) return@withContext dest.absolutePath
-
             val request = Request.Builder().url(url).build()
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
                 response.body?.byteStream()?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
+                    part.outputStream().use { output -> input.copyTo(output) }
                 }
             }
-            dest.absolutePath
-        }.getOrNull()
+            dest.absolutePath.takeIf { !part.isMessage() && part.renameTo(dest) }
+        } catch (_: Exception) {
+            null
+        } finally {
+            part.delete()
+        }
+    }
+
+    /** Some servers answer "no such media" with a normal reply: a few words, a web page or nothing. */
+    private fun File.isMessage(): Boolean {
+        val start = inputStream().use { input -> ByteArray(512).let { it.copyOf(input.read(it).coerceAtLeast(0)) } }
+        val text = start.decodeToString().trimStart()
+        return (length() < 1024 && start.all { it in 0x20..0x7e || it in 0x09..0x0d }) ||
+            text.startsWith("<!doctype html", ignoreCase = true) || text.startsWith("<html", ignoreCase = true)
+    }
+
+    private companion object {
+        /** Ends the name of a file the user added, so a later scrape can tell it from its own. */
+        const val ADDED_BY_HAND = "-added"
     }
 }
 

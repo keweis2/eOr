@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -44,10 +46,12 @@ import kotlin.math.roundToInt
 
 /** Rows in the quick menu: index 0 is the grid-size slider, then one row per [GameSort]. */
 val gameSortOptions: List<GameSort> = GameSort.entries.toList()
-// size slider + one row per sort choice + the "Scrape artwork" action row (always last).
-val GAME_OPTIONS_ROWS: Int = 1 + gameSortOptions.size + 1
-/** Focus index of the "Scrape artwork" action row (the last row). */
-val GAME_OPTIONS_SCRAPE_ROW: Int = GAME_OPTIONS_ROWS - 1
+// size slider + one row per sort choice + the two artwork action rows (always last).
+val GAME_OPTIONS_ROWS: Int = 1 + gameSortOptions.size + 2
+/** Focus index of the "Scrape artwork" action row. */
+val GAME_OPTIONS_SCRAPE_ROW: Int = GAME_OPTIONS_ROWS - 2
+/** Focus index of the "Replace artwork" action row (the last row). */
+val GAME_OPTIONS_REPLACE_ROW: Int = GAME_OPTIONS_ROWS - 1
 
 /**
  * A small controller-first quick menu shown over the game grid (opened with Select). Row focus and
@@ -68,6 +72,7 @@ fun GameViewOptions(
     onSetColumns: (Int) -> Unit,
     onPickSort: (GameSort) -> Unit,
     onScrapeArtwork: () -> Unit,
+    onReplaceArtwork: () -> Unit,
     onClose: () -> Unit
 ) {
     val textPrimary = MaterialTheme.colorScheme.onSurface
@@ -102,7 +107,7 @@ fun GameViewOptions(
                 // Short screens can't fit every row, so follow the highlighted one.
                 val scroll = rememberScrollState()
                 LaunchedEffect(focusIndex, scroll.maxValue) {
-                    scroll.animateScrollTo(scroll.maxValue * focusIndex / GAME_OPTIONS_SCRAPE_ROW)
+                    scroll.animateScrollTo(scroll.maxValue * focusIndex / GAME_OPTIONS_REPLACE_ROW)
                 }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
                 // ── Grid size ──────────────────────────────────────────────
@@ -153,32 +158,42 @@ fun GameViewOptions(
 
                 // ── Scrape artwork for just this system ─────────────────────
                 Spacer(Modifier.height(6.dp))
-                OptionRow(focused = focusIndex == GAME_OPTIONS_SCRAPE_ROW, onClick = onScrapeArtwork) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Image,
-                            contentDescription = null,
-                            tint = ElectricBlue,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "Scrape artwork",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = textPrimary
-                            )
-                            Text(
-                                "Fetch missing box art & media for this system",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = textSecondary
-                            )
-                        }
-                    }
-                }
+                ArtworkRow(
+                    icon    = Icons.Default.Image,
+                    title   = "Scrape artwork",
+                    text    = "Fetch missing box art & media for this system",
+                    focused = focusIndex == GAME_OPTIONS_SCRAPE_ROW,
+                    onClick = onScrapeArtwork
+                )
+                Spacer(Modifier.height(4.dp))
+                ArtworkRow(
+                    icon    = Icons.Default.Refresh,
+                    title   = "Replace artwork",
+                    text    = "Wrong pictures? Look up every game in this system again",
+                    focused = focusIndex == GAME_OPTIONS_REPLACE_ROW,
+                    onClick = onReplaceArtwork
+                )
                 }
                 ButtonHintRow(viewOptionsButtonHints(focusIndex), Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtworkRow(icon: ImageVector, title: String, text: String, focused: Boolean, onClick: () -> Unit) {
+    OptionRow(focused = focused, onClick = onClick) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

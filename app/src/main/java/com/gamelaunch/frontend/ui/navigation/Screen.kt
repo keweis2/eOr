@@ -27,11 +27,15 @@ sealed class Screen(val route: String) {
             if (platformId == null) "emulator_config" else "emulator_config?platformId=" + android.net.Uri.encode(platformId)
     }
 
-    object ScrapeProgress : Screen("scrape_progress?platformId={platformId}") {
+    object ScrapeProgress : Screen("scrape_progress?platformId={platformId}&replace={replace}") {
         const val ARG_PLATFORM_ID = "platformId"
-        /** No platformId scrapes the whole library; a platformId scrapes just that system. */
-        fun route(platformId: String? = null) =
-            if (platformId == null) "scrape_progress" else "scrape_progress?platformId=$platformId"
+        const val ARG_REPLACE = "replace"
+        /**
+         * No platformId scrapes the whole library; a platformId scrapes just that system. With
+         * [replace], what that system already has is looked up again and swapped for what's found.
+         */
+        fun route(platformId: String? = null, replace: Boolean = false) =
+            if (platformId == null) "scrape_progress" else "scrape_progress?platformId=$platformId&replace=$replace"
     }
 
     object GameDetail : Screen("game_detail/{gameId}") {

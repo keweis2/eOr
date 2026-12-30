@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 import com.gamelaunch.frontend.domain.lockedmode.PinResult
 import com.gamelaunch.frontend.domain.lockedmode.message
+import com.gamelaunch.frontend.domain.platform.PlatformDefinitions
 import com.gamelaunch.frontend.ui.dualscreen.LocalDualScreenActive
 import com.gamelaunch.frontend.ui.component.LocalUsingController
 import com.gamelaunch.frontend.ui.screen.settings.SettingsPage
@@ -73,7 +74,7 @@ fun HomeRoute(
     onSettingsClick: () -> Unit,
     onChooseEmulator: (platformId: String) -> Unit = {},
     onOpenSettingsPage: (route: String) -> Unit = {},
-    onScrapeSystem: (String) -> Unit = {},
+    onScrapeSystem: (platformId: String, replace: Boolean) -> Unit = { _, _ -> },
     viewModel: HomeViewModel = hiltViewModel(),
     appsViewModel: AppsViewModel = hiltViewModel(),
     lockedModeViewModel: LockedModeViewModel = hiltViewModel(),
@@ -363,9 +364,15 @@ fun HomeRoute(
             appError != null -> PagePopup(
                 "App didn't open", appError, "OK", appsViewModel::clearLaunchError, appsViewModel::clearLaunchError,
             )
-            else -> null
+            else -> replaceArtworkFor?.let { platformId ->
+                replaceArtworkPopup(
+                    system = PlatformDefinitions.byId[platformId]?.displayName ?: "this system",
+                    onReplace = { replaceArtworkFor = null; onScrapeSystem(platformId, true) },
+                    onDismiss = { replaceArtworkFor = null },
+                )
+            }
         }
-        var popupConfirmFocused by remember(popup?.title) { mutableStateOf(true) }
+        var popupConfirmFocused by remember(popup?.title) { mutableStateOf(popup?.confirmFirst ?: true) }
 
         val search: GameSearchViewModel = hiltViewModel()
         val searchState by search.uiState.collectAsStateWithLifecycle()
@@ -473,7 +480,11 @@ fun HomeRoute(
                                     viewModel.setGameSort(gameSortOptions[sortIdx])
                                 optionsFocusIndex == GAME_OPTIONS_SCRAPE_ROW -> {
                                     showGameOptions = false
-                                    state.selectedPlatform?.let(onScrapeSystem)
+                                    state.selectedPlatform?.let { onScrapeSystem(it, false) }
+                                }
+                                optionsFocusIndex == GAME_OPTIONS_REPLACE_ROW -> {
+                                    showGameOptions = false
+                                    replaceArtworkFor = state.selectedPlatform
                                 }
                             }
                         }

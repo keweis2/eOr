@@ -168,8 +168,8 @@ fun AppNavGraph(
                         navController.navigate(route) { launchSingleTop = true }
                     }
                 },
-                onScrapeSystem = { platformId ->
-                    navController.navigate(Screen.ScrapeProgress.route(platformId))
+                onScrapeSystem = { platformId, replace ->
+                    navController.navigate(Screen.ScrapeProgress.route(platformId, replace))
                 },
                 onStateObserved = screenObserver?.let { it::onHomeState },
                 lockedModeViewModel = lockedModeViewModel
@@ -343,6 +343,9 @@ fun AppNavGraph(
                 type = NavType.StringType
                 nullable = true
                 defaultValue = null
+            }, navArgument(Screen.ScrapeProgress.ARG_REPLACE) {
+                type = NavType.BoolType
+                defaultValue = false
             })
         ) {
             ProtectedRoute(lockedModeState, navController) {
