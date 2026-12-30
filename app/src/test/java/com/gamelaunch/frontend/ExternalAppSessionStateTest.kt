@@ -27,10 +27,10 @@ class ExternalAppSessionStateTest {
     @Test fun `moving a top app to bottom keeps the top app list available`() {
         val session = ExternalAppSessionState()
         session.begin()
-        session.keepAppListOnTop = true
+        session.keepArtworkOnTop = true
         session.end()
         assertFalse(session.launchedOnTop.value)
         assertFalse(session.dimBottomScreen.value)
-        assertTrue(session.keepAppListOnTop)
+        assertTrue(session.keepArtworkOnTop)
     }
 }

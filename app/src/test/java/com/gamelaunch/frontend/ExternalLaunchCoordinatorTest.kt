@@ -69,12 +69,12 @@ class ExternalLaunchCoordinatorTest {
 
         val result = coordinator.launch(screen = LaunchScreen.BOTTOM) {
             assertSame(options, it)
-            assertTrue(session.keepAppListOnTop)
+            assertTrue(session.keepArtworkOnTop)
             Result.success(Unit)
         }
 
         assertTrue(result.isSuccess)
-        assertTrue(session.keepAppListOnTop)
+        assertTrue(session.keepArtworkOnTop)
         assertFalse(session.launchedOnTop.value)
         verify(returnHost).prepare(options, true)
         verify(activity, never()).finishAndRemoveTask()
@@ -90,7 +90,7 @@ class ExternalLaunchCoordinatorTest {
         val result = coordinator.launch(screen = LaunchScreen.BOTTOM) { Result.failure(failure) }
 
         assertSame(failure, result.exceptionOrNull())
-        assertFalse(session.keepAppListOnTop)
+        assertFalse(session.keepArtworkOnTop)
         assertFalse(session.launchedOnTop.value)
         verify(activity).finishAndRemoveTask()
     }
@@ -104,7 +104,7 @@ class ExternalLaunchCoordinatorTest {
 
         try {
             coordinator.launch(screen = LaunchScreen.BOTTOM) {
-                assertTrue(session.keepAppListOnTop)
+                assertTrue(session.keepArtworkOnTop)
                 throw cancellation
             }
             throw AssertionError("Cancellation was swallowed")
@@ -112,7 +112,7 @@ class ExternalLaunchCoordinatorTest {
             assertSame(cancellation, caught)
         }
 
-        assertFalse(session.keepAppListOnTop)
+        assertFalse(session.keepArtworkOnTop)
         assertFalse(session.launchedOnTop.value)
         verify(activity).finishAndRemoveTask()
         assertTrue(coordinator.launch { Result.success(Unit) }.isSuccess)
@@ -134,7 +134,7 @@ class ExternalLaunchCoordinatorTest {
             assertTrue(result.isSuccess)
             assertTrue(session.launchedOnTop.value)
             assertEquals(dim, session.dimBottomScreen.value)
-            assertFalse(session.keepAppListOnTop)
+            assertFalse(session.keepArtworkOnTop)
         }
         verify(activity, never()).finishAndRemoveTask()
     }
@@ -155,7 +155,7 @@ class ExternalLaunchCoordinatorTest {
         assertNull(launchedWith)
         // Nothing would end a top session without a return host, so none is started.
         assertFalse(session.launchedOnTop.value)
-        assertFalse(session.keepAppListOnTop)
+        assertFalse(session.keepArtworkOnTop)
         assertTrue(coordinator.launch { Result.success(Unit) }.isSuccess)
     }
 
@@ -173,7 +173,7 @@ class ExternalLaunchCoordinatorTest {
 
         assertTrue(result.isSuccess)
         assertTrue(started)
-        assertFalse(session.keepAppListOnTop)
+        assertFalse(session.keepArtworkOnTop)
     }
 
     @Test fun `cancellation during host preparation propagates`() = runTest {

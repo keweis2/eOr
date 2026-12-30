@@ -11,13 +11,11 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import com.gamelaunch.frontend.MainActivity
-import com.gamelaunch.frontend.ui.screen.home.AppsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import java.lang.ref.WeakReference
 import javax.inject.Inject
@@ -26,7 +24,6 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class ArtworkActivity : ComponentActivity() {
     @Inject lateinit var artworkBus: ArtworkBus
-    private val appsViewModel: AppsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,7 +48,7 @@ class ArtworkActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        setContent { ArtworkScreen(artworkBus, appsViewModel) }
+        setContent { ArtworkScreen(artworkBus) }
         showMenu()
     }
 

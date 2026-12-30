@@ -1,7 +1,6 @@
 package com.gamelaunch.frontend.ui.screen.home
 
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.gamelaunch.frontend.domain.model.InstalledApp
 import com.gamelaunch.frontend.launcher.PackageManagerHelper
 import com.gamelaunch.frontend.ui.component.AppIcon
@@ -37,18 +39,13 @@ import com.gamelaunch.frontend.ui.perf.rememberSelectionScale
 import com.gamelaunch.frontend.ui.theme.BounceDurationMs
 import com.gamelaunch.frontend.ui.theme.BounceEasing
 import com.gamelaunch.frontend.ui.theme.BrandBlue
-import com.gamelaunch.frontend.ui.theme.FocusRing
-import com.gamelaunch.frontend.ui.theme.IceWhite
 import com.gamelaunch.frontend.ui.theme.LocalDarkMode
+import com.gamelaunch.frontend.ui.theme.SoftCardCorner
+import com.gamelaunch.frontend.ui.theme.SoftColors
 import com.gamelaunch.frontend.ui.theme.SteelGray
 import com.gamelaunch.frontend.ui.theme.TileSub
-import com.gamelaunch.frontend.ui.theme.TileText
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import com.gamelaunch.frontend.ui.theme.tileColor
-import com.gamelaunch.frontend.ui.theme.tileContainerColor
-import com.gamelaunch.frontend.ui.theme.tileTextPrimary
-import com.gamelaunch.frontend.ui.theme.ElectricBlue
+import com.gamelaunch.frontend.ui.theme.cardSoftColors
+import com.gamelaunch.frontend.ui.theme.softCard
 
 @Composable
 fun AppsContent(
@@ -79,6 +76,12 @@ fun AppsContent(
         if (focusedIndex in apps.indices) gridState.animateScrollToItem(focusedIndex)
     }
 
+    // One color for every card, the same as the system cards.
+    val colors = cardSoftColors()
+    // Room for a name of two lines on every card, so all cards are the same size.
+    val nameStyle = MaterialTheme.typography.labelMedium
+    val cardHeight = with(LocalDensity.current) { nameStyle.lineHeight.toDp() } * 2 + 84.dp
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,
@@ -91,67 +94,59 @@ fun AppsContent(
             AppCard(
                 app = app,
                 isFocused = index == focusedIndex,
-                color = tileColor(index),
+                colors = colors,
+                nameStyle = nameStyle,
                 packageManagerHelper = packageManagerHelper,
-                onClick = { onAppClick(app.packageName) }
+                onClick = { onAppClick(app.packageName) },
+                modifier = Modifier.fillMaxWidth().height(cardHeight)
             )
         }
     }
 }
 
+private val AppCardShape = RoundedCornerShape(SoftCardCorner)
+
 @Composable
 private fun AppCard(
     app: InstalledApp,
     isFocused: Boolean,
-    color: Color,
+    colors: SoftColors,
+    nameStyle: TextStyle,
     packageManagerHelper: PackageManagerHelper,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier
 ) {
-    val shape = RoundedCornerShape(20.dp)
     val scale = rememberSelectionScale(
         active = isFocused,
         activeScale = 1.08f,
         fullSpec = tween(durationMillis = BounceDurationMs, easing = BounceEasing),
         label = "appTileScale"
     )
-    // The card is filled with the user's card-colour scheme, so use the tile-aware text colour.
-    val fill = tileContainerColor(color, selected = isFocused)
-    val textPrimary = tileTextPrimary(fill)
 
-    ElevatedCard(
-        onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = fill
-        ),
-        elevation = CardDefaults.elevatedCardElevation(
-            defaultElevation = if (isFocused) 10.dp else 2.dp
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .zIndex(if (isFocused) 1f else 0f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .then(if (isFocused) Modifier.border(2.dp, FocusRing, shape) else Modifier)
+            .softCard(colors, depth = 4.dp, selected = isFocused)
+            .clip(AppCardShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 8.dp)
-        ) {
-            AppIcon(
-                packageName = app.packageName,
-                packageManagerHelper = packageManagerHelper,
-                modifier = Modifier.size(52.dp)
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = app.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = textPrimary,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        AppIcon(
+            packageName = app.packageName,
+            packageManagerHelper = packageManagerHelper,
+            modifier = Modifier.size(52.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = app.label,
+            style = nameStyle,
+            color = colors.text,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
