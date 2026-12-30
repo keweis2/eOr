@@ -2,7 +2,9 @@ package com.gamelaunch.frontend
 
 import android.app.Application
 import com.gamelaunch.frontend.launcher.DROIDDECK_PACKAGE
+import com.gamelaunch.frontend.launcher.GAMEHUB_LITE_PACKAGE
 import com.gamelaunch.frontend.launcher.GAMENATIVE_PACKAGE
+import com.gamelaunch.frontend.launcher.GAMEPLAY_PACKAGE
 import com.gamelaunch.frontend.launcher.pcGameLaunchIntent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,6 +40,18 @@ class PcGameLaunchTest {
         assertEquals(42, intent.getIntExtra("app_id", 0))
         assertEquals("EPIC", intent.getStringExtra("game_source"))
         assertNull(pcGameLaunchIntent(GAMENATIVE_PACKAGE, "steam:GOG:18446744073709551615"))
+    }
+
+    @Test fun `Gameplay takes the same call as GameNative`() {
+        val intent = pcGameLaunchIntent(GAMEPLAY_PACKAGE, "steam:620")!!
+        assertEquals("app.gameplay.LAUNCH_GAME", intent.action)
+        assertEquals(620, intent.getIntExtra("app_id", 0))
+    }
+
+    @Test fun `GameHub Lite starts Steam games only`() {
+        val intent = pcGameLaunchIntent(GAMEHUB_LITE_PACKAGE, "steam:620")!!
+        assertEquals("620", intent.getStringExtra("steamAppId"))
+        assertNull(pcGameLaunchIntent(GAMEHUB_LITE_PACKAGE, "steam:EPIC:42"))
     }
 
     @Test fun `apps without a per-game launch have no intent`() {

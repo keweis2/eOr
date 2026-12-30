@@ -23,7 +23,7 @@ unioned with the built-in ones, and built-in platforms/emulators always stay.
 | `scraperSystemId` | ScreenScraper system id (`0` = none) |
 | `retroArchCore` | e.g. `snes9x_libretro.so` |
 | `emulators` | auto-detect order (package names); first installed wins |
-| `emulators[].launch` | `activity` (required), `action` `VIEW`/`MAIN`, `romExtraKey`, `mimeType`, `romUri` `FILE`/`CONTENT` |
+| `emulators[].launch` | `activity` (required), `action` `VIEW`/`MAIN`/`NONE` or the emulator's own (apps before 4.0.0 drop an entry with `NONE` or its own action), `romExtraKey`, `mimeType`, `romUri` `FILE`/`CONTENT` |
 | `minAppVersionCode` | older apps ignore the whole catalog — use when adding a field old apps would misread |
 | presentation | `icon`, `label`, `pad`, `coverAspect`, `releaseYear`, `brand`, `kind` — see below |
 | artwork | `libretroThumbnails`, `launchBoxPlatform`, `esdeDirs` |

@@ -131,7 +131,12 @@ object CatalogParser {
                     launch = catalog.launchSpecs[e.packageName]?.let { s ->
                         CatalogLaunchDto(
                             activity = s.activity,
-                            action = if (s.action == LaunchSpec.ACTION_MAIN) "MAIN" else null,
+                            action = when (s.action) {
+                                LaunchSpec.ACTION_VIEW -> null
+                                LaunchSpec.ACTION_MAIN -> "MAIN"
+                                LaunchSpec.ACTION_NONE -> "NONE"
+                                else -> s.action
+                            },
                             romExtraKey = s.romExtraKey,
                             mimeType = s.mimeType,
                             romUri = if (s.romUriMode == RomUriMode.CONTENT) "CONTENT" else null
@@ -201,7 +206,9 @@ object CatalogParser {
         val intentAction = when (action ?: "VIEW") {
             "VIEW" -> LaunchSpec.ACTION_VIEW
             "MAIN" -> LaunchSpec.ACTION_MAIN
-            else -> return null
+            "NONE" -> LaunchSpec.ACTION_NONE
+            // An emulator's own action. Apps before 4.0.0 drop such an entry.
+            else -> action?.takeIf { it.matches(QUALIFIED_NAME) } ?: return null
         }
         val uriMode = when (romUri ?: "FILE") {
             "FILE" -> RomUriMode.FILE

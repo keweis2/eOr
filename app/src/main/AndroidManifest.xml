@@ -38,6 +38,7 @@
         <package android:name="xyz.aethersx2.android" />
         <package android:name="xyz.trizle.nethersx2" />
         <package android:name="net.play.ptmk.ps2" />
+        <package android:name="com.armsx2" />
         <package android:name="com.chuckstation.chuckstation3" />
         <!-- PSP / Vita -->
         <package android:name="org.ppsspp.ppsspp" />
@@ -77,6 +78,42 @@
         <package android:name="com.droiddeck.launcher" />
         <!-- Xbox 360 -->
         <package android:name="org.adars.xeo" />
+        <!-- Also in the Obtainium Emulation Pack -->
+        <package android:name="com.nanodata.armsx" />
+        <package android:name="com.armsx2.nightly" />
+        <package android:name="xyz.aethersx2.tturnip" />
+        <package android:name="aenu.aps3e" />
+        <package android:name="com.armsx3" />
+        <package android:name="net.rpcsx" />
+        <package android:name="com.joeysretro.joey64" />
+        <package android:name="io.github.gopher64.gopher64" />
+        <package android:name="com.joeyos.dolphinemu" />
+        <package android:name="org.dolphinemu.mmjr" />
+        <package android:name="info.cemu.cemu.watermelonu" />
+        <package android:name="me.magnum.melondualds" />
+        <package android:name="me.magnum.melonds.nightly" />
+        <package android:name="com.seedlessds.app" />
+        <package android:name="io.github.rfandango.azahar" />
+        <package android:name="dev.eden.eden_nightly" />
+        <package android:name="dev.igawa6.edenduo" />
+        <package android:name="org.citron.citron_emu" />
+        <package android:name="dev.lemon.lemon_emulator" />
+        <package android:name="dev.nxnative.android.peanuts" />
+        <package android:name="com.rfandango.haku_x" />
+        <package android:name="com.izzy2lost.x1box" />
+        <package android:name="xendroid.compose" />
+        <package android:name="emu.x360mobile.com" />
+        <package android:name="io.wip.pico8" />
+        <package android:name="org.scummvm.scummvm" />
+        <package android:name="io.github.itsretropup.boomdroid" />
+        <package android:name="io.navivani.swiff" />
+        <package android:name="org.tvp.kirikiri2_yuri_debloated_10309" />
+        <package android:name="gamehub.lite" />
+        <package android:name="app.gameplay" />
+        <package android:name="com.winlator" />
+        <package android:name="com.winlator.cmod" />
+        <package android:name="com.winlator.ludashi" />
+        <package android:name="org.force9.starboard" />
         <!-- The player's own Syncthing app, which eOr can ask to run (Save Sync settings). -->
         <package android:name="com.github.catfriend1.syncthingfork" />
         <!-- Obtainium (update tracker) — detect it and hand off via its deep links. -->
