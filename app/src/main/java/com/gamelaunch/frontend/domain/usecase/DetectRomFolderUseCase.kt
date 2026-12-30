@@ -80,6 +80,7 @@ class DetectRomFolderUseCase @Inject constructor(
                 if (".${file.extension.lowercase()}" in SKIP_EXTENSIONS) continue
                 val platform = platformDetector.detect(file, file.parentFile?.name ?: "") ?: continue
                 if (platform.id == "switch" && SwitchFirmwareClassifier.isFirmware(file)) continue
+                if (NonGameFileClassifier.isNonGame(file, platform.id)) continue
                 inFolder++
                 perSystem.merge(platform.displayName, 1, Int::plus)
             }
@@ -118,6 +119,6 @@ class DetectRomFolderUseCase @Inject constructor(
             "memcards", "bios", "firmware", "firmwares", "tmp", "temp", "config", "configs", "media",
             "android", "dcim", "download", "downloads", "music", "movies",
             "pictures", "documents", "notifications", "ringtones", "alarms"
-        )
+        ) + NonGameFileClassifier.EMULATOR_FOLDERS
     }
 }
