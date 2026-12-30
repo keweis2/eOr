@@ -311,6 +311,36 @@ class ScanRomsUseCaseTest {
         assertEquals(1, final.added)
     }
 
+    @Test fun `Switch scans exclude loose firmware archives and prune their existing rows`() = runTest {
+        val dir = tmpFolder.newFolder("switch")
+        val game = File(dir, "Some Game.nsp").also { it.createNewFile() }
+        val zippedGame = File(dir, "Another Game.zip").also { it.createNewFile() }
+        val firmware = File(dir, "Firmware 20.0.1.zip").also { it.createNewFile() }
+        whenever(gameRepository.getNonAndroidRomPlatforms()).thenReturn(
+            listOf(game, zippedGame, firmware).associate { it.path to "switch" })
+        whenever(gameRepository.insertGame(any())).thenReturn(-1L)
+        whenever(gameRepository.deleteGamesNotInPaths(any())).thenReturn(1)
+
+        // A library scanned by an older version notices the change by itself and drops the row.
+        assertTrue(useCase.hasLibraryChanges(tmpFolder.root.path))
+        assertEquals(2, useCase(tmpFolder.root.path).toList().last().total)
+        val paths = argumentCaptor<List<String>>()
+        verify(gameRepository).deleteGamesNotInPaths(paths.capture())
+        assertEquals(setOf(game.path, zippedGame.path), paths.firstValue.toSet())
+        assertTrue(firmware.exists())
+
+        whenever(gameRepository.getNonAndroidRomPlatforms()).thenReturn(
+            listOf(game, zippedGame).associate { it.path to "switch" })
+        assertEquals(false, useCase.hasLibraryChanges(tmpFolder.root.path))
+    }
+
+    @Test fun `firmware names only matter in the Switch folder`() = runTest {
+        File(tmpFolder.newFolder("SNES"), "Firmware 20.0.1.zip").createNewFile()
+        whenever(gameRepository.insertGame(any())).thenReturn(1L)
+        whenever(gameRepository.deleteGamesNotInPaths(any())).thenReturn(0)
+        assertEquals(1, useCase(tmpFolder.root.path).toList().last().total)
+    }
+
     @Test fun `3DS scans exclude renamed updates and DLC and prune their existing rows`() = runTest {
         val dir = tmpFolder.newFolder("3ds")
         val base = cia(dir, "Game.cia", 0x0004000000123400L)
