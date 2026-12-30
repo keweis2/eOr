@@ -54,6 +54,23 @@ class EsdeMediaResolverTest {
         assertTrue(resolveEsdeMedia(g, listOf("psx"), buildIndex(root), false).boxArt!!.endsWith("psx/covers/Final Fantasy VII.png"))
     }
 
+    @Test fun `a folder named after the game is not taken for its picture`() {
+        val root = media(
+            "ps2/covers/Crazy Taxi (USA).png",
+            "ps2/covers/Crazy Taxi (USA)/Crazy Taxi (USA).png",
+            "ps2/videos/Crazy Taxi (USA)/Crazy Taxi (USA).mp4"
+        )
+        File(root, "ps2/screenshots/Crazy Taxi (USA)").mkdirs()
+        val g = game("/sd/ROMs/ps2/Crazy Taxi (USA)/Crazy Taxi (USA).bin", "ps2")
+
+        val m = resolveEsdeMedia(g, listOf("ps2"), buildIndex(root), false)
+
+        assertTrue(m.boxArt!!.endsWith("ps2/covers/Crazy Taxi (USA).png"))
+        // Only in the folder: that one is used. An empty folder is nothing, so the scrape goes looking.
+        assertTrue(m.video!!.endsWith("ps2/videos/Crazy Taxi (USA)/Crazy Taxi (USA).mp4"))
+        assertNull(m.screenshot)
+    }
+
     @Test fun `3D boxes are used when there is no 2D cover`() {
         val root = media("psx/3dboxes/Crash.png")
         val m = resolveEsdeMedia(game("/sd/ROMs/psx/Crash.chd", "ps1"), listOf("psx"), buildIndex(root), false)

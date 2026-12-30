@@ -169,9 +169,10 @@ class ImportEsdeMediaUseCase @Inject constructor(
      * the game, and an ES-DE import never gets a chance to fill it back in. Returns rows cleaned.
      */
     suspend fun pruneMissingFiles(): Int = withContext(Dispatchers.IO) {
-        // Only absolute filesystem paths are checked; anything else (a URI) is left alone.
+        // Only absolute filesystem paths are checked; anything else (a URI) is left alone. A folder
+        // is no picture either: before 4.0.0 eOr could store one, see [indexFiles].
         fun alive(path: String?): String? =
-            if (path == null || !path.startsWith("/") || File(path).exists()) path else null
+            if (path == null || !path.startsWith("/") || File(path).isFile) path else null
 
         val stale = gameMediaDao.getAllMedia().mapNotNull { m ->
             val cleaned = m.copy(
@@ -314,13 +315,29 @@ class ImportEsdeMediaUseCase @Inject constructor(
                 platformDir.listFiles()?.forEach { typeDir ->
                     if (!typeDir.isDirectory) return@forEach
                     val tKey = typeDir.name.lowercase()
-                    typeDir.listFiles()?.forEach { file ->
-                        index[Triple(pKey, tKey, file.nameWithoutExtension)] = file.absolutePath
+                    indexFiles(typeDir, SUBFOLDER_LEVELS) { file ->
+                        index.putIfAbsent(Triple(pKey, tKey, file.nameWithoutExtension), file.absolutePath)
                     }
                 }
             }
             return index
         }
+
+        /**
+         * Calls [add] for the files in [dir], then for those in its folders. ES-DE copies the folders
+         * of the games: `covers/Halo.png` can sit next to a folder `covers/Halo` with another
+         * `Halo.png` in it. The folder is no picture, and the one on top is the better match.
+         */
+        private fun indexFiles(dir: File, levels: Int, add: (File) -> Unit) {
+            // Asking the SD card about every file is slow, so the extension answers for most of them.
+            val (folders, files) = dir.listFiles().orEmpty().sortedBy { it.name }
+                .partition { it.extension.lowercase() !in MEDIA_EXTENSIONS && it.isDirectory }
+            files.forEach(add)
+            if (levels > 0) folders.forEach { indexFiles(it, levels - 1, add) }
+        }
+
+        private const val SUBFOLDER_LEVELS = 3
+        private val MEDIA_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "mp4", "mkv", "avi", "webm")
 
         /**
          * ES-DE folders to search for [game], best first. ES-DE stores a system's media under the
