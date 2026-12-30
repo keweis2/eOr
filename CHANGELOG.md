@@ -31,6 +31,7 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 ### Emulators and PC games
 
 - **PC games in DroidDeck.** eOr can start your PC games directly in DroidDeck. Settings › Games › PC games explains the setup ([#188](https://github.com/keweis2/eOr/pull/188)).
+- **Artwork straight from Steam.** Scraping now finds covers, logos, screenshots and details for your Steam games, with no account or key. Games from other stores, such as Epic and GOG, still need SteamGridDB ([#203](https://github.com/keweis2/eOr/pull/203)).
 - **Shorter emulator lists.** Each system lists only the emulators that fit it, with **Show all emulators** for unusual setups ([#189](https://github.com/keweis2/eOr/pull/189)).
 - **Your emulator choices stay put.** Uninstalling one system's emulator no longer resets your picks for other systems ([#190](https://github.com/keweis2/eOr/pull/190)).
 
