@@ -1,6 +1,7 @@
 package com.gamelaunch.frontend
 
 import com.gamelaunch.frontend.data.network.SteamGridDbScraper
+import com.gamelaunch.frontend.data.network.SteamStoreScraper
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.model.ScraperConfig
@@ -30,9 +31,10 @@ class ScrapeGameSteamGridDbTest {
     private val launchBox: ScrapeLaunchBoxUseCase = mock()
     private val libretro: LibretroThumbnailScraper = mock()
     private val sgdb: SteamGridDbScraper = mock()
+    private val steamStore: SteamStoreScraper = mock()
     private val games: GameRepository = mock()
     private val media: MediaRepository = mock()
-    private val useCase = ScrapeGameUseCase(scraperRepository, launchBox, libretro, sgdb, games, media)
+    private val useCase = ScrapeGameUseCase(scraperRepository, launchBox, libretro, sgdb, steamStore, games, media)
 
     private val game = Game(id = 3, title = "Celeste", romPath = "/r/pico8/celeste.p8", romFilename = "celeste.p8", platformId = "pico8")
     // No ScreenScraper account: the chain is libretro → LaunchBox → (SteamGridDB).
@@ -76,5 +78,28 @@ class ScrapeGameSteamGridDbTest {
         useCase(steamGame, withKey)
 
         verify(sgdb).findArt("k", "Team Fortress 2", "440", wantBoxArt = true, wantLogo = true)
+    }
+
+    @Test fun `a Steam game gets its artwork and details from Steam without any key`() = runTest {
+        val steamGame = game.copy(romPath = "steam:440", platformId = "steam", title = "Team Fortress_ 2", rating = 4f)
+        whenever(steamStore.find("440", wantBoxArt = true, wantLogo = true, wantGenre = true)).thenReturn(
+            SteamStoreScraper.SteamGame("Team Fortress: 2", "Hats.", "Action", 2007, "https://s/cover.jpg", null, "https://s/shot.jpg")
+        )
+
+        val result = useCase(steamGame, ScraperConfig(ssid = "u", sspassword = "p"))
+
+        assertTrue(result is ScrapeResult.Success)
+        verify(games).updateScrapedMetadata(3, null, "Team Fortress: 2", "Hats.", "Action", 2007, 4f)
+        verify(media).downloadAndCacheBoxArt(3, "https://s/cover.jpg")
+        verify(media).downloadAndCacheScreenshot(3, "https://s/shot.jpg")
+        verify(media, never()).downloadAndCacheWheelLogo(any(), any())
+        verify(scraperRepository, never()).scrapeGame(any(), any(), any(), anyOrNull(), anyOrNull())
+    }
+
+    @Test fun `games from other stores never ask Steam`() = runTest {
+        useCase(game.copy(romPath = "steam:EPIC:440", platformId = "steam"), withKey)
+        useCase(game.copy(romPath = "steam:13835058055282163712", platformId = "steam"), withKey)
+
+        verify(steamStore, never()).find(any(), any(), any(), any())
     }
 }

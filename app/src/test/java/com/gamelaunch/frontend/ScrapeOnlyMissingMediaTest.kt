@@ -1,6 +1,7 @@
 package com.gamelaunch.frontend
 
 import com.gamelaunch.frontend.data.network.SteamGridDbScraper
+import com.gamelaunch.frontend.data.network.SteamStoreScraper
 import com.gamelaunch.frontend.domain.model.Game
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.domain.model.ScraperConfig
@@ -32,9 +33,10 @@ class ScrapeOnlyMissingMediaTest {
     private val launchBox: ScrapeLaunchBoxUseCase = mock()
     private val libretro: LibretroThumbnailScraper = mock()
     private val sgdb: SteamGridDbScraper = mock()
+    private val steamStore: SteamStoreScraper = mock()
     private val games: GameRepository = mock()
     private val media: MediaRepository = mock()
-    private val useCase = ScrapeGameUseCase(scraperRepository, launchBox, libretro, sgdb, games, media)
+    private val useCase = ScrapeGameUseCase(scraperRepository, launchBox, libretro, sgdb, steamStore, games, media)
 
     private val game = Game(id = 7, title = "Sonic", romPath = "/r/megadrive/Sonic.md", romFilename = "Sonic.md", platformId = "genesis")
     private val noAccount = ScraperConfig(ssid = "", sspassword = "")

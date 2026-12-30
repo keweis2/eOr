@@ -79,6 +79,7 @@ class DetectRomFolderUseCase @Inject constructor(
                 if (inFolder >= PER_FOLDER_CAP) { capped = true; break }
                 if (".${file.extension.lowercase()}" in SKIP_EXTENSIONS) continue
                 val platform = platformDetector.detect(file, file.parentFile?.name ?: "") ?: continue
+                if (platform.id == "switch" && SwitchFirmwareClassifier.isFirmware(file)) continue
                 inFolder++
                 perSystem.merge(platform.displayName, 1, Int::plus)
             }

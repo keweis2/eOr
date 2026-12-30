@@ -39,7 +39,7 @@ class ReplaceArtworkScrapeTest {
         on { mediaFolderPath } doReturn flowOf("")
         on { mediaStoragePath } doReturn flowOf("")
     }
-    private val scrapeGame = ScrapeGameUseCase(mock<ScraperRepository>(), launchBox, libretro, sgdb, games, media)
+    private val scrapeGame = ScrapeGameUseCase(mock<ScraperRepository>(), launchBox, libretro, sgdb, mock(), games, media)
     private val batch = BatchScrapeUseCase(games, scrapeGame, esde, settings, media)
 
     private val config = ScraperConfig(ssid = "", sspassword = "")

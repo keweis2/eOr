@@ -2,6 +2,7 @@ package com.gamelaunch.frontend.domain.usecase
 
 import com.gamelaunch.frontend.util.LegacyTls
 import com.gamelaunch.frontend.data.network.SteamGridDbScraper
+import com.gamelaunch.frontend.data.network.SteamStoreScraper
 import com.gamelaunch.frontend.data.network.dto.GameInfoDto
 import com.gamelaunch.frontend.data.repository.RateLimitException
 import com.gamelaunch.frontend.domain.model.Game
@@ -30,6 +31,7 @@ class ScrapeGameUseCase @Inject constructor(
     private val scrapeLaunchBoxUseCase: ScrapeLaunchBoxUseCase,
     private val libretroThumbnailScraper: LibretroThumbnailScraper,
     private val steamGridDbScraper: SteamGridDbScraper,
+    private val steamStoreScraper: SteamStoreScraper,
     private val gameRepository: GameRepository,
     private val mediaRepository: MediaRepository
 ) {
@@ -141,6 +143,48 @@ class ScrapeGameUseCase @Inject constructor(
         (if (config.prefer3dBoxes) info.getMediaUrl("box-3D", config.preferredRegion) else null)
             ?: info.getMediaUrl("box-2D", config.preferredRegion)
 
+    /**
+     * Steam's own store, by exact app id. Null when the game isn't a Steam game (other stores have
+     * no app id) or Steam has nothing for it, so the remaining sources still get their turn.
+     */
+    private suspend fun scrapeSteamStore(game: Game, config: ScraperConfig, replace: Boolean): ScrapeResult? {
+        if (game.platformId != "steam") return null
+        val appId = SteamGridDbScraper.steamAppId(game.romPath) ?: return null
+        val found = steamStoreScraper.find(
+            appId      = appId,
+            wantBoxArt = config.scrapeBoxArt,
+            wantLogo   = config.scrapeWheelLogos,
+            wantGenre  = config.scrapeMetadata
+        ) ?: return null
+
+        val title = if (config.scrapeMetadata) found.title ?: game.title else game.title
+        if (config.scrapeMetadata) {
+            gameRepository.updateScrapedMetadata(
+                gameId        = game.id,
+                scraperGameId = null,
+                title         = title,
+                description   = found.description ?: game.description,
+                genre         = found.genre ?: game.genre,
+                releaseYear   = found.releaseYear ?: game.releaseYear,
+                rating        = game.rating
+            )
+        } else {
+            gameRepository.markScraped(game.id, game.title)
+        }
+
+        store(
+            GameMedia(
+                gameId              = game.id,
+                boxArtRemoteUrl     = found.cover,
+                screenshotRemoteUrl = if (config.scrapeScreenshots) found.screenshot else null,
+                wheelLogoRemoteUrl  = found.logo,
+                scraperTimestampMs  = System.currentTimeMillis()
+            ),
+            replace
+        )
+        return ScrapeResult.Success(game.id, title)
+    }
+
     private suspend fun scrapeSources(game: Game, config: ScraperConfig, replace: Boolean): ScrapeResult {
         val platform = PlatformDefinitions.byId[game.platformId]
             ?: return ScrapeResult.Error(game.id, IllegalArgumentException("Unknown platform: ${game.platformId}"))
@@ -205,6 +249,8 @@ class ScrapeGameUseCase @Inject constructor(
                 return ScrapeResult.NotFound(game.id, game.romFilename)
             }
         }
+
+        scrapeSteamStore(game, config, replace)?.let { return it }
 
         // ── ScreenScraper (default/preferred — requires user to have a free SS account) ──
         // Dev credentials (devid/devpassword) are compiled in from local.properties.
