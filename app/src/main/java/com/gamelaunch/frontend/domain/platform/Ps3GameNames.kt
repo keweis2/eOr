@@ -17,15 +17,20 @@ internal object Ps3GameNames {
     }
 
     /**
-     * The name to look the game up by when scraping, in the form of a file name. The folder's name
-     * is preferred because it usually still has the region in it, which the artwork sources use.
+     * The names to look the game up by when scraping, best first, in the form of file names. The
+     * folder's name comes first because it usually still has the region in it. The others are for
+     * games ScreenScraper lists differently: without a note like " - Digital Version", and with the
+     * "HD" that remasters have there ("God of War HD").
      */
-    fun scrapeFileName(platformId: String, romPath: String, romFilename: String, title: String): String {
-        if (platformId != "ps3") return romFilename
+    fun scrapeFileNames(platformId: String, romPath: String, romFilename: String, title: String): List<String> {
+        if (platformId != "ps3") return listOf(romFilename)
         val file = File(romPath)
-        if (!hasMeaninglessName(file)) return romFilename
-        val name = folderName(file) ?: title
-        return "$name.${file.extension}"
+        val name = if (hasMeaninglessName(file)) folderName(file) ?: title else file.nameWithoutExtension
+        val plain = withoutTags(name).replace(STORE_NOTE, "")
+        return listOf(name, plain, "$plain HD")
+            .filterNot { it.isBlank() || it == " HD" || it.endsWith(" HD HD") }
+            .distinct()
+            .map { "$it.${file.extension}" }
     }
 
     private fun hasMeaninglessName(file: File): Boolean =
@@ -88,6 +93,9 @@ internal object Ps3GameNames {
 
     // The store's own id for a package, e.g. UP4040-NPUB30943_00-TERRARIA00000001.
     private val CONTENT_ID = Regex("^[A-Z]{2}\\d{4}-[A-Z]{4}\\d{5}_\\d{2}-")
+
+    // What people add to the name of a game from the store, e.g. " - Digital Version" or " - PSN".
+    private val STORE_NOTE = Regex("\\s+-\\s+(digital|psn)\\b.*$", RegexOption.IGNORE_CASE)
 
     // A folder named after the game's code, e.g. BLUS30464 or BLUS30464-[Skate 3].
     private val GAME_CODE = Regex("^[A-Z]{4}-?\\d{5}")
