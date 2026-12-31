@@ -23,6 +23,14 @@ data class ScanProgress(
     val added: Int = 0
 )
 
+/** What a quick look at the game folder found. */
+enum class LibraryCheck {
+    UNCHANGED,
+    CHANGED,
+    /** A file was written moments ago, so it may still be copying: look again shortly. */
+    STILL_COPYING
+}
+
 class ScanRomsUseCase @Inject constructor(
     private val gameRepository: GameRepository,
     private val platformDetector: PlatformDetector,
@@ -31,8 +39,8 @@ class ScanRomsUseCase @Inject constructor(
     private val prodKeysLocator: ProdKeysLocator,
     private val arcadeNameResolver: ArcadeNameResolver
 ) {
-    // The foreground probe runs every 30 seconds. Remember unsuccessful embedded-art attempts so a
-    // keyless/malformed NSP is not decoded forever; a changed file (for example a completed upload)
+    // The probe runs each time eOr is opened or returned to. Remember unsuccessful embedded-art
+    // attempts so a keyless/malformed NSP is not decoded forever; a changed file (for example a completed upload)
     // gets a new signature and is tried again. A new app process also gets one fresh attempt.
     private val embeddedArtworkAttempts = mutableSetOf<String>()
 
@@ -110,8 +118,14 @@ class ScanRomsUseCase @Inject constructor(
     suspend fun hasLibraryChanges(
         rootPath: String,
         minimumFileAgeMs: Long = 0L
-    ): Boolean = withContext(Dispatchers.IO) {
-        val files = collectFilteredRomFiles(rootPath) ?: return@withContext false
+    ): Boolean = checkLibrary(rootPath, minimumFileAgeMs) == LibraryCheck.CHANGED
+
+    /** [hasLibraryChanges], but tells a file that is still being copied apart from no change. */
+    suspend fun checkLibrary(
+        rootPath: String,
+        minimumFileAgeMs: Long = 0L
+    ): LibraryCheck = withContext(Dispatchers.IO) {
+        val files = collectFilteredRomFiles(rootPath) ?: return@withContext LibraryCheck.UNCHANGED
         val detected = files.mapNotNull { file ->
             platformDetector.detect(file, file.parentFile?.name ?: "")?.let { file to it.id }
         }
@@ -124,7 +138,7 @@ class ScanRomsUseCase @Inject constructor(
         // into the same full scan.
         if (minimumFileAgeMs > 0L) {
             val stableBefore = System.currentTimeMillis() - minimumFileAgeMs
-            if (eligibleFiles.any { it.lastModified() > stableBefore }) return@withContext false
+            if (eligibleFiles.any { it.lastModified() > stableBefore }) return@withContext LibraryCheck.STILL_COPYING
         }
 
         // Path → system, so a catalog update that moves an existing path to another system (e.g. a
@@ -133,9 +147,9 @@ class ScanRomsUseCase @Inject constructor(
         // Compare only against real on-disk ROM paths. Synthetic library entries — Steam games are
         // stored with a "steam:<source>:<appid>" rom_path — never appear in the folder walk, so
         // counting them here would make the sets differ forever and re-run the full scan on every
-        // foreground tick. Absolute filesystem paths start with '/'; the synthetic ones do not.
+        // check. Absolute filesystem paths start with '/'; the synthetic ones do not.
         val known = gameRepository.getNonAndroidRomPlatforms().filterKeys { it.startsWith('/') }
-        onDisk != known
+        if (onDisk != known) LibraryCheck.CHANGED else LibraryCheck.UNCHANGED
     }
 
     /**
