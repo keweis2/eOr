@@ -22,7 +22,8 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 - **Readable titles in dark mode.** On two-screen devices, the game title under the covers on the artwork screen is no longer black on a dark background ([#224](https://github.com/keweis2/eOr/pull/224)).
 - **Now Playing fits every cover.** On two-screen devices, wide and square covers no longer sit on top of the title and timer ([#221](https://github.com/keweis2/eOr/pull/221)).
 - **One card color everywhere.** The cards in Apps, Achievements and Friends now share one color that matches the background. The theme editor therefore no longer has a card color choice. Your saved themes keep working ([#218](https://github.com/keweis2/eOr/pull/218), [#219](https://github.com/keweis2/eOr/pull/219), [#222](https://github.com/keweis2/eOr/pull/222)).
-- **A tidier Apps tab.** All app cards have the same size. On two-screen devices the app list shows only on the Home screen, and apps always open there, no longer on the artwork screen ([#218](https://github.com/keweis2/eOr/pull/218)).
+- **A tidier Apps tab.** All app cards have the same size. On two-screen devices, the app list shows only on the Home screen ([#218](https://github.com/keweis2/eOr/pull/218)).
+- **Apps open where your games do.** On two-screen devices, the setting for the games' screen now covers apps too and is called **Open games and apps on**. Unless you chose the menu screen, apps now open on the artwork screen ([#226](https://github.com/keweis2/eOr/pull/226)).
 
 ### Easier to use
 
