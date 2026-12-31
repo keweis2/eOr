@@ -75,6 +75,7 @@ import com.gamelaunch.frontend.ui.theme.CardColorScheme
 import com.gamelaunch.frontend.ui.theme.EorThemes
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -147,6 +148,14 @@ class MainActivity : ComponentActivity() {
     private var menuPreferencesReady = false
     private var menuUiInitialized = false
 
+    /**
+     * True when this is Android's home instance on a display that shows artwork, not the menu. It
+     * stays behind the artwork and passes Home presses to the real menu. It must not finish:
+     * Android always keeps a home activity on the default display, so it would start eOr as home
+     * again right away, which would move the menu again, and so on without end.
+     */
+    private var homeAnchor = false
+
     // Set when a newer GitHub release is found; drives the in-app update banner.
     private val updateState = mutableStateOf<AppUpdate?>(null)
     // Monotonic timestamps that throttle the eOr self-update check. A *completed* check (a newer
@@ -194,6 +203,7 @@ class MainActivity : ComponentActivity() {
     private fun initializeMenuUi() {
         if (menuUiInitialized) return
         menuUiInitialized = true
+        currentMenu = WeakReference(this)
 
         // No SplashScreen API: on API 31+ it forces the system splash (which doesn't render on some
         // devices, e.g. the Retroid) and suppresses the window's starting background. Instead the
@@ -383,6 +393,8 @@ class MainActivity : ComponentActivity() {
                     if (menuRelaunchPending || isFinishing) return@collect
                     dualScreenManager.setPreferences(enabled, swap)
                     menuPreferencesReady = true
+                    // The menu moves itself when these settings change.
+                    if (homeAnchor) return@collect
                     if (!relaunchOnMenuDisplayIfNeeded()) {
                         initializeMenuUi()
                         dualScreenManager.refresh()
@@ -451,6 +463,16 @@ class MainActivity : ComponentActivity() {
         // This instance was already relaunched toward [target] and still landed elsewhere: the
         // platform is not honouring the requested display. Stay put instead of relaunching forever.
         if (intent.getIntExtra(EXTRA_MENU_RELAUNCH_TARGET, NO_RELAUNCH_TARGET) == target) return false
+        // A home instance that already shows the menu still finishes below. Android then starts a
+        // new, empty one, which stays.
+        if (intent.hasCategory(Intent.CATEGORY_HOME) && !menuUiInitialized) {
+            dualScreenManager.stop()
+            homeAnchor = openMenuFromHome()
+            if (!homeAnchor && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                dualScreenManager.start()
+            }
+            return homeAnchor
+        }
         return runCatching {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(target)
             val relaunch = Intent(intent).apply {
@@ -480,6 +502,32 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Bring the menu to the front on its own display, or start it if it isn't running. An existing
+     * menu is reused as it is, so pressing Home never reloads eOr.
+     */
+    private fun openMenuFromHome(): Boolean = runCatching {
+        val target = dualScreenManager.requiredMenuDisplayId()
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                // Not CATEGORY_HOME: home intents stay on the default display.
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(EXTRA_MENU_RELAUNCH_TARGET, target)
+                .putExtra(EXTRA_FROM_HOME, true),
+            ActivityOptions.makeBasic().setLaunchDisplayId(target).toBundle(),
+        )
+        true
+    }.getOrDefault(false)
+
+    /** Stop standing in for the menu and show it here, because it can't be opened elsewhere. */
+    private fun showMenuInsteadOfAnchor() {
+        homeAnchor = false
+        initializeMenuUi()
+        dualScreenManager.start()
+    }
+
     /** If the user left Save Sync on, bring the Syncthing daemon back up when eOr launches. */
     private fun startSaveSyncIfEnabled() {
         lifecycleScope.launch {
@@ -503,10 +551,21 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (homeAnchor) {
+            // Anything but a Home press here is our own request for the menu coming back to us.
+            if (!intent.hasCategory(Intent.CATEGORY_HOME) || !openMenuFromHome()) showMenuInsteadOfAnchor()
+            return
+        }
         // A launcher can move our existing singleTask activity back onto its own display.
         // onCreate is skipped in that case, so enforce menu placement for warm opens too.
         if (relaunchOnMenuDisplayIfNeeded()) return
-        if (intent.action == Intent.ACTION_MAIN &&
+        val fromHome = intent.getBooleanExtra(EXTRA_FROM_HOME, false)
+        if (fromHome) {
+            // Home covered whatever was on the artwork display, a game included.
+            externalAppSessionState.end()
+            lifecycleScope.launch { runCatching { playSessionTracker.onReturnedToEor() } }
+            dualScreenManager.bringArtworkToFront()
+        } else if (intent.action == Intent.ACTION_MAIN &&
             (intent.hasCategory(Intent.CATEGORY_HOME) || intent.hasCategory(Intent.CATEGORY_LAUNCHER))
         ) {
             // Home can cover the artwork task without stopping the menu on the other display.
@@ -520,13 +579,14 @@ class MainActivity : ComponentActivity() {
             if (!isFinishing && !isDestroyed) relaunchOnMenuDisplayIfNeeded()
         }
         handleFriendDeepLink(intent)
-        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if (fromHome || intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             homeNavigationRequest.intValue++
         }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (homeAnchor) return
         // Display reparenting can finish after onNewIntent, delivering a configuration change.
         window.decorView.post {
             if (!isFinishing && !isDestroyed) relaunchOnMenuDisplayIfNeeded()
@@ -535,6 +595,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (homeAnchor) return
         externalAppSessionState.keepArtworkOnTop = false
         externalAppSessionState.setNowPlayingOnBottom(null)
         // Go on with artwork that was still on its way when Android closed eOr.
@@ -551,7 +612,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Seen only while an app on the menu's display has made the artwork step aside. With no
+        // content of its own, this instance then shows the plain splash background.
+        if (homeAnchor) hideSystemBars()
+        // The menu is gone (closed, or its display was removed): being home, bring it back. While it
+        // is only covered by an app on its own display, leave that app alone.
+        if (homeAnchor && currentMenu?.get() == null && !openMenuFromHome()) showMenuInsteadOfAnchor()
+    }
+
     override fun onDestroy() {
+        if (currentMenu?.get() === this) currentMenu = null
         if (::dualScreenManager.isInitialized) dualScreenManager.stop()
         super.onDestroy()
     }
@@ -858,6 +930,10 @@ class MainActivity : ComponentActivity() {
         // The display a menu relaunch was aimed at; one attempt per target prevents a relaunch loop.
         private const val EXTRA_MENU_RELAUNCH_TARGET = "menu_relaunch_target"
         private const val NO_RELAUNCH_TARGET = Int.MIN_VALUE
+        // Set when a Home press on the artwork display is passed on to the menu.
+        private const val EXTRA_FROM_HOME = "from_home"
+        // The instance showing the menu, so the home instance behind the artwork knows it is there.
+        private var currentMenu: WeakReference<MainActivity>? = null
         private const val FOREGROUND_LIBRARY_SCAN_INTERVAL_MS = 30_000L
         private const val SEEN_EMULATOR_UPDATES = "seen_emulator_updates"
 
