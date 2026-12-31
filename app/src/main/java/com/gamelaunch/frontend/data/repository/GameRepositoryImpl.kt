@@ -118,10 +118,21 @@ class GameRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteGamesNotInPaths(validPaths: List<String>): Int =
-        gameDao.deleteGamesNotInPaths(validPaths)
+        deleteRomGames(keep = validPaths.toHashSet())
 
     override suspend fun deleteAllNonAndroidGames(): Int =
-        gameDao.deleteAllNonAndroidGames()
+        deleteRomGames(keep = emptySet())
+
+    /**
+     * Removes games whose file is gone. Entries from a store ("steam:…") have no file in the game
+     * folder and stay; a shortcut in a "pc" folder is on the same system but does have one.
+     * In small groups, because Android 11 and older allow only 999 values in one statement.
+     */
+    private suspend fun deleteRomGames(keep: Set<String>): Int =
+        gameDao.getNonAndroidRomPlatforms().map { it.romPath }
+            .filter { !it.startsWith("steam:") && it !in keep }
+            .chunked(500)
+            .sumOf { gameDao.deleteGamesByRomPath(it) }
 
     override suspend fun deleteAndroidGamesNotIn(validPaths: List<String>): Int =
         gameDao.deleteAndroidGamesNotIn(validPaths)

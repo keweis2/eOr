@@ -644,27 +644,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Keep the library in sync with FTP/SD-card additions while this Activity is visible.
-     *
-     * Full build polls every [FOREGROUND_LIBRARY_SCAN_INTERVAL_MS] so uploads appear live without
-     * leaving Home. The lite build (LOW_POWER — weak RK356x chipsets) scans once per foreground
-     * entry instead: continuous polling isn't worth the wakeups there, and additions are still
-     * picked up on the next launch or resume.
+     * Look for added and removed games once each time eOr is opened or returned to. Deliberately not
+     * on a timer: games are added rarely, and walking the whole folder over and over costs every
+     * player battery. Settings can rescan at any time, and Wi-Fi transfer rescans after an upload.
      */
     private fun startLibraryRefreshWhileForeground() {
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                if (BuildConfig.LOW_POWER) {
-                    launchLibraryScanner.scan()
-                } else {
-                    while (isActive) {
-                        launchLibraryScanner.scan()
-                        // The probe does no hashing or DB writes unless it finds a new path. Thirty
-                        // seconds keeps FTP additions responsive without continuously walking the card.
-                        delay(FOREGROUND_LIBRARY_SCAN_INTERVAL_MS)
-                    }
-                }
-            }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { launchLibraryScanner.scan() }
         }
     }
 
@@ -934,7 +920,6 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_FROM_HOME = "from_home"
         // The instance showing the menu, so the home instance behind the artwork knows it is there.
         private var currentMenu: WeakReference<MainActivity>? = null
-        private const val FOREGROUND_LIBRARY_SCAN_INTERVAL_MS = 30_000L
         private const val SEEN_EMULATOR_UPDATES = "seen_emulator_updates"
 
         // Minimum gap between foreground update checks. Long enough to spare GitHub's API during

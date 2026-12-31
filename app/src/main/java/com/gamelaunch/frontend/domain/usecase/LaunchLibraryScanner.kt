@@ -1,6 +1,9 @@
 package com.gamelaunch.frontend.domain.usecase
 
 import com.gamelaunch.frontend.domain.repository.SettingsRepository
+import com.gamelaunch.frontend.image.StorageArrival
+import com.gamelaunch.frontend.util.StorageUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -8,11 +11,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * While the app is in the foreground (returning users only — the very first run goes through
+ * Each time eOr is opened or returned to (returning users only — the very first run goes through
  * [FirstRunSetupManager]), quietly pick up newly-installed Android games, new Steam-library
- * entries, and new ROMs, including files uploaded while Home remains visible. The ROM folder uses
- * a periodic fast, no-hash probe first ([ScanRomsUseCase.hasLibraryChanges]), so the expensive full ROM
- * scan only runs when there's actually something new on disk.
+ * entries, and new ROMs. The ROM folder uses a fast, no-hash probe first
+ * ([ScanRomsUseCase.checkLibrary]), so the expensive full ROM scan only runs when there's actually something new on disk.
  *
  * Home reflects additions live because its lists are Room-backed.
  */
@@ -45,16 +47,18 @@ class LaunchLibraryScanner @Inject constructor(
 
         // Android + Steam: cheap and idempotent — refresh quietly to catch new installs / entries.
         runCatching { scanAndroidGamesUseCase().collect { } }
-        if (settingsRepository.steamLibraryPath.first().isNotBlank()) {
-            runCatching { scanSteamLibraryUseCase().collect { } }
-        }
+        scanSteam()
 
         // ROMs: only run the hashing full scan when the disk and database path sets differ.
         val romPath = settingsRepository.romRootPath.first()
-        val romLibraryChanged = romPath.isNotBlank() &&
-            runCatching {
-                scanRomsUseCase.hasLibraryChanges(romPath, ROM_UPLOAD_QUIET_PERIOD_MS)
-            }.getOrDefault(false)
+        // Right after the device starts, the SD card may not be there yet. This is the only check
+        // until the player leaves eOr and comes back, so wait for the card.
+        val storedPath = StorageUtils.resolveStoredPath(romPath)
+        if (StorageArrival.isAwaited(storedPath)) {
+            StorageArrival.await(storedPath)
+            scanSteam()
+        }
+        val romLibraryChanged = romPath.isNotBlank() && romLibraryChanged(romPath)
         if (romLibraryChanged) {
             _isScanning.value = true
             try {
@@ -72,10 +76,25 @@ class LaunchLibraryScanner @Inject constructor(
         }
     }
 
+    private suspend fun scanSteam() {
+        if (settingsRepository.steamLibraryPath.first().isBlank()) return
+        runCatching { scanSteamLibraryUseCase().collect { } }
+    }
+
+    /** Looks again while a game is still being copied, but not forever: a file's date can be wrong. */
+    private suspend fun romLibraryChanged(romPath: String): Boolean {
+        repeat(MAX_COPY_CHECKS) { check ->
+            if (check > 0) delay(ROM_UPLOAD_QUIET_PERIOD_MS)
+            val result = runCatching { scanRomsUseCase.checkLibrary(romPath, ROM_UPLOAD_QUIET_PERIOD_MS) }
+                .getOrDefault(LibraryCheck.UNCHANGED)
+            if (result != LibraryCheck.STILL_COPYING) return result == LibraryCheck.CHANGED
+        }
+        return false
+    }
+
     private companion object {
-        // Long enough to avoid importing a file between FTP write bursts. Because foreground probes
-        // run every 30 seconds, a completed upload is normally discovered on the next or following
-        // pass without repeatedly hashing a growing file.
+        // Long enough to avoid importing a file between the write bursts of a copy.
         const val ROM_UPLOAD_QUIET_PERIOD_MS = 10_000L
+        const val MAX_COPY_CHECKS = 12
     }
 }
