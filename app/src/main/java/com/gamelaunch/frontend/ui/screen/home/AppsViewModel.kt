@@ -3,7 +3,6 @@ package com.gamelaunch.frontend.ui.screen.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelaunch.frontend.domain.model.InstalledApp
-import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.launcher.PackageManagerHelper
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeAppRepository
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeRepository
@@ -63,11 +62,9 @@ class AppsViewModel @Inject constructor(
         }
     }
 
-    fun launchApp(packageName: String) = launchApp(packageName, LaunchScreen.BOTTOM)
-
-    fun launchApp(packageName: String, screen: LaunchScreen) {
+    fun launchApp(packageName: String) {
         viewModelScope.launch {
-            launchAppUseCase(packageName, screen).onFailure { failure ->
+            launchAppUseCase(packageName).onFailure { failure ->
                 _uiState.update { it.copy(launchError = failure.message ?: "This app didn't open. Try again.") }
             }
         }

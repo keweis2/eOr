@@ -137,7 +137,7 @@ internal fun TwoScreensSettings(viewModel: SettingsViewModel, onBack: () -> Unit
         if (state.dualScreenEnabled) {
             SettingsGroup {
                 PickRow(
-                    "Start games on", listOf(true, false), state.gameLaunchOnTop, { if (it) "Artwork screen" else "Menu screen" },
+                    "Open games and apps on", listOf(true, false), state.gameLaunchOnTop, { if (it) "Artwork screen" else "Menu screen" },
                     viewModel::setGameLaunchOnTop, help = "DS and 3DS emulators choose for themselves.",
                 )
                 PickRow(
@@ -146,7 +146,7 @@ internal fun TwoScreensSettings(viewModel: SettingsViewModel, onBack: () -> Unit
                 )
                 SwitchRow(
                     "Keep the artwork screen dark", state.topScreenBlank, viewModel::setTopScreenBlank, "Saves battery",
-                    help = "Games still start there.",
+                    help = "Games and apps still open there.",
                 )
             }
         }

@@ -7,7 +7,6 @@ import com.gamelaunch.frontend.domain.lockedmode.LockedModeRepository
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeState
 import com.gamelaunch.frontend.domain.model.InstalledApp
 import com.gamelaunch.frontend.domain.usecase.LaunchAppUseCase
-import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.launcher.PackageManagerHelper
 import com.gamelaunch.frontend.ui.screen.home.AppsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -186,7 +185,7 @@ class InstalledAppsRepositoryTest {
         whenever(lock.state).thenReturn(MutableStateFlow(LockedModeState.LOCKED))
         whenever(allowed.allowedPackages).thenReturn(MutableStateFlow(setOf("app")))
         val launch = mock<LaunchAppUseCase>()
-        whenever(launch("app", LaunchScreen.BOTTOM)).thenReturn(Result.failure(IllegalStateException("Launch failed")))
+        whenever(launch("app")).thenReturn(Result.failure(IllegalStateException("Launch failed")))
         fun screen() = AppsViewModel(packages, lock, allowed, repository, launch).also {
             stores += ViewModelStore().apply { put("apps", it) }
         }
