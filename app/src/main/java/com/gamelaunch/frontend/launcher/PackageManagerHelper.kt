@@ -73,8 +73,8 @@ class PackageManagerHelper @Inject constructor(
         context.packageManager.getApplicationIcon(packageName)
     }.getOrNull()
 
-    /** Launches an installed app by package name. */
-    suspend fun launchApp(packageName: String, screen: LaunchScreen = LaunchScreen.BOTTOM): Boolean {
+    /** Launches an installed app on [screen]; without a second screen, Android places it as usual. */
+    suspend fun launchApp(packageName: String, screen: LaunchScreen): Boolean {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)
             ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

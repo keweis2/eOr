@@ -3,10 +3,12 @@ package com.gamelaunch.frontend
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeAppRepository
 import com.gamelaunch.frontend.domain.lockedmode.LockedModeRepository
 import com.gamelaunch.frontend.domain.model.InstalledApp
+import com.gamelaunch.frontend.domain.repository.SettingsRepository
 import com.gamelaunch.frontend.domain.usecase.LaunchAppUseCase
 import com.gamelaunch.frontend.launcher.LaunchScreen
 import com.gamelaunch.frontend.launcher.PackageManagerHelper
 import com.gamelaunch.frontend.ui.screen.home.filterAppsForLockedMode
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,32 +35,27 @@ class LockedModeAppsTest {
         whenever(lock.isLocked()).thenReturn(true)
         whenever(allowed.isAllowed("denied")).thenReturn(false)
 
-        assertTrue(LaunchAppUseCase(lock, allowed, packages)("denied").isFailure)
+        assertTrue(LaunchAppUseCase(lock, allowed, packages, mock())("denied").isFailure)
         verifyNoInteractions(packages)
     }
 
-    @Test fun `guard launches an allowed app`() = runTest {
+    @Test fun `guard launches an allowed app on the screen chosen in settings`() = runTest {
         val lock = mock<LockedModeRepository>()
         val allowed = mock<LockedModeAppRepository>()
         val packages = mock<PackageManagerHelper>()
+        val settings = mock<SettingsRepository>()
+        val onTop = MutableStateFlow(true)
+        whenever(settings.gameLaunchOnTop).thenReturn(onTop)
         whenever(lock.isLocked()).thenReturn(true)
         whenever(allowed.isAllowed("allowed")).thenReturn(true)
-        whenever(packages.launchApp("allowed")).thenReturn(true)
+        val launch = LaunchAppUseCase(lock, allowed, packages, settings)
 
-        assertTrue(LaunchAppUseCase(lock, allowed, packages)("allowed").isSuccess)
-        verify(packages).launchApp("allowed")
-    }
-    @Test fun `top screen launches enforce the same locked mode guard`() = runTest {
-        val lock = mock<LockedModeRepository>()
-        val allowed = mock<LockedModeAppRepository>()
-        val packages = mock<PackageManagerHelper>()
-        whenever(lock.isLocked()).thenReturn(true)
-        whenever(allowed.isAllowed("allowed")).thenReturn(true)
-        whenever(packages.launchApp("allowed", LaunchScreen.TOP)).thenReturn(true)
-        val launch = LaunchAppUseCase(lock, allowed, packages)
-
-        assertTrue(launch("allowed", LaunchScreen.TOP).isSuccess)
-        verify(packages).launchApp("allowed", LaunchScreen.TOP)
-        assertTrue(launch("denied", LaunchScreen.TOP).isFailure)
+        for ((top, screen) in listOf(true to LaunchScreen.TOP, false to LaunchScreen.BOTTOM)) {
+            onTop.value = top
+            whenever(packages.launchApp("allowed", screen)).thenReturn(true)
+            assertTrue(launch("allowed").isSuccess)
+            verify(packages).launchApp("allowed", screen)
+        }
+        assertTrue(launch("denied").isFailure)
     }
 }
