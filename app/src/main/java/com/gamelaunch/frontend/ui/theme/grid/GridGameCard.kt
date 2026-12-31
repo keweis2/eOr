@@ -113,7 +113,7 @@ fun GridGameCard(
                 contentDescription = game.title,
                 modifier           = Modifier.fillMaxSize(),
                 packageName        = if (game.platformId == "android") game.romFilename else null,
-                onMissing          = { artMissing = true }
+                onMissing          = { artMissing = it }
             )
 
             if (showTitle || artMissing) Box(

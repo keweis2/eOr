@@ -23,3 +23,7 @@ internal fun resolveTopArt(media: GameMedia?, type: TopScreenImage): TopArt? {
     return preferred ?: (image(m.bannerLocalPath) ?: image(m.boxArtLocalPath, m.boxArtRemoteUrl))
         ?.let { TopArt(it, TopArtKind.PHOTO) }
 }
+
+/** Every picture file [resolveTopArt] chooses from. */
+internal fun GameMedia.localImages(): List<String> =
+    listOfNotNull(wheelLogoLocalPath, screenshotLocalPath, miximageLocalPath, bannerLocalPath, boxArtLocalPath)

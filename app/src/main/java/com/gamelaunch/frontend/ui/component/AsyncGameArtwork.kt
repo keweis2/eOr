@@ -9,7 +9,9 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,7 +25,11 @@ import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Scale
+import com.gamelaunch.frontend.image.StorageArrival
 import com.gamelaunch.frontend.image.boxArtThumbnail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Canonical decode size for box-art tiles. Box art is always a local file and
@@ -48,8 +54,8 @@ fun AsyncGameArtwork(
     // full-res under a distinct memory-cache key — keeping the grid's tiny shared thumbnail from
     // being upscaled into the detail view (and vice-versa).
     fullRes: Boolean = false,
-    // Called when there is no art to show.
-    onMissing: () -> Unit = {}
+    // Called when it turns out whether there is art to show. It can still arrive with the SD card.
+    onMissing: (Boolean) -> Unit = {}
 ) {
     // Prefer a local file, falling back to the remote URL. We deliberately do NOT probe the
     // filesystem here (File.exists()/length()): that was main-thread I/O running on every tile
@@ -63,10 +69,13 @@ fun AsyncGameArtwork(
     // default key includes the request size, so the same art re-decodes per size and flashes the
     // grey placeholder before crossfading in.
     val context = LocalContext.current
-    val request = remember(data, fullRes) {
+    // Counts the times this art was asked for again. Coil only loads again if the request differs.
+    var retries by remember(data) { mutableIntStateOf(0) }
+    val request = remember(data, fullRes, retries) {
         val builder = ImageRequest.Builder(context)
             .data(data)
             .crossfade(true)
+            .setParameter("eor#retries", retries, memoryCacheKey = null)
         if (fullRes) {
             // Detail hero: full resolution, under its own key so it never shares (or evicts) the
             // grid's compact thumbnail.
@@ -100,10 +109,25 @@ fun AsyncGameArtwork(
             contentScale       = if (contentScale == ContentScale.Crop && is3dBox(localPath)) ContentScale.Fit else contentScale,
             modifier           = Modifier.fillMaxSize(),
             onState            = {
-                if (it is AsyncImagePainter.State.Error) onMissing()
+                if (it is AsyncImagePainter.State.Error) onMissing(true)
+                if (it is AsyncImagePainter.State.Success) onMissing(false)
                 state = it
             }
         )
+
+        // Right after startup the SD card may not be there yet: load the art once it is.
+        if (state is AsyncImagePainter.State.Error && data != null) {
+            LaunchedEffect(data, retries) {
+                val arrived = withContext(Dispatchers.IO) {
+                    when {
+                        StorageArrival.isAwaited(data) -> { StorageArrival.await(data); true }
+                        // The card arrived between the failed load and this check.
+                        else -> retries == 0 && File(data).isFile
+                    }
+                }
+                if (arrived) retries++
+            }
+        }
 
         val current = state
         when {

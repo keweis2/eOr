@@ -14,6 +14,7 @@ import com.gamelaunch.frontend.ui.component.BOX_ART_TILE_PX
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -54,6 +55,10 @@ class BoxArtThumbnailStore(context: Context) {
     fun isFresh(thumb: File, source: File): Boolean =
         source.exists() && thumb.exists() && thumb.lastModified() >= source.lastModified()
 
+    /** The SD card isn't there yet (startup), so [thumb] can't be checked against its cover: trust it. */
+    fun standsIn(thumb: File, source: File): Boolean =
+        !source.exists() && thumb.exists() && StorageArrival.isAwaited(source.path)
+
     fun write(thumb: File, source: File, bitmap: Bitmap) {
         if (bitmap.isRecycled) return
         runCatching {
@@ -90,7 +95,7 @@ class BoxArtThumbnailInterceptor(
 
         val source = File(sourcePath)
         val thumb = store.thumbFileFor(sourcePath)
-        if (store.isFresh(thumb, source)) {
+        if (store.isFresh(thumb, source) || store.standsIn(thumb, source)) {
             // Load the ~20 KB thumbnail instead of the big source PNG. Keep the ORIGINAL request's
             // memory-cache key (the source path) so tiles, prefetch and prewarm all share one entry.
             return chain.proceed(request.newBuilder().data(thumb).build())
@@ -131,9 +136,14 @@ suspend fun pregenerateBoxArtThumbnails(
     // after the first is almost free.
     pacingDelayMs: Long = 60L,
 ) {
+    val awaited = mutableListOf<String>()
     for (path in paths) {
         val source = File(path)
         if (store.isFresh(store.thumbFileFor(path), source)) continue
+        if (!source.exists()) {
+            if (StorageArrival.isAwaited(path)) awaited += path
+            continue
+        }
         runCatching {
             loader.execute(
                 ImageRequest.Builder(context)
@@ -149,5 +159,14 @@ suspend fun pregenerateBoxArtThumbnails(
             )
         }
         delay(pacingDelayMs)
+    }
+    // Covers on an SD card that isn't there yet get their turn when it is.
+    coroutineScope {
+        awaited.groupBy(::storageRoot).values.forEach { onCard ->
+            launch {
+                StorageArrival.await(onCard.first())
+                pregenerateBoxArtThumbnails(loader, context, store, onCard, pacingDelayMs)
+            }
+        }
     }
 }
