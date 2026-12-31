@@ -63,6 +63,12 @@ class ArtworkActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        showMenu() // Give the menu its controller focus back.
+    }
+
     override fun onStart() {
         super.onStart()
         if (current?.get() === this) hostStarted?.invoke(true)
@@ -98,6 +104,7 @@ class ArtworkActivity : ComponentActivity() {
         const val EXTRA_REQUEST = "artwork_request"
         private var request = 0
         fun nextRequest(): Int = ++request
+        fun currentRequest(): Int = request
 
         const val EXTRA_MENU_DISPLAY = "menu_display"
         private var hostStarted: ((Boolean) -> Unit)? = null

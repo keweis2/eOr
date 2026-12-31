@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import android.view.Display
 import androidx.activity.ComponentActivity
+import androidx.annotation.RequiresApi
 import com.gamelaunch.frontend.ui.app.AppUiMode
 import com.gamelaunch.frontend.ui.dualscreen.ArtworkActivity
 import com.gamelaunch.frontend.ui.dualscreen.ArtworkBus
@@ -141,6 +142,20 @@ class DualScreenManager(
         _active.value = showOn(artworkDisplay)
     }
 
+    /** Show the artwork again after Home covered it, without rebuilding it if it is still there. */
+    fun bringArtworkToFront() {
+        if (primaryArtworkStarted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // The same request again: raises the running artwork, and leaves one that is still on
+            // its way valid.
+            val raised = runCatching {
+                startArtworkActivity(Display.DEFAULT_DISPLAY, ArtworkActivity.currentRequest())
+            }
+            if (raised.isSuccess) return
+        }
+        dismiss()
+        refresh()
+    }
+
     private fun showOn(display: Display): Boolean {
         if (display.displayId == Display.DEFAULT_DISPLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ArtworkActivity.attachMenu(activity)
@@ -152,13 +167,7 @@ class DualScreenManager(
                 if (!active) primaryArtworkStarted = false
             }
             return runCatching {
-                val intent = Intent(activity, ArtworkActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                    putExtra(ArtworkActivity.EXTRA_REQUEST, ArtworkActivity.nextRequest())
-                    putExtra(ArtworkActivity.EXTRA_MENU_DISPLAY, currentDisplayId(activity))
-                }
-                activity.startActivity(intent, ActivityOptions.makeBasic()
-                    .setLaunchDisplayId(display.displayId).toBundle())
+                startArtworkActivity(display.displayId, ArtworkActivity.nextRequest())
                 primaryArtworkStarted = true
                 false // ArtworkActivity confirms creation before reporting active.
             }.getOrElse {
@@ -180,6 +189,16 @@ class DualScreenManager(
             .onSuccess { presentation = next }
             .onFailure { Log.w(TAG, "Failed to show artwork presentation on display ${display.displayId}", it) }
             .isSuccess
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun startArtworkActivity(displayId: Int, request: Int) {
+        val intent = Intent(activity, ArtworkActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            putExtra(ArtworkActivity.EXTRA_REQUEST, request)
+            putExtra(ArtworkActivity.EXTRA_MENU_DISPLAY, currentDisplayId(activity))
+        }
+        activity.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle())
     }
 
     fun dismiss() {

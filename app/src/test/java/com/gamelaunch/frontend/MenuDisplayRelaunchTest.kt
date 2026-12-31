@@ -79,6 +79,21 @@ class MenuDisplayRelaunchTest {
         assertEquals(Intent.ACTION_MAIN, launched.firstValue.action)
         assertFalse(launched.firstValue.hasCategory(Intent.CATEGORY_HOME))
         assertTrue(launched.firstValue.hasCategory(Intent.CATEGORY_LAUNCHER))
+        // The running menu is reused, not cleared, and this home instance stays: if it finished,
+        // Android would start eOr as home again, without end.
+        assertEquals(0, launched.firstValue.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        verify(activity, never()).finish()
+        assertTrue(field("homeAnchor").getBoolean(activity))
+    }
+
+    @Test fun `home instance already showing the menu moves it and finishes`() {
+        prepare(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+        field("menuUiInitialized").setBoolean(activity, true)
+
+        assertTrue(relaunch())
+
+        verify(activity).finish()
+        assertFalse(field("homeAnchor").getBoolean(activity))
     }
 
     @Test fun `failed relocation restores artwork and permits retry`() {
