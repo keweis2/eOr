@@ -6,6 +6,81 @@ Both `full` and `lite` APKs are signed with the same key across releases, so you
 
 ---
 
+## 4.0.0 — New Year, New eOr
+
+**eOr 4.0 gives Home and Settings a softer, friendlier look, adds search across your whole library, and makes Save Sync more dependable.**
+
+### A new look
+
+- **New Home tabs and system cards.** Both are soft and rounded, and take their color from your background. System cards show a large icon, and only the selected tab shows its name. On two-screen devices the tabs sit beside the top buttons ([#185](https://github.com/keweis2/eOr/pull/185), [#192](https://github.com/keweis2/eOr/pull/192), [#193](https://github.com/keweis2/eOr/pull/193), [#195](https://github.com/keweis2/eOr/pull/195)).
+- **41 better system icons,** so eOr's own icons and the icon pack now share one style ([#196](https://github.com/keweis2/eOr/pull/196)).
+- **Game pages match the box art.** The page and its Play button take their colors from the cover ([#183](https://github.com/keweis2/eOr/pull/183)).
+- **Sounds, vibration and a welcome back.** eOr now has soft menu sounds, a small buzz on Play and Favorite, and a card with your play time when you return from a game. Each has its own switch in Settings ([#183](https://github.com/keweis2/eOr/pull/183)).
+- **Artwork that floats.** On two-screen devices, the pictures on the artwork screen are smaller, and in the full build they float gently in 3D. The lite build and the **Reduce effects** setting keep them still ([#201](https://github.com/keweis2/eOr/pull/201)).
+- **A matching artwork screen.** On two-screen devices, Favorites, Recent, Apps, Achievements and Friends now have pictures in the same style as the new Settings ([#217](https://github.com/keweis2/eOr/pull/217)).
+- **Colors that fade in.** On two-screen devices, opening a game fades its colors in on the artwork screen, and they fade out when you go back ([#223](https://github.com/keweis2/eOr/pull/223)).
+- **Readable titles in dark mode.** On two-screen devices, the game title under the covers on the artwork screen is no longer black on a dark background ([#224](https://github.com/keweis2/eOr/pull/224)).
+- **Now Playing fits every cover.** On two-screen devices, wide and square covers no longer sit on top of the title and timer ([#221](https://github.com/keweis2/eOr/pull/221)).
+- **One card color everywhere.** The cards in Apps, Achievements and Friends now share one color that matches the background. The theme editor therefore no longer has a card color choice. Your saved themes keep working ([#218](https://github.com/keweis2/eOr/pull/218), [#219](https://github.com/keweis2/eOr/pull/219), [#222](https://github.com/keweis2/eOr/pull/222)).
+- **A tidier Apps tab.** All app cards have the same size. On two-screen devices, the app list shows only on the Home screen ([#218](https://github.com/keweis2/eOr/pull/218)).
+- **Apps open where your games do.** On two-screen devices, the setting for the games' screen now covers apps too and is called **Open games and apps on**. Unless you chose the menu screen, apps now open on the artwork screen ([#226](https://github.com/keweis2/eOr/pull/226)).
+
+### Easier to use
+
+- **Search all your games.** Press **X** on Home or in a game list, or tap the magnifier. Typing needs the touch screen or a keyboard ([#185](https://github.com/keweis2/eOr/pull/185)).
+- **Home remembers where you were.** Coming back from a game or a system, by button or by touch, returns you to the system you came from. The system list also loops: after the last system comes the first ([#200](https://github.com/keweis2/eOr/pull/200)).
+- **Simpler Settings.** Eight big cards on one screen lead to short pages, and all of it works with a controller. No option was removed, and your choices are kept ([#197](https://github.com/keweis2/eOr/pull/197)).
+- **Smooth grid scrolling.** Holding a direction now glides instead of stopping at every row. Titles show only on the selected cover; to bring them all back, turn on **Titles on every cover** in Settings › Home ([#187](https://github.com/keweis2/eOr/pull/187)).
+- **Only games in your game list.** Firmware, arcade system files, emulator patches, save backups, graphics drivers and empty files no longer show up as games. The files stay on your device ([#202](https://github.com/keweis2/eOr/pull/202), [#204](https://github.com/keweis2/eOr/pull/204), [#207](https://github.com/keweis2/eOr/pull/207)).
+- **Artwork is there after a restart.** If eOr opens before your SD card is ready, covers now appear by themselves instead of staying blank ([#227](https://github.com/keweis2/eOr/pull/227)).
+- **Less work in the background.** eOr looks for new games when you open it or come back to it, not every 30 seconds. A library rescan that could repeat endlessly is fixed too. To look for new games right away, rescan in Settings ([#228](https://github.com/keweis2/eOr/pull/228)).
+- **Artwork scraping goes on in the background.** Leave the screen, play a game or open another app, and it keeps going. Tap the progress on Home to reopen it. If the connection drops, it waits and goes on by itself; if Android closes eOr, it goes on the next time you open it ([#206](https://github.com/keweis2/eOr/pull/206)).
+- **More PS2 games.** PS2 games stored as `.bin` and `.cue` files now show up, each listed once ([#210](https://github.com/keweis2/eOr/pull/210)).
+- **Replace a system's artwork.** If covers are wrong or outdated, choose **Replace artwork** in that system's **Select** menu, and eOr looks them all up again. Pictures it finds nothing new for stay as they are ([#205](https://github.com/keweis2/eOr/pull/205)).
+- **Better 3DS covers.** 3DS games that only showed their small built-in icon now get a real cover when you scrape ([#205](https://github.com/keweis2/eOr/pull/205)).
+- **Fewer blank covers.** With an ES-DE artwork folder, games kept in their own folder could show a blank cover that scraping never filled in. Scrape that system once more and eOr finds the picture ([#216](https://github.com/keweis2/eOr/pull/216)).
+- **Proper names for arcade games.** MAME, FBNeo, Neo Geo and CPS games now show names like "Altered Beast" instead of "altbeast". eOr corrects them the first time it starts after updating, with no new scrape. A few rare games may still need one ([#209](https://github.com/keweis2/eOr/pull/209)).
+- **Proper names for PS3 games.** Unpacked PS3 games were all called "EBOOT", and some `.pkg` games showed a long random name. They now have their real names, also the ones already in your library ([#213](https://github.com/keweis2/eOr/pull/213)).
+- **PS3 artwork.** Scraping never found PS3 games on ScreenScraper, because eOr looked in the wrong system's list. Now it does ([#215](https://github.com/keweis2/eOr/pull/215)).
+- **No more odd titles after scraping.** Test programs and other files that aren't games keep their own name instead of becoming "ZZZ(notgame)". Entries that were already renamed stay as they are ([#208](https://github.com/keweis2/eOr/pull/208)).
+- **Button hints.** A slim row shows what the controller buttons do. It appears when you use a controller and hides when you touch the screen ([#183](https://github.com/keweis2/eOr/pull/183)).
+- **Clearer help when a game won't start.** eOr says what's wrong in plain words and takes you to the fix ([#183](https://github.com/keweis2/eOr/pull/183)).
+
+### Emulators and PC games
+
+- **Many more emulators.** eOr now knows the emulators and PC launchers in the [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), such as ARMSX2, WatermelonDS, Azahar RF, Eden Duo and aPS3e. Most start your game directly, and a few only open the app. We haven't tried them all, so please [tell us](https://github.com/keweis2/eOr/issues) if one doesn't work. Your current choices stay; to switch, go to Settings › Emulators › Emulator for each system ([#211](https://github.com/keweis2/eOr/pull/211), [#212](https://github.com/keweis2/eOr/pull/212)).
+- **PC games in DroidDeck.** eOr can start your PC games directly in DroidDeck. Settings › Games › PC games explains the setup ([#188](https://github.com/keweis2/eOr/pull/188)).
+- **Artwork straight from Steam.** Scraping now finds covers, logos, screenshots and details for your Steam games, with no account or key. Games from other stores, such as Epic and GOG, still need SteamGridDB ([#203](https://github.com/keweis2/eOr/pull/203)).
+- **Shorter emulator lists.** Each system lists only the emulators that fit it, with **Show all emulators** for unusual setups ([#189](https://github.com/keweis2/eOr/pull/189)).
+- **Your emulator choices stay put.** Uninstalling one system's emulator no longer resets your picks for other systems ([#190](https://github.com/keweis2/eOr/pull/190)).
+
+### Save Sync
+
+- **Already use Syncthing?** eOr can now leave syncing to your own Syncthing-Fork app and ask it to run when you open eOr or come back from a game. Look for **I already use Syncthing** in Settings › Save Sync ([#186](https://github.com/keweis2/eOr/pull/186)).
+- **Wi-Fi-only and charging-only now always apply.** Before, saves could keep syncing after Wi-Fi dropped or you unplugged the charger ([#194](https://github.com/keweis2/eOr/pull/194)).
+- **PSP saves get a safety copy.** The backup eOr makes before the first sync used to skip saves kept in subfolders. Open the Save Sync page once after updating to back them up ([#184](https://github.com/keweis2/eOr/pull/184)).
+- **More fixes.** Opening the Save Sync page no longer stops sharing with your linked devices, saves arrive properly on Android 7, and save conflicts show up within seconds while the page is open ([#186](https://github.com/keweis2/eOr/pull/186), [#198](https://github.com/keweis2/eOr/pull/198)).
+
+### Good to know
+
+- **Setup creates only a `ROMs` folder,** not one for every console. Add a folder per console yourself, such as `SNES` or `PS1`. Folders you already have stay as they are ([#181](https://github.com/keweis2/eOr/pull/181)).
+- **Custom themes:** your card colors no longer apply to the system cards on Home, which now follow the background ([#185](https://github.com/keweis2/eOr/pull/185)).
+- **Android 6 and 7** now show the eOr app icon ([#181](https://github.com/keweis2/eOr/pull/181)).
+
+### Thank you for an amazing 2026
+
+To everyone who already uses eOr: thank you for an amazing 2026. We're looking forward to 2027 with you. Happy New Year! 🎉
+
+### Monthly releases start now
+
+With this release, eOr moves to the **monthly schedule** we mentioned in 3.4. You can expect one release a month, with more time for testing in between. If something serious breaks, we'll still fix it sooner.
+
+### Updating
+
+Update in place as usual — your library, favourites and settings carry over. Most devices should download the full build; the lite build is for low-power devices like the RG DS.
+
+---
+
 ## 3.4.2
 
 **A quick fix for a crash when leaving Settings.**
