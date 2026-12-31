@@ -372,7 +372,12 @@ fun SystemPreviewFan(
         }
         if (selectedTitle != null) {
             Column(Modifier.zIndex(1f).align(Alignment.BottomCenter).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(selectedTitle, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    selectedTitle, style = MaterialTheme.typography.titleMedium,
+                    // The top screen has no Surface to supply a text color, and the default is always black.
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
