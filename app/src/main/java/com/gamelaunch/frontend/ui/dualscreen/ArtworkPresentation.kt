@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,9 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.gamelaunch.frontend.image.StorageArrival
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.gamelaunch.frontend.R
 import com.gamelaunch.frontend.domain.model.GameMedia
 import com.gamelaunch.frontend.ui.component.DeviceStatusIcons
@@ -256,7 +260,16 @@ private fun GameTopArtwork(
     lastMenuScrollMs: () -> Long,
     modifier: Modifier = Modifier
 ) {
-    val resolved = remember(media, type) { resolveTopArt(media, type) }
+    // Right after startup the SD card may not be there yet: look again once it is.
+    val cardArrived by produceState(false, media) {
+        value = false
+        val awaited = withContext(Dispatchers.IO) { media?.localImages()?.firstOrNull(StorageArrival::isAwaited) }
+        if (awaited != null) {
+            StorageArrival.await(awaited)
+            value = true
+        }
+    }
+    val resolved = remember(media, type, cardArrived) { resolveTopArt(media, type) }
     val shown = resolved
     val motion = rememberFloatMotion(shown?.path, float && shown != null, lastMenuScrollMs)
 
